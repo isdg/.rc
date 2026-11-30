@@ -1,7 +1,11 @@
 # After 13-git and 14-dirs, so the aliases here win over theirs.
 alias n='nvim'
 alias n.='nvim .'
-np() { local f; f=$(fzf) && nvim "$f"; }
+# nvim on its <leader>f picker, as :Files calls it; cancelling quits nvim.
+nf() {
+  local quit='{"exit": {code -> code ? execute("cquit " . code) : 0}}'
+  nvim -c "call fzf#vim#files('', fzf#vim#with_preview($quit))"
+}
 alias t='tig'
 alias ts='tig status'
 alias v='vim'
@@ -9,6 +13,7 @@ alias v.='vim .'
 alias c='claude'
 alias tm='tmux'
 alias os='orchbus'   # cockpit for triaging Claude Code sessions
+ost() { oui stat "$@"; }  # oui's recorded tests, as pst is plc stat
 alias tt='bash "${ISGRC:-$HOME/.rc}/sh/toggle_theme.sh"'  # toggle light/dark
 alias ttd='tt --details'  # ...and list each app's switch
 alias ww='bash "${ISGRC:-$HOME/.rc}/sh/padding.sh" x'  # ghostty padding-x
