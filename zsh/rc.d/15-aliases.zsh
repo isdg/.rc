@@ -9,6 +9,7 @@ alias v.='vim .'
 alias c='claude'
 alias tm='tmux'
 alias os='orchbus'   # cockpit for triaging Claude Code sessions
+ost() { oui stat "$@"; }  # oui's recorded tests, as pst is plc stat
 alias tt='bash "${ISGRC:-$HOME/.rc}/sh/toggle_theme.sh"'  # toggle light/dark
 alias ttd='tt --details'  # ...and list each app's switch
 alias ww='bash "${ISGRC:-$HOME/.rc}/sh/padding.sh" x'  # ghostty padding-x
