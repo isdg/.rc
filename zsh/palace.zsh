@@ -24,7 +24,9 @@
 #   st  shot [-i TEXT|-p DIR|-H]
 #                               timestamped snapshot, in the daily dir
 #                               unless -p; -i inline body, -H no header
-#   sw  [-i TEXT|-H]            the same, beside the weekly notes
+#       shot -i TEXT [-o]       write it, not opened unless -o
+#       shot -o                 the shot taken last
+#   sw  [-i TEXT|-H|-o]         the same, beside the weekly notes
 #
 #   nt  note NAME               NAME in the notes dir (plc add)
 #
@@ -104,10 +106,24 @@ _plc_edit() {
 
 daily()  { _plc_edit plc daily "$@"; }
 weekly() { _plc_edit plc weekly "$@"; }
-shot()   { _plc_edit plc shot "$@"; }
 note()   { _plc_edit plc add "$@"; }
 # `plctop`, not `top`, so the landing page doesn't shadow the system `top`.
 plctop() { _plc_edit plc top; }
+
+# shot -i TEXT writes the shot and prints its path, -o opens it too; -o
+# alone opens the shot taken last (in -p's dir, if given).
+shot() {
+   local -a open
+   zparseopts -D -E -- o=open
+   local inline=${@[(I)(-i*|--inline*)]}
+   if (( inline && ! $#open )); then
+      plc shot "$@"
+   elif (( $#open && ! inline )); then
+      _plc_edit plc shot --last "$@"
+   else
+      _plc_edit plc shot "$@"
+   fi
+}
 
 # todo [-n|-l|-L NAME|--last] manage todo notes
 #   -l / -L NAME          : informational (list / re-point) — no editor
