@@ -1,7 +1,11 @@
 # After 13-git and 14-dirs, so the aliases here win over theirs.
 alias n='nvim'
 alias n.='nvim .'
-np() { local f; f=$(fzf) && nvim "$f"; }
+# nvim on its <leader>f picker, as :Files calls it; cancelling quits nvim.
+nf() {
+  local quit='{"exit": {code -> code ? execute("cquit " . code) : 0}}'
+  nvim -c "call fzf#vim#files('', fzf#vim#with_preview($quit))"
+}
 alias t='tig'
 alias ts='tig status'
 alias v='vim'
