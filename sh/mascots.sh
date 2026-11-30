@@ -10,12 +10,13 @@
 # Interface
 #   splash_render mode [title status]
 #     mode: dark|light; title: first line on the right; status:
-#     \n-separated lines, laid out in two columns below it. The
-#     mascot is followed by its law, then the date. Without
-#     a title, the mascot stands alone.
+#     \n-separated lines, laid out below it in columns SPLASH_ROWS
+#     tall. The mascot is followed by its law, then the date.
+#     Without a title, the mascot stands alone.
 
 SPLASH_WIDTH=23
 SPLASH_CELL=19
+SPLASH_ROWS=5
 SPLASH_DARK=$'\e[90m'    # grey, like the banner's dark-mode logs
 SPLASH_LIGHT=$'\e[33m'   # yellow, the banner accent
 
@@ -38,7 +39,7 @@ splash_render() {
     local accent law reset=$'\e[0m'
     local m line
     local -a art st right
-    local -i i half rows right_top art_top pad art_w=0
+    local -i i j rows right_top art_top pad art_w=0
 
     if [ "$mode" = "dark" ]; then
         accent=$SPLASH_DARK
@@ -69,14 +70,18 @@ splash_render() {
         [ -n "$line" ] && st+=("$line")
     done <<< "$(echo -e "$status")"
 
-    # right block: title, gap, status filled down the first column first
+    # right block: title, gap, status filled down one column after another;
+    # only the last column goes unpadded
     right=()
     [ -n "$title" ] && right=("$title" '')
-    half=$(( (${#st[@]} + 1) / 2 ))
-    for (( i = 0; i < half; i++ )); do
-        line="$(splash_app "$(splash_field "${st[$i]}" 0 $SPLASH_CELL)")"
-        [ -n "${st[$((i + half))]}" ] &&
-            line+="$(splash_app "${st[$((i + half))]}")"
+    for (( i = 0; i < SPLASH_ROWS && i < ${#st[@]}; i++ )); do
+        line=''
+        for (( j = i; j < ${#st[@]}; j += SPLASH_ROWS )); do
+            m="${st[$j]}"
+            (( j + SPLASH_ROWS < ${#st[@]} )) &&
+                m="$(splash_field "$m" 0 $SPLASH_CELL)"
+            line+="$(splash_app "$m")"
+        done
         right+=("$line")
     done
 
