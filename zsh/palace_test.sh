@@ -42,6 +42,14 @@ check "-i -o opens what it wrote" "$(tail -n 1 "$opened")" "two"
 
 check "-o alone opens the shot taken last" "$(run shot -o)" "|$opened"
 
+for bundle in -oi -io -Hoi; do
+    got=$(run shot "$bundle" "text ${bundle#-}" -x "${bundle#-}")
+    opened=${got#|}
+    check "$bundle opens what it wrote" "$(tail -n 1 "$opened")" \
+        "text ${bundle#-}"
+done
+check "-Hoi writes no stamp" "$(cat "$opened")" "text Hoi"
+
 got=$(run shot -x c)
 check "plain shot opens a new one" "${got:0:1}${got: -5}" "|+c.md"
 
