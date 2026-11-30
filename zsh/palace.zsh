@@ -18,6 +18,7 @@
 #   st  shot [-i TEXT|-p DIR|-H]
 #                               timestamped snapshot, in the daily dir
 #                               unless -p; -i inline body, -H no header
+#   stw [-i TEXT|-H]            the same, beside the weekly notes
 #
 #   nt  note NAME               NAME in the notes dir (plc add)
 #
@@ -172,6 +173,7 @@ pd() { plc cd && git add . && git diff HEAD; }
 dl() { daily "$@"; }
 wk() { weekly "$@"; }
 st() { shot "$@"; }
+stw() { shot -p "$(plc config weekly)" "$@"; }
 nt() { note "$@"; }
 pt() { plctop "$@"; }
 td() { todo "$@"; }

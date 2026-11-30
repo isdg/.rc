@@ -35,6 +35,7 @@ PIECES
     st  shot [-i TEXT|-p DIR|-H]
                                 timestamped snapshot, in the daily dir
                                 unless -p; -i inline body, -H no header
+    stw [-i TEXT|-H]            the same, beside the weekly notes
 
     nt  note NAME               NAME in the notes dir that plc config
                                 notes names (plc add)
