@@ -74,6 +74,8 @@ Any level can be verified without changing anything:
 
     > ./.rcboot/boot.sh --ensure [--level=N]
 
+An install ends with the same checks, and exits non-zero if one fails.
+
 Restart your terminal (or `exec zsh`) when it finishes.
 
 Some Darwin settings cannot be scripted. lockmirror/README.txt lists the

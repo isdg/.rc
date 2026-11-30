@@ -25,8 +25,11 @@ install_packages_darwin() {
     # Update Homebrew (ignore errors from broken casks)
     brew update || echo "[WARN] brew update had warnings, continuing..."
 
-    # || true so link/cask failures (e.g. MacVim conflicts) don't abort bootstrap
-    _bundle || true
-
-    echo "[OK] Packages installed"
+    # Link/cask failures (e.g. MacVim conflicts) don't abort bootstrap; the
+    # ensure pass at the end of boot.sh counts what is still missing.
+    if _bundle; then
+        echo "[OK] Packages installed"
+    else
+        echo "[WARN] brew bundle failed; the ensure pass lists what is missing"
+    fi
 }
