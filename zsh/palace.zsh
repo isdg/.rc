@@ -13,12 +13,14 @@
 #   dl  daily [DD MM YY|YYYY]   daily note, today by default
 #       daily +N | -N           the note N days ahead | back
 #       daily --fold [DATE]     fold the shots into their day's note
-#                               first: every day's up to today, or
+#                               and list them, opening nothing:
+#                               every day's up to today, or
 #                               DATE's, a range too
 #
 #   wk  weekly [+N | -N]        this week's note, N weeks ahead | back
 #       weekly --fold [+N|-N]   fold the sw shots into their week's
-#                               note first: every week's up to this
+#                               note and list them, opening
+#                               nothing: every week's up to this
 #                               one, or that week's
 #
 #   st  shot [-i TEXT|-p DIR|-H]
@@ -105,8 +107,21 @@ _plc_edit() {
    ( cd "$vault" && ${EDITOR:-nvim} + "$f" )
 }
 
-daily()  { _plc_edit plc daily "$@"; }
-weekly() { _plc_edit plc weekly "$@"; }
+# --fold writes into notes the shell need not open: plc lists them.
+daily() {
+   if (( ${@[(I)--fold]} )); then
+      plc daily "$@"
+   else
+      _plc_edit plc daily "$@"
+   fi
+}
+weekly() {
+   if (( ${@[(I)--fold]} )); then
+      plc weekly "$@"
+   else
+      _plc_edit plc weekly "$@"
+   fi
+}
 note()   { _plc_edit plc add "$@"; }
 # `plctop`, not `top`, so the landing page doesn't shadow the system `top`.
 plctop() { _plc_edit plc top; }

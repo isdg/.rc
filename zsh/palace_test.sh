@@ -57,4 +57,13 @@ weekly=$(plc config weekly)
 got=$(run sw -i three)
 check "sw -i writes beside the weekly notes" "${got%/*}" "$weekly"
 check "sw -o opens the weekly shot taken last" "$(run sw -o)" "|${got%|}"
+
+got=$(run daily --fold)
+check "dl --fold lists the notes, opens nothing" "${got: -1}" "|"
+check "dl --fold folds into today's note" "${got%|}" \
+    "$(plc daily --check | cut -f2)"
+check "dl --fold again has nothing to list" "$(run daily --fold)" "|"
+got=$(run weekly --fold)
+check "wk --fold lists the notes, opens nothing" "${got: -1}" "|"
+check "wk --fold again has nothing to list" "$(run weekly --fold)" "|"
 exit "$fail"

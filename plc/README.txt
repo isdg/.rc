@@ -30,12 +30,14 @@ PIECES
     dl  daily [DD MM YY|YYYY]   daily note, today by default
         daily +N | -N           the note N days ahead | back
         daily --fold [DATE]     fold the shots into their day's note
-                                first: every day's up to today, or
+                                and list them, opening nothing:
+                                every day's up to today, or
                                 DATE's, a range too
 
     wk  weekly [+N | -N]        this week's note, N weeks ahead | back
         weekly --fold [+N|-N]   fold the sw shots into their week's
-                                note first: every week's up to this
+                                note and list them, opening
+                                nothing: every week's up to this
                                 one, or that week's
 
     st  shot [-i TEXT|-p DIR|-H]
