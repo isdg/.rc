@@ -24,7 +24,8 @@
 #   st  shot [-i TEXT|-p DIR|-H]
 #                               timestamped snapshot, in the daily dir
 #                               unless -p; -i inline body, -H no header
-#       shot -i TEXT [-o]       write it, not opened unless -o
+#       shot -i TEXT [-o]       write it, not opened unless -o (-oi,
+#                               -io TEXT the same)
 #       shot -o                 the shot taken last
 #   sw  [-i TEXT|-H|-o]         the same, beside the weekly notes
 #
@@ -111,17 +112,27 @@ note()   { _plc_edit plc add "$@"; }
 plctop() { _plc_edit plc top; }
 
 # shot -i TEXT writes the shot and prints its path, -o opens it too; -o
-# alone opens the shot taken last (in -p's dir, if given).
+# alone opens the shot taken last (in -p's dir, if given). -o bundles with
+# -H and -i in any order (-oi, -io, -Hoi), so -io is not inline text "o".
 shot() {
-   local -a open
-   zparseopts -D -E -- o=open
-   local inline=${@[(I)(-i*|--inline*)]}
-   if (( inline && ! $#open )); then
-      plc shot "$@"
-   elif (( $#open && ! inline )); then
-      _plc_edit plc shot --last "$@"
+   local -a args
+   local a open=0
+   for a in "$@"; do
+      if [[ $a == -*o* && ${a#-} != *[^Hio]* ]]; then
+         open=1
+         [[ $a == *H* ]] && args+=(-H)
+         [[ $a == *i* ]] && args+=(-i)
+      else
+         args+=("$a")
+      fi
+   done
+   local inline=${args[(I)(-i*|--inline*)]}
+   if (( inline && ! open )); then
+      plc shot "${args[@]}"
+   elif (( open && ! inline )); then
+      _plc_edit plc shot --last "${args[@]}"
    else
-      _plc_edit plc shot "$@"
+      _plc_edit plc shot "${args[@]}"
    fi
 }
 
