@@ -1,6 +1,6 @@
 #!/bin/bash
 # Toggle light/dark for Vim/Neovim, Zsh, Ghostty, and tmux (Darwin)
-# Usage: toggle_theme.sh [--details]   --details lists each app's switch
+# Usage: toggle_theme.sh   lists each app's switch under the new mode
 
 GHOSTTY="$HOME/.config/ghostty/config"
 TMUX_CONF="$HOME/.tmux.conf"
@@ -87,12 +87,8 @@ source "$SCRIPT_DIR/mascots.sh"
 STATUS=""
 for line in "tmux:$TMUX_WHEN" "gtty:$GTTY" "nvim:next start" \
     "vim:next start" "zsh:new shell" "bat:new shell" "k9s:$K9S" \
-    "tig:$TIG" "fzf:$FZF" "dlta:$DLTA"; do
+    "tig:$TIG" "fzf:$FZF" "dlta:$DLTA" "oui:next run"; do
     [ -n "${line#*:}" ] && STATUS+="$(printf '%-4s  %s' "${line%%:*}" \
         "${line#*:}")\n"
 done
-if [ "$1" = --details ]; then
-    splash_render "$MODE" "$cur → $MODE" "$STATUS"
-else
-    splash_render "$MODE"
-fi
+splash_render "$MODE" "$cur → $MODE" "$STATUS"
