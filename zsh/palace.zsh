@@ -17,14 +17,14 @@
 #                               DATE's, a range too
 #
 #   wk  weekly [+N | -N]        this week's note, N weeks ahead | back
-#       weekly --fold [+N|-N]   fold the stw shots into their week's
+#       weekly --fold [+N|-N]   fold the sw shots into their week's
 #                               note first: every week's up to this
 #                               one, or that week's
 #
 #   st  shot [-i TEXT|-p DIR|-H]
 #                               timestamped snapshot, in the daily dir
 #                               unless -p; -i inline body, -H no header
-#   stw [-i TEXT|-H]            the same, beside the weekly notes
+#   sw  [-i TEXT|-H]            the same, beside the weekly notes
 #
 #   nt  note NAME               NAME in the notes dir (plc add)
 #
@@ -179,7 +179,7 @@ pd() { plc cd && git add . && git diff HEAD; }
 dl() { daily "$@"; }
 wk() { weekly "$@"; }
 st() { shot "$@"; }
-stw() { shot -p "$(plc config weekly)" "$@"; }
+sw() { shot -p "$(plc config weekly)" "$@"; }
 nt() { note "$@"; }
 pt() { plctop "$@"; }
 td() { todo "$@"; }
