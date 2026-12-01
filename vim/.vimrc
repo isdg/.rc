@@ -26,7 +26,6 @@
 "   <leader>y        Yank to system clipboard
 "   <leader>p        Paste from system clipboard
 "   <leader>yf/yp/yP Copy file name / absolute / relative path
-"   <leader>v        Reselect last visual selection
 "   <leader>F        Format buffer (on demand; nothing formats on save)
 "   .                Redo last command 
 "   u                Undo last command
@@ -194,7 +193,6 @@
 "   <C-v>            Block visual mode
 "   o                Jump to other end of current selection
 "   gv               Reselect last visual selection
-"   <leader>v        Reselect last visual selection (custom)
 
 " CHARACTER MOTION SELECTION
 "   vf<char>         Visual select forward *to* next occurrence of <char>
