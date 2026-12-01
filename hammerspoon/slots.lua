@@ -2,9 +2,12 @@
 --  slots — window per hotkey, focus + maximize, cycle, last
 -- ============================================================
 -- Windows stay maximized on one Space instead of native fullscreen, whose
--- per-window Spaces force Darwin's slide animation on every switch.
+-- per-window Spaces force Darwin's slide animation on every switch. Members
+-- of a splits layout keep their tiles instead.
 
 local M = {}
+
+local splits = require("splits")
 
 hs.window.animationDuration = 0
 
@@ -61,7 +64,7 @@ end
 local function show(win)
     if win:isMinimized() then win:unminimize() end
     win:focus()
-    maximize(win)
+    if not splits.member(win:id()) then maximize(win) end
 end
 
 -- A window on another Space is invisible to allWindows; once Darwin has
@@ -135,7 +138,11 @@ local focusWatch -- held so the subscription isn't garbage-collected
 local function track(win)
     if not win or (current and current.win == win:id()) then return end
     local app = win:application()
-    previous = current
+    -- A layout is one place: moving inside it, or splits raising it, leaves
+    -- the way back out alone.
+    local inside = current and splits.member(current.win)
+        and splits.member(win:id())
+    if not inside then previous = current end
     current = { win = win:id(), app = app and app:bundleID() }
 end
 
@@ -162,7 +169,7 @@ function M.bind(mods, pinMods, defaults)
     hs.hotkey.bind(mods, "9", last)
     hs.hotkey.bind(mods, "-", function()
         local w = hs.window.focusedWindow()
-        if w then show(w) end
+        if w then maximize(w) end
     end)
     for n = 1, 8 do
         local key = tostring(n)

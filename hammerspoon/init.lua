@@ -40,6 +40,12 @@ require("slots").bind({ "alt" }, { "alt", "shift" }, {
     ["6"] = "com.tinyspeck.slackmacgap",
 })
 
+-- Window layouts in tmux's grammar on Alt+W: s v puts a picked window beside
+-- the focused one, s h below it; hjkl go, HJKL move a border, E evens,
+-- Alt+hjkl swap, x takes one out. Focusing a member raises the whole layout;
+-- Alt+- zooms one, and moving to any member restores it.
+require("splits").bind({ "alt" }, "w")
+
 -- Alt+Tab lists every window on this Space, most recent first: type to filter
 -- by title or app, Enter focuses, Alt+Tab again or Escape closes.
 require("picker").bind({ "alt" }, "tab")
@@ -66,5 +72,6 @@ hs.pathwatcher
     :start()
 
 hs.alert.show("Hammerspoon: config loaded (⌘⌃T translate · ⌃⇧J scroll"
-    .. " · ⌥1-8 slots · ⌥9 last · ⌥- max · ⌥Tab windows · ⌥0 menu bar"
+    .. " · ⌥1-8 slots · ⌥9 last · ⌥- max · ⌥W splits · ⌥Tab windows"
+    .. " · ⌥0 menu bar"
     .. " · ⌃⌘L lock · 📋 screenshots)")
