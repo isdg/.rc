@@ -115,6 +115,25 @@ hi Underlined   guifg=${ISG_ACCENT_DEEP} gui=underline
 hi Todo         guifg=${ISG_STRING} guibg=NONE gui=bold
 
 " =====================
+" YAML
+" =====================
+" As bat colours it: keys as tags, every scalar a string, quoted or not
+" (yaml.vim leaves plain ones unlinked), structure quiet. An anchor and its
+" aliases share one colour, so a reference visibly pairs with its source.
+hi link yamlMappingKey               Tag
+hi link yamlKeyValueDelimiter        Delimiter
+hi link yamlMappingKeyStart          Delimiter
+hi link yamlBlockCollectionItemStart Delimiter
+hi link yamlFlowIndicator            Delimiter
+hi link yamlBlockScalarHeader        Delimiter
+hi link yamlFlowStringDelimiter      Delimiter
+hi link yamlPlainScalar              String
+hi link yamlBlockString              String
+hi link yamlNodeTag                  Keyword
+hi yamlAnchor   guifg=${ISG_TYPE}
+hi link yamlAlias                    yamlAnchor
+
+" =====================
 " Diff / Git
 " =====================
 " Window-diff backgrounds (:diffthis, vimdiff)
