@@ -18,7 +18,8 @@ bootstrap; this file holds the rules for changing them.
   budget or a case that must be handled buys complexity, and a comment
   then says which.
 - **Preferably no framework.** Plain zsh, small composed tools, an `rc.d`
-  fragment before a plugin; tpm and lazy.nvim are the exception, at level 3.
+  fragment before a plugin; tpm, lazy.nvim and Nix are the exceptions, at
+  level 3.
 - **Screen-centric, zen.** One centred text column (`ghostty` padding, set
   by `ww`), hidden titlebar, quiet status lines. New UI adds no chrome,
   borders or colour that competes with the text.
@@ -63,7 +64,9 @@ bootstrap; this file holds the rules for changing them.
 - Shell, tmux, vim and nvim behaviour goes in a numbered `rc.d/NN-name`
   fragment, enabled with `fragment` in its module.
 - Packages go in `darwin/Brewfile` under their level with a why-comment, and
-  in `.rcboot/packages/linux.sh` where Linux has them.
+  in `.rcboot/packages/linux.sh` where Linux has them. Level-3 CLI tools go
+  in `nix/flake.nix`, for both OSes; the Brewfile keeps what Nix cannot own
+  on Darwin (services, libraries builds link, VM entitlements, taps).
 - Every install has an ensure function, so `boot.sh --ensure` reports drift.
 - Machine-only facts go in `~/.zshrc.local` or a `*.local` file; per-machine
   state (`*-active.*`) stays gitignored.

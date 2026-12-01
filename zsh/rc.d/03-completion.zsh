@@ -1,4 +1,10 @@
 # completion — full fpath scan at most once a day, cached -C otherwise
+
+# The Nix level-3 tools' completions (.rcboot/nix): here, since compinit reads
+# fpath once and 11-path-tools runs after it.
+[[ -d ~/.local/state/nix/profiles/rc/share/zsh/site-functions ]] && \
+    fpath=(~/.local/state/nix/profiles/rc/share/zsh/site-functions $fpath)
+
 autoload -Uz compinit
 if [[ -n $HOME/.zcompdump-lite(#qN.mh-24) ]]; then
     compinit -C -d "$HOME/.zcompdump-lite"
