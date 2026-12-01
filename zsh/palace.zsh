@@ -9,8 +9,8 @@
 # ~/.plc/.plcrc.
 #
 # Commands, short alias on the left. Each opens its note in $EDITOR,
-# creating it first if it does not exist yet, and st and sw type past a
-# blank line at its end:
+# creating it first if it does not exist yet; a new st or sw shot opens
+# typing past a blank line at its end, -o just opens:
 #   dl  daily [DD MM YY|YYYY]   daily note, today by default
 #       daily +N | -N           the note N days ahead | back
 #       daily --fold [DATE]     fold the shots into their day's note
@@ -148,14 +148,15 @@ shot() {
       fi
    done
    local inline=${args[(I)(-i*|--inline*)]}
-   # Typing past a blank line at the shot's end, as nvim/lua/palace.lua has it.
-   local append="+lua require('palace').append()"
    if (( inline && ! open )); then
       plc shot "${args[@]}"
    elif (( open && ! inline )); then
-      _plc_edit "$append" plc shot --last "${args[@]}"
+      _plc_edit plc shot --last "${args[@]}"
+   elif (( open )); then
+      _plc_edit plc shot "${args[@]}"
    else
-      _plc_edit "$append" plc shot "${args[@]}"
+      # A new shot is typed in past a blank line (nvim/lua/palace.lua).
+      _plc_edit "+lua require('palace').append()" plc shot "${args[@]}"
    fi
 }
 

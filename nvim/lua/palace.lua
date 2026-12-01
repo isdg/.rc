@@ -98,9 +98,13 @@ local function run(sub)
     return function(args) M.open(vim.list_extend({ sub }, args)) end
 end
 
--- A shot is opened to be written in.
+-- A new shot is opened to be written in; one written (-i) or taken before
+-- (--last) just opens, as zsh's shot -o does.
 local function shot(args)
-    if M.open(vim.list_extend({ "shot" }, args)) then M.append() end
+    local new = not vim.iter(args):any(function(a)
+        return a == "--last" or a:find("^%-i") or a:find("^%-%-inline")
+    end)
+    if M.open(vim.list_extend({ "shot" }, args)) and new then M.append() end
 end
 
 local function weekly_shot(args)

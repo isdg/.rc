@@ -59,6 +59,13 @@ local ok, err = pcall(function()
     Plc({ "st", "-H", "-x", "h" })
     check("st -H: typing on its one blank line", vim.deep_equal(
         vim.api.nvim_buf_get_lines(0, 0, -1, true), { "" }), name())
+    for _, args in ipairs({ { "-i", "body", "-x", "i" }, { "--last" } }) do
+        vim.cmd.enew()
+        Plc(vim.list_extend({ "st" }, args))
+        check("st " .. args[1] .. ": just opens", vim.deep_equal(
+            vim.api.nvim_buf_get_lines(0, 0, -1, true),
+            vim.fn.readfile(name())) and vim.fn.line(".") == 1, name())
+    end
     vim.cmd.enew()
     Plc({ "sw", "-x", "w" })
     check("sw: a shot beside the weekly notes, typing",
