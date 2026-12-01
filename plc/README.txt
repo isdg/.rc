@@ -26,7 +26,8 @@ PIECES
    command with PALACE_DIR=PATH.
 
    Short alias on the left; each command opens its note, creating it
-   first if it does not exist yet:
+   first if it does not exist yet, and st and sw type past a blank line
+   at its end:
 
     dl  daily [DD MM YY|YYYY]   daily note, today by default
         daily +N | -N           the note N days ahead | back

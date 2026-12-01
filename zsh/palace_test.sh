@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 # Runs palace.zsh's shot and sw on a throwaway vault with plc, an editor
 # stub recording what it opens: -i writes without opening, -o opens, and
-# -o alone opens the shot taken last.
+# -o alone opens the shot taken last, typed in past a blank line by nvim.
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 tmp="$(cd "$(mktemp -d)" && pwd -P)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/vault" "$tmp/home"
-printf '#!/bin/sh\nprintf %%s "$2" > "%s/opened"\n' "$tmp" > "$tmp/editor"
+cat > "$tmp/editor" <<EOF
+#!/bin/sh
+printf '%s\\n' "\$@" > "$tmp/opened"
+EOF
 chmod +x "$tmp/editor"
 export PALACE_DIR="$tmp/vault" PLC_HOME="$tmp/home" EDITOR="$tmp/editor"
 plc init >/dev/null
@@ -18,8 +21,11 @@ run() {
     rm -f "$tmp/opened"
     local out
     out=$(zsh -f -c 'source "$1/zsh/palace.zsh"; shift; "$@"' _ "$repo" "$@")
-    echo "$out|$(cat "$tmp/opened" 2>/dev/null)"
+    echo "$out|$(tail -n 1 "$tmp/opened" 2>/dev/null)"
 }
+
+# The +CMD the editor ran in the note it opened last, if any.
+cmd() { sed '$d' "$tmp/opened"; }
 
 fail=0
 check() {
@@ -52,6 +58,17 @@ check "-Hoi writes no stamp" "$(cat "$opened")" "text Hoi"
 
 got=$(run shot -x c)
 check "plain shot opens a new one" "${got:0:1}${got: -5}" "|+c.md"
+append="+lua require('palace').append()"
+check "plain shot is typed in" "$(cmd)" "$append"
+shot=${got#|}
+lines=$(grep -c '' "$shot")
+nvim --clean --headless --cmd "set rtp^=$repo/nvim" "$append" '+silent wq' \
+    "$shot"
+check "nvim types past a blank line" "$(grep -c '' "$shot")" "$((lines + 2))"
+
+got=$(run daily)
+check "dl opens today's note" "$got" "|$(plc daily)"
+check "dl opens it as it is" "$(cmd)" ""
 
 weekly=$(plc config weekly)
 got=$(run sw -i three)

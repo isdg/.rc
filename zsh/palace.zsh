@@ -9,7 +9,8 @@
 # ~/.plc/.plcrc.
 #
 # Commands, short alias on the left. Each opens its note in $EDITOR,
-# creating it first if it does not exist yet:
+# creating it first if it does not exist yet, and st and sw type past a
+# blank line at its end:
 #   dl  daily [DD MM YY|YYYY]   daily note, today by default
 #       daily +N | -N           the note N days ahead | back
 #       daily --fold [DATE]     fold the shots into their day's note
@@ -96,15 +97,20 @@ plc() {
 }
 
 # Open the note whose path plc prints, cd'd into the vault so the editor's
-# working dir is the palace. Usage: _plc_edit plc <subcommand> [args...]
+# working dir is the palace, running +CMD in it if given.
+# Usage: _plc_edit [+CMD] plc <subcommand> [args...]
 _plc_edit() {
+   local -a cmd
+   if [[ $1 == +* ]]; then
+      cmd=("$1")
+      shift
+   fi
    local f
    f=$("$@") || return
    [ -n "$f" ] || return
    local vault
    vault=$(plc config) || return
-   # + opens at the last line, where a note grows.
-   ( cd "$vault" && ${EDITOR:-nvim} + "$f" )
+   ( cd "$vault" && ${EDITOR:-nvim} "${cmd[@]}" "$f" )
 }
 
 # --fold writes into notes the shell need not open: plc lists them.
@@ -142,12 +148,14 @@ shot() {
       fi
    done
    local inline=${args[(I)(-i*|--inline*)]}
+   # Typing past a blank line at the shot's end, as nvim/lua/palace.lua has it.
+   local append="+lua require('palace').append()"
    if (( inline && ! open )); then
       plc shot "${args[@]}"
    elif (( open && ! inline )); then
-      _plc_edit plc shot --last "${args[@]}"
+      _plc_edit "$append" plc shot --last "${args[@]}"
    else
-      _plc_edit plc shot "${args[@]}"
+      _plc_edit "$append" plc shot "${args[@]}"
    fi
 }
 
