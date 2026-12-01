@@ -59,6 +59,11 @@ local ok, err = pcall(function()
     Plc({ "st", "-H", "-x", "h" })
     check("st -H: typing on its one blank line", vim.deep_equal(
         vim.api.nvim_buf_get_lines(0, 0, -1, true), { "" }), name())
+    vim.cmd.enew()
+    Plc({ "sw", "-x", "w" })
+    check("sw: a shot beside the weekly notes, typing",
+        same(vim.fs.dirname(name()), plc("config", "weekly"))
+            and vim.fn.getline("$") == "" and vim.fn.line(".") > 1, name())
 
     vim.cmd.enew()
     Plc({ "ig" })
@@ -66,7 +71,7 @@ local ok, err = pcall(function()
         name() == "" and (notes[#notes] or ""):find("no isg notes"), notes)
     Plc({ "xx" })
     check("an unknown alias says so",
-        (notes[#notes] or ""):find("xx is none of dl ig mm nt pt st td wk"),
+        (notes[#notes] or ""):find("xx is none of dl ig mm nt pt st sw td wk"),
         notes)
 
     local refusals = { nt = "<NAME>", mm = "a note name is required" }

@@ -95,9 +95,9 @@ PIECES
 
 4. nvim palace layer (nvim/rc.d/10-keys-plugins.lua): <leader><leader>p,
    then the zsh aliases above, typed the same and run with no arguments:
-   dl wk st nt pt td mm ig open their note, st typing past a blank line
-   at its end (nt and mm ask for the name). With arguments they are
-   :Plc ALIAS [ARGS], flags
+   dl wk st sw nt pt td mm ig open their note, st and sw typing past a
+   blank line at its end (nt and mm ask for the name). With arguments
+   they are :Plc ALIAS [ARGS], flags
    as in zsh: :Plc dl 27 09 25, :Plc ig -n; -l picks in fzf-lua, td -l
    too, and -L marks. tS / ts insert an "isg" timestamp / a bare one at
    the cursor, and a / A pick notes in fzf, newest first, and put

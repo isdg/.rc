@@ -103,6 +103,11 @@ local function shot(args)
     if M.open(vim.list_extend({ "shot" }, args)) then M.append() end
 end
 
+local function weekly_shot(args)
+    local dir = plc({ "config", "weekly" })
+    if dir then shot(vim.list_extend({ "-p", vim.trim(dir) }, args)) end
+end
+
 -- -l picks a note to open and -L marks one, as the zsh wrappers do.
 local function listed(sub, open, otherwise)
     return function(args)
@@ -126,6 +131,7 @@ local ALIASES = {
     dl = run("daily"),
     wk = run("weekly"),
     st = shot,
+    sw = weekly_shot,
     nt = run("add"),
     pt = run("top"),
     td = listed("todo", open_todo, run("todo")),
