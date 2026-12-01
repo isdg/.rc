@@ -54,6 +54,8 @@ chmod +x "$tmp/bin/curl"
 run() {
     : > "$tmp/calls"
     (
+        # As in boot.sh, whose install pass stops at the first failed step.
+        [ "$1" = ensure ] || set -e
         HOME="$tmp/home" DOTFILES_DIR="$tmp/dots"
         RC_NIX_DEFAULT="$tmp/default" PATH="$tmp/bin:/usr/bin:/bin"
         source "$repo/.rcboot/lib.sh"
@@ -104,6 +106,7 @@ touch "$tmp/offline"
 run install
 check "a failed download runs no installer" uncalled installer
 check "...and says so" said '^\[FAIL\] Could not download the Nix 2.36.0'
+check "...but does not stop the run" said '^failures='
 run ensure
 check "ensure then reports Nix missing" said '^\[FAIL\] Nix not installed'
 
