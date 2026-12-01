@@ -23,7 +23,7 @@
 # export PATH="$HOME/nvim/bin:$PATH"
 
 # ~/.local/bin — pipx (which added this line in 2024, hardcoded to the Darwin
-# $HOME and so dead on every Linux box), and the newer Neovim the Linux
+# $HOME and so dead on every Linux box), and the newer bat and delta the Linux
 # bootstrap drops there when the distro's package is too old. Prepended, not
 # appended: the whole point is to beat an older /usr/bin copy.
 export PATH="$HOME/.local/bin:$PATH"

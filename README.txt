@@ -18,7 +18,8 @@ Includes configs for:
   - fzf, bat
   - k9s (skins + log plugins)
   - ssh client and gpg-agent
-  - hammerspoon (window slots, keyboard scrolling, translate popup)
+  - hammerspoon (window slots and splits, keyboard scrolling, translate
+    popup)
   - lockmirror (a lock that leaves the screen looking as it was)
   - claude code (settings, status line, skills plugin)
   - light/dark theme across the terminal tools, generated from one palette
@@ -51,7 +52,7 @@ Run the bootstrap (one script for Darwin and Linux):
     > ./.rcboot/boot.sh
 
 The bootstrap is modular (see .rcboot/) and handles:
-Homebrew, packages, dotfile symlinks, vim-plug + plugins, fzf, fonts,
+Homebrew, packages, Nix, dotfile symlinks, vim-plug + plugins, fzf, fonts,
 tig, key remapping, and Darwin defaults.
 
 Each .rcboot/<name>/module.sh links and installs one tool and enables its
@@ -61,18 +62,23 @@ modules by level, in run order; --level=N runs those up to N:
     0  bare   nothing yet (reserved for a POSIX sh/vi setup)
     1  core   zsh, tmux, vim without plugins, git, ssh, gpg
     2  tools  + fzf, fzf-tab, zoxide, syntax highlighting, delta, bat, tig
-    3  full   + nvim and lazy.nvim, vim-plug + coc, tpm with omni/orchbus,
-              Ghostty, fonts, Claude, k9s, GUI apps, toolchains (default)
+    3  full   + Nix and its pinned tools, nvim and lazy.nvim, vim-plug +
+              coc, tpm with omni/orchbus, Ghostty, fonts, Claude, k9s,
+              GUI apps, toolchains (default)
 
     > ./.rcboot/boot.sh --level=2
 
 Packages follow the level too: darwin/Brewfile and the Linux lists are cut
-by it. Going down a level switches off the fragments above it; packages
-stay installed.
+by it. Level 3's CLI tools come from nix/flake.nix instead: one set for
+Darwin and Linux, the same versions on both, pinned by nix/flake.lock.
+Going down a level switches off the fragments above it; packages stay
+installed.
 
 Any level can be verified without changing anything:
 
     > ./.rcboot/boot.sh --ensure [--level=N]
+
+An install ends with the same checks, and exits non-zero if one fails.
 
 Restart your terminal (or `exec zsh`) when it finishes.
 
@@ -100,6 +106,9 @@ LAYOUT
                     hr and ~/.rcstate sync jobs run at login and every 12 h,
                     loaded at level 3, driven by hand with
                     launchd/agents.sh (logs in ~/Library/Logs/rc)
+    nix/            flake.nix + flake.lock: level 3's CLI tools for Darwin
+                    and Linux, built into ~/.local/state/nix/profiles/rc;
+                    nix.conf. Bump: nix flake update --flake path:nix
     prompt/         shell prompt definitions
     hr/             hrrc, linked to ~/.hr/.hrrc: hr's default vault and
                     settings

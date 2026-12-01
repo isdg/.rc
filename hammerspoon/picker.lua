@@ -33,12 +33,13 @@ local function describe(w)
         id = w:id(),
         title = w:title() or "",
         app = app and app:name() or "",
+        win = w,
     }
 end
 
 -- orderedWindows is front to back but skips minimized windows and hidden
 -- apps; allWindows brings those in after it.
-local function windows()
+function M.windows()
     local list = {}
     local sources = { hs.window.orderedWindows(), hs.window.allWindows() }
     for _, source in ipairs(sources) do
@@ -69,7 +70,7 @@ function M.bind(mods, key)
             return
         end
         local focused = hs.window.focusedWindow()
-        chooser:choices(M.rows(windows(), focused and focused:id()))
+        chooser:choices(M.rows(M.windows(), focused and focused:id()))
         chooser:query("")
         chooser:show()
     end)

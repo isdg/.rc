@@ -100,9 +100,3 @@ seed_k9s_skin() {
     _ensure_k9s_skin "$dotfiles_dir"
 }
 hook seed_k9s_skin _check_k9s_skin
-
-# Linux: the official release binary; Darwin takes it from the Brewfile.
-if [ "$RC_OS" = linux ]; then
-    source "$RC_BOOT/k9s/k9s_linux.sh"
-    step install_k9s_linux ensure_k9s_linux
-fi

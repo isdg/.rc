@@ -21,6 +21,8 @@
 2 delta
 2 bat
 2 tig
+# First of level 3: nvim, k9s and the rest run tools it installs.
+3 nix
 3 nvim
 3 vimplug
 3 tpm
@@ -39,7 +41,6 @@
 3 hr
 3 ewl
 3 lean
-3 argocd
 3 macos
 # Last, so every job's command is installed before RunAtLoad starts it.
 3 launchd
