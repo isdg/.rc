@@ -15,9 +15,10 @@ rediscovered from scratch later (see misc/modularize.txt).
 PIECES
 -------------------------------------------------------------------------------
 
-1. The plc and plc-lsp binaries, installed by .rcboot/plc/plc.sh (clones
-   github.com/isdg/plc, cargo installs both). plc creates/resolves note
-   files and prints their path; it never opens an editor itself.
+1. The plc and plc-lsp binaries, built by the nix module from
+   github.com/isdg/plc at the commit nix/flake.lock pins. plc
+   creates/resolves note files and prints their path; it never opens an
+   editor itself.
 
 2. zsh/palace.zsh: thin wrappers around plc that open the path it prints
    in $EDITOR, cd'd into the vault `plc config` names. Sourced by

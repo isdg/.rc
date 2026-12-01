@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Module: oui.
-
-source "$RC_BOOT/oui/oui.sh"
-step install_oui ensure_oui
+# Module: oui's config. oui comes from the nix module.
 
 link oui/.ouirc "$HOME/.ouirc"
