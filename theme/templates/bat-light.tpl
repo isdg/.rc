@@ -131,6 +131,25 @@
       <key>settings</key><dict><key>foreground</key><string>${ISG_PUNCTUATION}</string></dict>
     </dict>
 
+    <!-- YAML: what the editors' yaml.vim links give it (vs_light.vim) -->
+    <dict>
+      <key>name</key><string>YAML structure</string>
+      <key>scope</key><string>punctuation.separator.key-value.mapping.yaml,
+        keyword.control.flow.block-scalar</string>
+      <key>settings</key><dict>
+        <key>foreground</key><string>${ISG_PUNCTUATION}</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key><string>YAML anchor / alias</string>
+      <key>scope</key><string>entity.name.other.anchor.yaml,
+        punctuation.definition.anchor.yaml, variable.other.alias.yaml,
+        punctuation.definition.alias.yaml</string>
+      <key>settings</key><dict>
+        <key>foreground</key><string>${ISG_TYPE}</string>
+      </dict>
+    </dict>
+
     <!-- Errors -->
     <dict>
       <key>name</key><string>Invalid</string>
