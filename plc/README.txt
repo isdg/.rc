@@ -15,9 +15,10 @@ rediscovered from scratch later (see misc/modularize.txt).
 PIECES
 -------------------------------------------------------------------------------
 
-1. The plc and plc-lsp binaries, installed by .rcboot/plc/plc.sh (clones
-   github.com/isdg/plc, cargo installs both). plc creates/resolves note
-   files and prints their path; it never opens an editor itself.
+1. The plc and plc-lsp binaries, built by the nix module from
+   github.com/isdg/plc at the commit nix/flake.lock pins. plc
+   creates/resolves note files and prints their path; it never opens an
+   editor itself.
 
 2. zsh/palace.zsh: thin wrappers around plc that open the path it prints
    in $EDITOR, cd'd into the vault `plc config` names. Sourced by
@@ -25,7 +26,8 @@ PIECES
    command with PALACE_DIR=PATH.
 
    Short alias on the left; each command opens its note, creating it
-   first if it does not exist yet:
+   first if it does not exist yet; a new st or sw shot opens typing past
+   a blank line at its end, -o just opens:
 
     dl  daily [DD MM YY|YYYY]   daily note, today by default
         daily +N | -N           the note N days ahead | back
@@ -94,8 +96,9 @@ PIECES
 
 4. nvim palace layer (nvim/rc.d/10-keys-plugins.lua): <leader><leader>p,
    then the zsh aliases above, typed the same and run with no arguments:
-   dl wk st nt pt td mm ig open their note at its last line (nt and mm
-   ask for the name). With arguments they are :Plc ALIAS [ARGS], flags
+   dl wk st sw nt pt td mm ig open their note, st and sw typing past a
+   blank line at its end (nt and mm ask for the name). With arguments
+   they are :Plc ALIAS [ARGS], flags
    as in zsh: :Plc dl 27 09 25, :Plc ig -n; -l picks in fzf-lua, td -l
    too, and -L marks. tS / ts insert an "isg" timestamp / a bare one at
    the cursor, and a / A pick notes in fzf, newest first, and put

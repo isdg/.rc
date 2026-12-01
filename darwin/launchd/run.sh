@@ -12,8 +12,9 @@ log_dir="${RC_JOB_LOG_DIR:-$HOME/Library/Logs/rc}"
 log="$log_dir/$name.log"
 max_bytes="${RC_JOB_LOG_MAX:-1048576}"
 
-PATH="$HOME/go/bin:$HOME/.cargo/bin:$HOME/.local/bin"
-PATH="$PATH:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin"
+PATH="$HOME/.local/state/nix/profiles/rc/bin:$HOME/go/bin:$HOME/.cargo/bin"
+PATH="$PATH:$HOME/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin"
+PATH="$PATH:/usr/local/bin"
 PATH="$PATH:/usr/bin:/bin:/usr/sbin:/sbin"
 export PATH
 

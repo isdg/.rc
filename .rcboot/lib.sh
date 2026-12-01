@@ -266,8 +266,9 @@ step() {
     fi
 }
 
-# hook: like step, for upkeep around links (seeding, permissions, caches),
-# whose failure is reported but does not stop the run.
+# hook: like step, but a failure is reported and the run goes on: for upkeep
+# around links (seeding, permissions, caches), and for installs whose
+# dependents check for what they need (nix, and nvim's plugins).
 hook() {
     if [ "$RC_MODE" = ensure ]; then
         if [ -n "${2:-}" ] && [ "$2" != - ]; then

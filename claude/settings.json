@@ -113,8 +113,8 @@
     },
     "orchbus": {
       "source": {
-        "source": "directory",
-        "path": "/Users/isg/orchbus"
+        "source": "github",
+        "repo": "isdg/orchbus"
       }
     }
   },
