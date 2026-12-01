@@ -11,6 +11,7 @@ local function check(name, ok, detail)
         ok and "" or ("  -- " .. vim.inspect(detail))))
 end
 
+vim.o.showmode = false
 local notes, asked, picked = {}, 0, nil
 vim.notify = function(msg) notes[#notes + 1] = msg end
 vim.ui.input = function() asked = asked + 1 end
@@ -41,10 +42,23 @@ local ok, err = pcall(function()
     vim.cmd("silent write")
     vim.cmd.enew()
     Plc({ "dl" })
-    check("dl: at its last line",
-        vim.fn.line(".") == vim.fn.line("$"), vim.fn.line("."))
+    check("dl: not at its last line", vim.fn.line(".") == 1, vim.fn.line("."))
     Plc({ "dl", "01", "02", "26" })
     check("dl: takes plc's args", base() == "2026-02-01.md", name())
+
+    vim.cmd.enew()
+    Plc({ "st" })
+    local lines = vim.api.nvim_buf_get_lines(0, 0, -1, true)
+    check("st: a blank line below the shot, the cursor below it",
+        vim.deep_equal(lines, vim.list_extend(vim.fn.readfile(name()),
+            { "", "" })) and vim.fn.line(".") == #lines, lines)
+    -- The first key runs in normal mode, before startinsert takes hold.
+    vim.api.nvim_feedkeys("\27typed", "xt", false)
+    check("st: typing", vim.fn.getline("$") == "typed", vim.fn.getline(1, "$"))
+    vim.cmd.enew()
+    Plc({ "st", "-H", "-x", "h" })
+    check("st -H: typing on its one blank line", vim.deep_equal(
+        vim.api.nvim_buf_get_lines(0, 0, -1, true), { "" }), name())
 
     vim.cmd.enew()
     Plc({ "ig" })

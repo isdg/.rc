@@ -51,13 +51,25 @@ local function plc(args)
     return out.stdout
 end
 
---- Open the note `plc args...` prints at its last line, where a note grows,
---- as the zsh wrappers (zsh/palace.zsh) do.
+--- Open the note `plc args...` prints, as the zsh wrappers (zsh/palace.zsh)
+--- do. Returns whether it did.
 function M.open(args)
     local path = plc(args)
-    if not path then return end
+    if not path then return false end
     vim.cmd.edit(vim.fn.fnameescape(vim.trim(path)))
-    vim.cmd("normal! G")
+    return true
+end
+
+--- Start typing a new paragraph below the current note's last line: past a
+--- blank line, or on the last line when it is blank already.
+function M.append()
+    local last = vim.api.nvim_buf_line_count(0)
+    if vim.api.nvim_buf_get_lines(0, -2, -1, true)[1]:find("%S") then
+        vim.api.nvim_buf_set_lines(0, last, last, true, { "", "" })
+        last = last + 2
+    end
+    vim.api.nvim_win_set_cursor(0, { last, 0 })
+    vim.cmd.startinsert({ bang = true })
 end
 
 -- Pick one of the notes `plc <sub> -l` lists, in its order, previewed from
@@ -86,6 +98,11 @@ local function run(sub)
     return function(args) M.open(vim.list_extend({ sub }, args)) end
 end
 
+-- A shot is opened to be written in.
+local function shot(args)
+    if M.open(vim.list_extend({ "shot" }, args)) then M.append() end
+end
+
 -- -l picks a note to open and -L marks one, as the zsh wrappers do.
 local function listed(sub, open, otherwise)
     return function(args)
@@ -108,7 +125,7 @@ end
 local ALIASES = {
     dl = run("daily"),
     wk = run("weekly"),
-    st = run("shot"),
+    st = shot,
     nt = run("add"),
     pt = run("top"),
     td = listed("todo", open_todo, run("todo")),
