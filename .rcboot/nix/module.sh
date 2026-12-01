@@ -3,8 +3,11 @@
 
 source "$RC_BOOT/nix/nix.sh"
 
-link nix/nix.conf "$HOME/.config/nix/nix.conf"
-
 _nix_shell_env
+if _nix_unsupported; then
+    return 0
+fi
+
+link nix/nix.conf "$HOME/.config/nix/nix.conf"
 hook install_nix ensure_nix
 hook install_nix_env ensure_nix_env

@@ -21,6 +21,35 @@ _nix_shell_env() {
     done
 }
 
+# Prints the [SKIP] line and succeeds when Nix cannot serve this machine: the
+# flake builds nothing for its system or, with no Nix yet, the Linux installer
+# would refuse it or leave a daemon nothing can start.
+_nix_unsupported() {
+    local root="${RC_NIX_SYSROOT:-}" system systems options why
+    system="$(uname -m)-$RC_OS"
+    system="${system/arm64/aarch64}"
+    systems="$(sed -n 's/^ *systems = \[\(.*\)\];$/\1/p' \
+        "$DOTFILES_DIR/nix/flake.nix" | tr -d '"')"
+    # The last mount listed on / is the one in effect.
+    options="$(awk '$2 == "/" { o = $4 } END { print o }' \
+        "$root/proc/mounts" 2> /dev/null)"
+    if [[ " $systems " != *" $system "* ]]; then
+        why="nix/flake.nix builds nothing for $system"
+    elif [ "$RC_OS" = darwin ] || command -v nix > /dev/null 2>&1; then
+        return 1
+    elif [ "$(getenforce 2> /dev/null)" = Enforcing ]; then
+        why="SELinux is enforcing, which the Nix installer refuses"
+    elif [ ! -d "$root/run/systemd/system" ]; then
+        why="no systemd to run the Nix daemon"
+    elif [ -e "$root/run/ostree-booted" ] || [[ ",$options," == *,ro,* ]]
+    then
+        why="/ is read-only, so the installer cannot create /nix"
+    else
+        return 1
+    fi
+    echo "[SKIP] Nix and the level-3 tool set: $why"
+}
+
 ensure_nix() {
     echo "[STEP] Verifying Nix..."
     if command -v nix > /dev/null 2>&1; then

@@ -71,7 +71,9 @@ modules by level, in run order; --level=N runs those up to N:
 Packages follow the level too: darwin/Brewfile and the Linux lists are cut
 by it. Level 3's CLI tools come from nix/flake.nix instead: one set for
 Darwin and Linux, the same versions on both, pinned by nix/flake.lock.
-Going down a level switches off the fragments above it; packages stay
+Where Nix cannot run (a system the flake does not list; on Linux, SELinux
+enforcing, no systemd or a read-only /), the nix module says why and
+level 3 goes on without those tools. Going down a level switches off the fragments above it; packages stay
 installed.
 
 Any level can be verified without changing anything:

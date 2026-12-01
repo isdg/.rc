@@ -49,6 +49,30 @@ INSTALLER
 EOF
 chmod +x "$tmp/bin/curl"
 
+# The host the preflight sees: uname and getenforce answer from files, and
+# $tmp/sys stands in for / (its /run and /proc/mounts).
+cat > "$tmp/bin/uname" <<EOF
+#!/bin/sh
+if [ "\$1" = -m ]; then cat "$tmp/arch"; else cat "$tmp/os"; fi
+EOF
+cat > "$tmp/bin/getenforce" <<EOF
+#!/bin/sh
+cat "$tmp/selinux"
+EOF
+chmod +x "$tmp/bin/uname" "$tmp/bin/getenforce"
+
+# host <uname -s> <uname -m> [getenforce]: a fresh machine, nothing
+# installed, with systemd and a writable /.
+host() {
+    echo "$1" > "$tmp/os"
+    echo "$2" > "$tmp/arch"
+    echo "${3:-Disabled}" > "$tmp/selinux"
+    rm -rf "$tmp/home" "$tmp/default" "$tmp/sys"
+    mkdir -p "$tmp/sys/run/systemd/system" "$tmp/sys/proc"
+    echo "/dev/sda1 / ext4 rw,relatime 0 0" > "$tmp/sys/proc/mounts"
+}
+host Darwin arm64
+
 # run install|ensure: one boot.sh pass over the module; its output lands in
 # $tmp/out, what it called in $tmp/calls.
 run() {
@@ -57,7 +81,8 @@ run() {
         # As in boot.sh, whose install pass stops at the first failed step.
         [ "$1" = ensure ] || set -e
         HOME="$tmp/home" DOTFILES_DIR="$tmp/dots"
-        RC_NIX_DEFAULT="$tmp/default" PATH="$tmp/bin:/usr/bin:/bin"
+        RC_NIX_DEFAULT="$tmp/default" RC_NIX_SYSROOT="$tmp/sys"
+        PATH="$tmp/bin:/usr/bin:/bin"
         source "$repo/.rcboot/lib.sh"
         RC_MODE="$1"
         source "$here/module.sh"
@@ -109,5 +134,49 @@ check "...and says so" said '^\[FAIL\] Could not download the Nix 2.36.0'
 check "...but does not stop the run" said '^failures='
 run ensure
 check "ensure then reports Nix missing" said '^\[FAIL\] Nix not installed'
+rm "$tmp/offline"
+
+# skipped <machine> <reason>: both passes skip with the reason, and install
+# leaves the machine as it was.
+skipped() {
+    run install
+    check "$1: install says why it skips" \
+        said "^\[SKIP\] Nix and the level-3 tool set: $2"
+    check "...downloads nothing" uncalled curl
+    check "...links nothing" test ! -e "$tmp/home/.config/nix/nix.conf"
+    run ensure
+    check "...ensure says so too" \
+        said "^\[SKIP\] Nix and the level-3 tool set: $2"
+    check "...and fails nothing" said '^failures=0$'
+}
+
+host Darwin x86_64
+skipped "an Intel Mac" 'nix/flake.nix builds nothing for x86_64-darwin$'
+host Linux armv7l
+skipped "32-bit ARM" 'nix/flake.nix builds nothing for armv7l-linux$'
+host Linux x86_64 Enforcing
+skipped "SELinux enforcing" 'SELinux is enforcing'
+host Linux x86_64
+rm -r "$tmp/sys/run/systemd"
+skipped "no systemd" 'no systemd'
+host Linux aarch64
+echo "/dev/vda2 / btrfs ro,noatime 0 0" > "$tmp/sys/proc/mounts"
+skipped "a read-only /" '/ is read-only'
+host Linux x86_64
+touch "$tmp/sys/run/ostree-booted"
+skipped "ostree" '/ is read-only'
+
+host Linux x86_64
+run install
+check "a supported Linux installs Nix" called \
+    "installer --daemon --yes --no-channel-add"
+
+host Linux x86_64 Enforcing
+mkdir -p "$tmp/default/bin"
+cp "$tmp/nix" "$tmp/default/bin/nix"
+chmod +x "$tmp/default/bin/nix"
+run install
+check "a Nix already there is used whatever the installer thinks" called \
+    "nix build --no-link --profile $profile path:$tmp/dots/nix"
 
 [ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }
