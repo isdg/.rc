@@ -28,7 +28,7 @@ case "$RC_OS" in
     linux)
         OS_NAME=Linux
         # Everything this script installs because the distro's own copy is too
-        # old — neovim, bat, delta — lands in ~/.local/bin, which only .zshrc
+        # old — bat, delta — lands in ~/.local/bin, which only .zshrc
         # puts on PATH. This script runs under bash, so without this line both
         # the install steps and every --ensure check measure the older /usr/bin
         # copy and report a failure on a machine that is actually fine.
