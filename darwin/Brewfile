@@ -40,39 +40,21 @@ if level >= 2
   brew "fzf-tab"   # Tab completion through fzf
 end
 
-# 3 full: everything else.
+# 3 full. Its CLI tools are pinned by nix/flake.nix on both OSes; what stays
+# here needs brew on Darwin: builds against brew's libraries, launchd
+# services, VM entitlements, a tap.
 if level >= 3
-  brew "neovim"
-  brew "sd"    # find & replace CLI (sed alternative)
-  brew "tokei"
-  brew "tree"
-  brew "vifm"
-  brew "nom"   # terminal RSS reader
-  brew "glow"  # terminal markdown renderer
-  brew "w3m"   # terminal web browser
-
-  # Build / dev toolchain
+  # Build toolchain, kept beside the libraries it compiles against
   brew "bear"
   brew "cmake"
   brew "pkgconf"
-  brew "tree-sitter-cli"
-  brew "protobuf"
-  brew "prettier"
 
   # Languages / runtimes
-  brew "node"
-  brew "openjdk"
-  brew "maven"
-  brew "pipx"
+  brew "pipx"  # its venvs would point at a Nix python that GC removes
   brew "llvm"
   brew "llvm@17"
-  brew "zig"
-  brew "zls"   # Zig language server
   brew "rust"  # cargo — builds the plc, omni and orchbus binaries
   brew "lspmux"  # keeps rust-analyzer alive between nvim sessions
-  brew "go"    # builds the hr binary
-  brew "delve"   # dlv, the Go debugger; rust-lldb ships with rust
-  brew "py-spy"  # stacks of a live Python process, no restart
   brew "lldb"    # lldb-dap for nvim-dap; the Xcode tools copy can fail
   brew "elan-init"  # Lean 4 toolchain manager; links lean/lake proxies
 
@@ -97,20 +79,10 @@ if level >= 3
   brew "docker"
   brew "docker-compose"
   brew "colima"
-  brew "dive"
   brew "minikube"
   brew "qemu"     # boots VMs; aarch64 guests run natively under HVF
-  brew "k9s"      # k8s TUI; this repo carries its skins, plugins.yaml and a
-                  # tmux TERM wrapper (zsh/rc.d/15-aliases.zsh), so it has to
-                  # be here
-  brew "argocd"   # GitOps CD for k8s; Linux gets it from .rcboot/argocd
-  brew "grafanactl"  # Grafana resources (dashboards, folders) as code
-  brew "logcli"      # Loki log queries (LogQL) from the shell
-  brew "prometheus"  # for promtool: PromQL queries from the shell
-  cask "sentry-cli"  # Sentry from the shell; ships only as a cask
   tap "datadog-labs/pack"
   brew "datadog-labs/pack/pup"  # Datadog from the shell; still Preview
-  brew "livekit-cli"  # `lk`: rooms, SIP, agents on LiveKit Cloud
   brew "mysql"
   brew "postgresql@17"   # psql + a local server. Every postgresql formula is
                          # versioned and therefore keg-only, so unlike mysql it
@@ -119,6 +91,4 @@ if level >= 3
                          # runs the server; the client works without it.
   brew "redis"   # redis-cli + a local server; `brew services start redis`
                  # runs it, the client works without it.
-  brew "cloudflared"   # quick https tunnels to a local server, e.g.
-                       # `cloudflared tunnel --url http://localhost:8000`
 end
