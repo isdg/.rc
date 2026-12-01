@@ -80,7 +80,7 @@ k9s:
       graphicColor: "${ISG_ACCENT_DEEP}"
       showIcons: false
     yaml:
-      keyColor: "${ISG_ACCENT}"
+      keyColor: "${ISG_TAG}"
       colonColor: "${ISG_FG_DIM}"
       valueColor: "${ISG_STRING}"
     logs:

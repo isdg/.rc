@@ -80,7 +80,7 @@ k9s:
       graphicColor: "#0451a5"
       showIcons: false
     yaml:
-      keyColor: "#0000ff"
+      keyColor: "#800000"
       colonColor: "#777777"
       valueColor: "#a31515"
     logs:
