@@ -13,7 +13,6 @@ GENERAL HOTKEYS
     <leader>;        Command history
     <leader>/        Search history
     <leader>y        Yank to system clipboard
-    <leader>v        Reselect last visual selection
     .                Redo last command
     u                Undo last command
     U                Undo all changes on current line
@@ -185,7 +184,6 @@ VISUAL NAVIGATION EXTENDED
     <C-v>             Block visual mode
     o                 Jump to other end of current selection
     gv                Reselect last visual selection
-    <leader>v         Reselect last visual selection (custom)
 
 2. CHARACTER MOTION SELECTION
 -------------------------------

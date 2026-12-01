@@ -86,9 +86,6 @@ inoremap <M-b> <Cmd>call <SID>MoveTo(<SID>WordStart())<CR>
 inoremap <M-d> <Cmd>call <SID>KillTo(<SID>WordEnd())<CR>
 inoremap <M-BS> <Cmd>call <SID>KillTo(<SID>WordStart())<CR>
 
-" Reselect last visual selection
-nnoremap <leader>v gv
-
 " Yank to the system clipboard, where vim was built with one
 if has('clipboard')
   vnoremap <leader>y "+y

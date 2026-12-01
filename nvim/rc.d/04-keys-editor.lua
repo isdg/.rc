@@ -424,10 +424,6 @@ lmap("n", "yP", yank_path(":."), { desc = "Yank relative path to clipboard" })
 lmap({ "n", "v" }, "Y", function() require("agentic_yank").yank() end,
     { desc = "Yank lines with context for an agent" })
 
--- Reselect last visual selection
-lmap("n", "v", "gv", { desc = "Reselect visual" })
-
-
 -- ─── Sessions ───────────────────────────────────────────────────
 local session_path = vim.fn.stdpath("data") .. "/session.vim"
 
