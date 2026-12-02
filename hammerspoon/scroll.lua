@@ -12,10 +12,13 @@
 -- (by physical keycode, so Shift doesn't change matching) and a single ~60fps
 -- ticker posts the scroll. Two pacings, because the two kinds of target measure
 -- scrolling in different units — lines in a terminal, pixels everywhere else;
--- see the tunables. A colored border around the screen under the pointer is the
--- mode indicator (like Homerow), click/scroll-through so it never eats events.
+-- see the tunables. A colored border around the screen under the pointer, or
+-- around the window in a splits layout, is the mode indicator (like Homerow),
+-- click/scroll-through so it never eats events.
 
 local M = {}
+
+local splits = require("splits")
 
 -- Tunables -----------------------------------------------------------------
 -- Pixel apps: a per-frame offset, and SHIFT posts the frame's scroll several
@@ -226,11 +229,14 @@ local function tick()
     end
 end
 
--- Border indicator on the screen under the pointer; no mouse callbacks, so it's
--- transparent to hit-testing and lets scroll events fall through to the app.
+-- Border indicator on the screen under the pointer, or on a splits member's
+-- own frame, since the screen's would not say which tile scrolls. No mouse
+-- callbacks, so it lets scroll events fall through to the app.
 local function showBorder()
     local screen = hs.mouse.getCurrentScreen() or hs.screen.mainScreen()
     local f = screen:fullFrame()
+    local win = hs.window.frontmostWindow()
+    if win and splits.member(win:id()) then f = win:frame() end
     border = hs.canvas.new(f)
     border[1] = {
         type = "rectangle",
