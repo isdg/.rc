@@ -384,9 +384,13 @@ for _, d in ipairs({ "h", "j", "k", "l" }) do
     LAYER["M-" .. d] = { run = function() move(d) end, stay = true }
 end
 
+-- Round the focused member, as in scroll mode, else the screen. Redrawn after
+-- every verb that stays, since resizing or swapping moves the member.
 local function showBorder()
     local w = hs.window.focusedWindow()
     local f = (w and w:screen() or hs.screen.mainScreen()):fullFrame()
+    if w and M.has(tree, w:id()) then f = w:frame() end
+    if border then border:delete() end
     border = hs.canvas.new(f)
     border[1] = {
         type = "rectangle",
@@ -446,7 +450,12 @@ local function dispatch(e)
         return true
     end
     if not (entry and entry.stay) then close() end
-    if entry then hs.timer.doAfter(0, entry.run) end
+    if entry then
+        hs.timer.doAfter(0, function()
+            entry.run()
+            if layer then showBorder() end
+        end)
+    end
     return true
 end
 
