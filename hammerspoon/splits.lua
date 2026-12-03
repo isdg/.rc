@@ -335,11 +335,10 @@ local function equalize()
     if w then change(M.equalize(tree, w:id(), area()), tree, true) end
 end
 
+-- The window keeps its frame and floats over the rest, which close the gap.
 local function out()
     local w = member()
-    if not w then return end
-    drop(w:id())
-    w:maximize()
+    if w then drop(w:id()) end
 end
 
 local function pick(axis)
