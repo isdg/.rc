@@ -28,8 +28,8 @@ local scroll = require("scroll")
 scroll.bind({ "ctrl", "shift" }, "j")
 
 -- Window slots: ⌥1-8 focus (again = cycle that app), ⌥⇧1-8 pin focused window,
--- ⌥9 jumps to the previously focused window (again = back), ⌥- maximizes the
--- focused one (out of native fullscreen too).
+-- ⌥9 or ⌥; jumps to the previously focused window (again = back), ⌥- maximizes
+-- the focused one (out of native fullscreen too).
 -- Unpinned, 1-6 start as Ghostty · Safari · Telegram · Spotify · Finder · Slack.
 require("slots").bind({ "alt" }, { "alt", "shift" }, {
     ["1"] = "com.mitchellh.ghostty",
@@ -74,6 +74,6 @@ hs.pathwatcher
     :start()
 
 hs.alert.show("Hammerspoon: config loaded (⌘⌃T translate · ⌃⇧J scroll"
-    .. " · ⌥1-8 slots · ⌥9 last · ⌥- max · ⌥W splits · ⌥Tab windows"
+    .. " · ⌥1-8 slots · ⌥9 ⌥; last · ⌥- max · ⌥W splits · ⌥Tab windows"
     .. " · ⌥0 menu bar"
     .. " · ⌃⌘L lock · 📋 screenshots)")

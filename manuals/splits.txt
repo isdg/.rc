@@ -208,6 +208,10 @@ Alt+W f                      zoom: maximize the window inside the layout; f
                              leaving a zoomed pane does in tmux (prefix Z)
 Alt+-                        maximize, a slots key: on a member it lasts until
                              focus next arrives at a member
+Alt+;  (or Alt+9)            the last window, a slots key. It counts the layout
+                             as one place, so it hops between the layout and
+                             the window outside it; Alt+W ; is the last split
+                             inside
 
 Focusing a member from another app brings the whole layout forward, the way
 switching to a tmux window shows all its panes; a zoomed member comes back
