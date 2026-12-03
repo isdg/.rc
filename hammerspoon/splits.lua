@@ -398,6 +398,15 @@ local function out()
     if heir then heir:focus() end
 end
 
+-- Like break-pane without -d: the window stays focused and fills the screen
+-- over the rest, which close the gap behind it.
+local function outMaximized()
+    local w = member()
+    if not w then return end
+    drop(w:id())
+    w:maximize()
+end
+
 -- Back from a zoom the rest come forward too: another app may cover them.
 local function zoom()
     local w = member()
@@ -443,6 +452,7 @@ local LAYER = {
     E = { run = equalize, stay = true },
     x = { run = out },
     f = { run = zoom },
+    F = { run = outMaximized },
     o = { run = cycle },
     [";"] = { run = back },
 }

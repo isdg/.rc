@@ -91,7 +91,7 @@ and moves onto its Cyrillic key, so the whole layer answers with the keyboard
 in Russian.
 
 Alt+W's layer copies the table: H J K L, E and M-h M-j M-k M-l stay; h j k l,
-o, ;, x, f, s v and s h leave; any other key, Escape included, leaves
+o, ;, x, F, f, s v and s h leave; any other key, Escape included, leaves
 swallowed. It is a Hammerspoon event tap rather than a key table, so it
 matches keys by physical position and answers in Russian with no twins. Its
 indicator is a border round the focused window, or round the screen when that
@@ -148,8 +148,8 @@ splitting  nvim and tmux make a new split. Alt+W has nothing to make, so s v
 layouts    Alt+W keeps one layout, on one screen. s v from a window outside it
            starts a new one of the two, and the old one's windows stay where
            they are, out of any layout.
-closing    tmux's prefix x kills the pane. Alt+W never closes a window: x only
-           takes it out (below). Closing a member yourself drops it the same
+closing    tmux's prefix x kills the pane. Alt+W never closes a window: x and F
+           only take it out (below). Closing a member yourself drops it the same
            way, and the rest close the gap; the last one left maximizes, since
            one window is no layout.
 
@@ -198,6 +198,9 @@ within this session (prefix B across all of them).
 Alt+W x                      take the window out, like break-pane -d: it drops
                              behind the layout, the rest close the gap, and
                              focus goes to the window that took its space
+Alt+W F                      take it out maximized, like break-pane without
+                             -d: it stays focused and fills the screen, the
+                             rest close the gap behind it
 Alt+W f                      zoom: maximize the window inside the layout; f
                              again puts it back in its tile. Moving to another
                              member, or any layout change, also ends it, as
