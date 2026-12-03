@@ -10,6 +10,8 @@ heading (version · date · name), a sentence on why it is a milestone, and a
 few lines on what changed. Patches get a line only when one deserves it.
 
 
+0.11.89 · 2026-12-04 · Alt+J in Safari labels clickable elements; type
+                      one to press it
 0.11.72 · 2026-12-01 · Alt+W splits windows like tmux: s v / s h put a
                       picked window beside or below; hjkl, HJKL, E,
                       Alt+hjkl and x as in the tmux layer

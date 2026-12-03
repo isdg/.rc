@@ -18,8 +18,8 @@ Includes configs for:
   - fzf, bat
   - k9s (skins + log plugins)
   - ssh client and gpg-agent
-  - hammerspoon (window slots and splits, keyboard scrolling, translate
-    popup)
+  - hammerspoon (window slots and splits, keyboard scrolling, click hints,
+    translate popup)
   - lockmirror (a lock that leaves the screen looking as it was)
   - claude code (settings, status line, skills plugin)
   - light/dark theme across the terminal tools, generated from one palette
