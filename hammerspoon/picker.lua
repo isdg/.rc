@@ -5,15 +5,17 @@
 local M = {}
 
 -- wins: front to back, each { id, title, app }, repeats allowed. The focused
--- window goes last, so Enter on the first row is the previous window.
-function M.rows(wins, focused)
+-- window goes last, so Enter on the first row is the previous window. mark(id)
+-- may name what a window belongs to, shown and searched after its app.
+function M.rows(wins, focused, mark)
     local rows, seen, own = {}, {}, nil
     for _, w in ipairs(wins) do
         if not seen[w.id] then
             seen[w.id] = true
+            local tag = mark and mark(w.id)
             local row = {
                 text = w.title ~= "" and w.title or w.app,
-                subText = w.app,
+                subText = tag and w.app .. " · " .. tag or w.app,
                 id = w.id,
             }
             if w.id == focused then
@@ -61,7 +63,7 @@ end
 
 local chooser
 
-function M.bind(mods, key)
+function M.bind(mods, key, mark)
     chooser = hs.chooser.new(focus)
     chooser:searchSubText(true)
     hs.hotkey.bind(mods, key, function()
@@ -70,7 +72,7 @@ function M.bind(mods, key)
             return
         end
         local focused = hs.window.focusedWindow()
-        chooser:choices(M.rows(M.windows(), focused and focused:id()))
+        chooser:choices(M.rows(M.windows(), focused and focused:id(), mark))
         chooser:query("")
         chooser:show()
     end)

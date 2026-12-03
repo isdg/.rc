@@ -421,7 +421,7 @@ local function pick(axis)
     if not w then return end
     local all, rows, found = picker.windows(), {}, {}
     for _, d in ipairs(all) do found[d.id] = d.win end
-    for _, r in ipairs(picker.rows(all, w:id())) do
+    for _, r in ipairs(picker.rows(all, w:id(), M.mark)) do
         if r.id ~= w:id() then rows[#rows + 1] = r end
     end
     picking = { from = w, axis = axis, found = found }
@@ -541,6 +541,11 @@ end
 -- alone and counts the layout as one place for Alt+9.
 function M.member(id)
     return M.has(tree, id)
+end
+
+-- The window pickers' mark for a member: Alt+Tab's and s v / s h's.
+function M.mark(id)
+    return M.has(tree, id) and "split" or nil
 end
 
 -- Members back to their tiles, for when the usable area changes.
