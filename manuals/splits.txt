@@ -1,27 +1,29 @@
-SPLITS — nvim windows and tmux panes on one set of keys
+SPLITS — nvim windows, tmux panes and macOS windows on one set of keys
 
-The two layers are written to match verb for verb, so the fingers never have to
-know which program owns the split in front of them. tmux is the one with the
+The three layers are written to match verb for verb, so the fingers never have
+to know which program owns the split in front of them. tmux is the one with the
 tighter constraint — its keys live in a key table, where a bare letter is the
 whole binding — so nvim moves to meet tmux rather than the other way round.
+Hammerspoon's Alt+W layer copies tmux in turn, one level up, where a split is
+a whole macOS window tiling the screen.
 
 One column reads down: h goes to a split, H grows toward it, C-h (nvim) or M-h
-(tmux) drags it there.
+(tmux, Alt+W) drags it there.
 
 
 -- The shared set ---------------------------------------------------------
-Verb                    nvim                 tmux
-go to a split           C-h C-j C-k C-l      layer  h j k l
-move the split itself   C-w C-h C-j C-k C-l  layer  M-h M-j M-k M-l
-resize                  C-w H J K L          layer  H J K L
-equalize                C-w E   (or C-w =)   layer  E
-split side by side      C-w s v              layer  s v   (or prefix %)
-split stacked           C-w s h              layer  s h   (or prefix ")
-last split              C-w ;   (or C-w p)   —
-cycle                   C-w o                layer  o
+Verb                    nvim                 tmux layer         Alt+W
+go to a split           C-h C-j C-k C-l      h j k l            h j k l
+move the split itself   C-w C-h C-j C-k C-l  M-h M-j M-k M-l    M-h M-j M-k M-l
+resize                  C-w H J K L          H J K L            H J K L
+equalize                C-w E   (or C-w =)   E                  E
+split side by side      C-w s v              s v (or prefix %)  s v
+split stacked           C-w s h              s h (or prefix ")  s h
+last split              C-w ;   (or C-w p)   —                  —
+cycle                   C-w o                o                  —
 
-layer is the prefix twice, C-Enter C-Enter or C-Space C-Space, so "layer h" is:
-prefix, then the layer, then h.
+The tmux layer is the prefix twice, C-Enter C-Enter or C-Space C-Space, so its
+h is: prefix, then the layer, then h. Alt+W is one press of Alt+W, then h.
 
 
 -- v and h name the divider, not the axis ---------------------------------
@@ -52,6 +54,8 @@ they are in.
           smoothly instead of jumping in fives.
   coarse  prefix M-Left/Right/Up/Down keeps tmux's default resize of 5 for a
           single big nudge, and repeats inside repeat-time.
+  step    Alt+W moves 20 points and stays in the layer, so HHH walks the
+          border the way tmux's does.
 
 
 -- The tmux layer is a key table, and that shows -------------------------
@@ -86,6 +90,13 @@ russian.sh twins every letter binding in prefix, copy-mode-vi, plugins, splits
 and moves onto its Cyrillic key, so the whole layer answers with the keyboard
 in Russian.
 
+Alt+W's layer copies the table: H J K L, E and M-h M-j M-k M-l stay; h j k l,
+x, f, s v and s h leave; any other key, Escape included, leaves swallowed. It
+is a Hammerspoon event tap rather than a key table, so it matches keys by
+physical position and answers in Russian with no twins. Its indicator is a
+border round the focused window, or round the screen when that window is
+outside the layout, redrawn as the sticky keys move it.
+
 
 -- Moving a split is a swap underneath ------------------------------------
 Neither program has a "move this window there" verb, so both are built out of
@@ -104,24 +115,41 @@ looking at its old scroll position and cursor line, and the file appears to
 jump. Focus follows the buffer that moved, matching tmux — a move you have to
 chase is a move you did twice.
 
+Alt+W: M-h swaps the window with its neighbour in the layout. The focused
+window is the one that travels, so focus follows it with no second step.
+
 Not to be confused with vim's own <C-w>HJKL, which throws a window to the far
 edge at full height/width and flattens the layout. That verb is gone from this
 config, not relocated; it was usually reached for by mistake anyway.
 
 
--- Where the two genuinely differ ----------------------------------------
+-- Where they genuinely differ -------------------------------------------
 wrapping   tmux wraps at the edges — pushing left from the leftmost pane sends
            it to the far right, which is exactly the swap you want in a
            two-pane split. nvim stays put instead: at the leftmost split it is
            a silent no-op, which reads better in a 2-D layout than a jump to
-           the far side.
+           the far side. Alt+W stays put too.
 equalize   vim's = evens out every window on the screen; tmux's select-layout
            -E spreads only the current pane and the ones adjacent to it. They
            agree on a plain two- or three-way split and differ on a nested
-           layout, where tmux is the narrower of the two.
+           layout, where tmux is the narrower of the two. Alt+W evens the run
+           of same-direction splits that holds the window, a nested split
+           counting as one share.
 reach      there is no vim-tmux-navigator here. C-h in nvim moves an nvim
            split and never crosses into a tmux pane; the tmux layer never
-           reaches inside nvim. Two layers, one vocabulary.
+           reaches inside nvim, nor Alt+W inside a window. Three layers, one
+           vocabulary.
+splitting  nvim and tmux make a new split. Alt+W has nothing to make, so s v
+           and s h ask for an existing window from a list and give it the
+           right or bottom half; a window already in the layout leaves its
+           old place for it.
+layouts    Alt+W keeps one layout, on one screen. s v from a window outside it
+           starts a new one of the two, and the old one's windows stay where
+           they are, out of any layout.
+closing    tmux's prefix x kills the pane. Alt+W never closes a window: x only
+           takes it out (below). Closing a member yourself drops it the same
+           way, and the rest close the gap; the last one left maximizes, since
+           one window is no layout.
 
 
 -- What each key cost ----------------------------------------------------
@@ -164,14 +192,33 @@ prefix a / prefix A search window text and land the cursor on the matched line
 within this session (prefix B across all of them).
 
 
+-- Beyond the shared set (Alt+W only) ------------------------------------
+Alt+W x                      take the window out where it is: it keeps its
+                             frame and floats over the rest, which close the
+                             gap
+Alt+W f                      zoom: maximize the window inside the layout; f
+                             again puts it back in its tile. Moving to another
+                             member, or any layout change, also ends it, as
+                             leaving a zoomed pane does in tmux (prefix Z)
+Alt+-                        maximize, a slots key: on a member it lasts until
+                             focus next arrives at a member
+
+Focusing a member from another app brings the whole layout forward, the way
+switching to a tmux window shows all its panes; a zoomed member comes back
+alone, its zoom kept.
+
+
 -- Source ----------------------------------------------------------------
 nvim   nvim/rc.d/04-keys-editor.lua    "Split management" section
 tmux   tmux/rc.d/10-layer.conf        the `plugins` table and its `moves`
                                       sub-table; `splits` is 13-splits.conf
 vim    vim/rc.d/04-splits.vim         plain vim has no <C-w> parity layer, so
                                       resize stays on <leader>+ - < > = there
+Alt+W  hammerspoon/splits.lua         bound in init.lua; the layout tree is
+                                      tested by splits_test.sh
 
 After editing the tmux side: tmux source-file ~/.tmux.conf. A running server
 holds its bindings in memory, so a key you removed from the file survives until
 that re-source (or a fresh server), and a key you renamed keeps answering on
-the old name.
+the old name. Hammerspoon reloads itself when a file under ~/.hammerspoon
+changes, which is the live checkout, not a worktree.
