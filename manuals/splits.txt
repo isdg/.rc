@@ -19,7 +19,7 @@ resize                  C-w H J K L          H J K L            H J K L
 equalize                C-w E   (or C-w =)   E                  E
 split side by side      C-w s v              s v (or prefix %)  s v
 split stacked           C-w s h              s h (or prefix ")  s h
-last split              C-w ;   (or C-w p)   —                  —
+last split              C-w ;   (or C-w p)   ;                  —
 cycle                   C-w o                o                  o
 
 The tmux layer is the prefix twice, C-Enter C-Enter or C-Space C-Space, so its
