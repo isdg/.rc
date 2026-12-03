@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the Neovim plugin steps under set -e on a PATH without nvim, as on a
-# machine whose nix module was skipped or failed.
+# box where brew bundle failed to install it.
 set -uo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

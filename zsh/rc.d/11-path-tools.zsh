@@ -28,18 +28,3 @@ export PATH="$HOME/.elan/bin:$PATH"    # Lean via elan on Linux (Brewfile covers
 # Guarded like the fzf line above so Linux boxes, which have no /opt/homebrew,
 # skip it rather than prepending a dead directory.
 [[ -d /opt/homebrew/bin ]] && export PATH="/opt/homebrew/bin:/opt/homebrew/sbin:$PATH"
-
-# Nix (level 3, .rcboot/nix). Repeats the installer's /etc/zshrc hook, which a
-# macOS upgrade can reset, and adds the pinned profile. Last, so the pinned
-# tools beat a brew copy left from before the move.
-if [[ -d /nix/var/nix/profiles/default/bin ]]; then
-    path=(~/.local/state/nix/profiles/rc/bin ~/.nix-profile/bin
-        /nix/var/nix/profiles/default/bin $path)
-    if [[ -z $NIX_SSL_CERT_FILE ]]; then
-        for _cert in /etc/ssl/certs/ca-certificates.crt \
-            /nix/var/nix/profiles/default/etc/ssl/certs/ca-bundle.crt; do
-            [[ -e $_cert ]] && { export NIX_SSL_CERT_FILE=$_cert; break; }
-        done
-        unset _cert
-    fi
-fi
