@@ -49,7 +49,7 @@ require("splits").bind({ "alt" }, "w")
 
 -- Alt+Tab lists every window on this Space, most recent first: type to filter
 -- by title or app, Enter focuses, Alt+Tab again or Escape closes. Windows in
--- the splits layout read "split" after their app, so typing split lists them.
+-- the splits layout carry a dot in the Alt+W border's colour.
 require("picker").bind({ "alt" }, "tab", require("splits").mark)
 
 -- ⌥0 toggles the menu bar between pinned and auto-hidden. Synthetic ⌃F2 can't do

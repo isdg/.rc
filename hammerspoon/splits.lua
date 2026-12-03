@@ -543,9 +543,13 @@ function M.member(id)
     return M.has(tree, id)
 end
 
--- The window pickers' mark for a member: Alt+Tab's and s v / s h's.
+-- The window pickers' mark for a member, Alt+Tab's and s v / s h's: a dot in
+-- the layer border's colour.
+local dot
 function M.mark(id)
-    return M.has(tree, id) and "split" or nil
+    if not M.has(tree, id) then return nil end
+    dot = dot or picker.swatch(COLOR)
+    return dot
 end
 
 -- Members back to their tiles, for when the usable area changes.

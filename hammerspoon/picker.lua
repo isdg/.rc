@@ -6,16 +6,17 @@ local M = {}
 
 -- wins: front to back, each { id, title, app }, repeats allowed. The focused
 -- window goes last, so Enter on the first row is the previous window. mark(id)
--- may name what a window belongs to, shown and searched after its app.
+-- may give an image for the row's icon slot, where an unmarked row shows an
+-- arrow; marking text instead would break the chooser's search.
 function M.rows(wins, focused, mark)
     local rows, seen, own = {}, {}, nil
     for _, w in ipairs(wins) do
         if not seen[w.id] then
             seen[w.id] = true
-            local tag = mark and mark(w.id)
             local row = {
                 text = w.title ~= "" and w.title or w.app,
-                subText = tag and w.app .. " · " .. tag or w.app,
+                subText = w.app,
+                image = mark and mark(w.id) or nil,
                 id = w.id,
             }
             if w.id == focused then
@@ -27,6 +28,15 @@ function M.rows(wins, focused, mark)
     end
     rows[#rows + 1] = own
     return rows
+end
+
+-- A dot of `color` for a row's icon slot.
+function M.swatch(color)
+    local c = hs.canvas.new({ x = 0, y = 0, w = 32, h = 32 })
+    c[1] = { type = "circle", action = "fill", fillColor = color, radius = 7 }
+    local image = c:imageFromCanvas()
+    c:delete()
+    return image
 end
 
 local function describe(w)

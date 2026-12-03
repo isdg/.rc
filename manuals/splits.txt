@@ -145,7 +145,7 @@ splitting  nvim and tmux make a new split. Alt+W has nothing to make, so s v
            and s h ask for an existing window from a list and give it the
            right or bottom half; a window already in the layout leaves its
            old place for it. That list and Alt+Tab's mark the layout's
-           windows "split" after their app, so typing split lists them.
+           windows with a dot in the Alt+W border's colour.
 layouts    Alt+W keeps one layout, on one screen. s v from a window outside it
            starts a new one of the two, and the old one's windows stay where
            they are, out of any layout.
