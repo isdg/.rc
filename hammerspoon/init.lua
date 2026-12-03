@@ -52,6 +52,10 @@ require("splits").bind({ "alt" }, "w")
 -- the splits layout carry a dot in the Alt+W border's colour.
 require("picker").bind({ "alt" }, "tab", require("splits").mark)
 
+-- Alt+J in Safari labels every clickable element of the window, Homerow-
+-- style: type a label to press it; any other key leaves.
+require("hints").bind({ "alt" }, "j", { "com.apple.Safari" })
+
 -- ⌥0 toggles the menu bar between pinned and auto-hidden. Synthetic ⌃F2 can't do
 -- it (Darwin ignores posted events for its shortcuts), so flip the setting.
 require("menubar").bind({ "alt" }, "0")
@@ -75,5 +79,5 @@ hs.pathwatcher
 
 hs.alert.show("Hammerspoon: config loaded (⌘⌃T translate · ⌃⇧J scroll"
     .. " · ⌥1-8 slots · ⌥9 ⌥; last · ⌥- max · ⌥W splits · ⌥Tab windows"
-    .. " · ⌥0 menu bar"
+    .. " · ⌥J hints · ⌥0 menu bar"
     .. " · ⌃⌘L lock · 📋 screenshots)")
