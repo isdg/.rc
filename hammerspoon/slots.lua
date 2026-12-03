@@ -167,6 +167,9 @@ function M.bind(mods, pinMods, defaults)
     focusWatch = hs.window.filter.new():subscribe(hs.window.filter.windowFocused, track)
     track(hs.window.focusedWindow())
     hs.hotkey.bind(mods, "9", last)
+    -- ; by keycode: a key name follows the input source, and on the Russian
+    -- layout this key is ж.
+    hs.hotkey.bind(mods, "#41", last)
     hs.hotkey.bind(mods, "-", function()
         local w = hs.window.focusedWindow()
         if w then maximize(w) end

@@ -47,11 +47,12 @@ local row = picker.rows({ win(4, "", "Finder") }, nil)[1]
 check("empty title falls back to the app", "Finder", row.text)
 check("app is the subtext", "Finder", row.subText)
 
-local function inSplit(id) return id == 2 and "split" or nil end
+local dot = {}
+local function inSplit(id) return id == 2 and dot or nil end
 local marked = picker.rows({ a, b }, nil, inSplit)
-check("a marked window names its mark after the app", "App · split",
-    marked[2].subText)
-check("an unmarked window keeps the bare app", "App", marked[1].subText)
+check("a marked window shows its mark as the image", dot, marked[2].image)
+check("a mark leaves the text alone", "App", marked[2].subText)
+check("an unmarked window has no image", nil, marked[1].image)
 
 os.exit(fails == 0 and 0 or 1)
 EOF
