@@ -42,8 +42,9 @@ require("slots").bind({ "alt" }, { "alt", "shift" }, {
 
 -- Window layouts in tmux's grammar on Alt+W: s v puts a picked window beside
 -- the focused one, s h below it; hjkl go, HJKL move a border, E evens,
--- Alt+hjkl swap, x takes one out. Focusing a member raises the whole layout;
--- Alt+- zooms one, and moving to any member restores it.
+-- Alt+hjkl swap, x takes one out where it is, f zooms one and f puts it back.
+-- Focusing a member raises the whole layout; Alt+- zooms one, and moving to
+-- any member restores it.
 require("splits").bind({ "alt" }, "w")
 
 -- Alt+Tab lists every window on this Space, most recent first: type to filter
