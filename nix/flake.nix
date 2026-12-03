@@ -1,33 +1,19 @@
 {
   description = "Level 3 of .rc: one pinned tool set for Darwin and Linux";
 
-  inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
-    # Own tools, pinned like everything else and built with the nixpkgs above.
-    plc = { url = "github:isdg/plc"; inputs.nixpkgs.follows = "nixpkgs"; };
-    oui = { url = "github:isdg/oui"; inputs.nixpkgs.follows = "nixpkgs"; };
-    hr = { url = "github:isdg/hr"; inputs.nixpkgs.follows = "nixpkgs"; };
-    omni = { url = "github:isdg/omni"; inputs.nixpkgs.follows = "nixpkgs"; };
-    orchbus = {
-      url = "github:isdg/orchbus";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-  };
-
-  outputs = { self, nixpkgs, ... }@inputs:
+  outputs = { self, nixpkgs }:
     let
       systems = [ "aarch64-darwin" "aarch64-linux" "x86_64-linux" ];
       forAll = f: nixpkgs.lib.genAttrs systems
-        (system: f system nixpkgs.legacyPackages.${system});
-      own = system: map (tool: inputs.${tool}.packages.${system}.default)
-        [ "plc" "oui" "hr" "omni" "orchbus" ];
+        (system: f nixpkgs.legacyPackages.${system});
     in
     {
-      packages = forAll (system: pkgs: {
+      packages = forAll (pkgs: {
         default = pkgs.buildEnv {
           name = "rc-level3";
-          paths = own system ++ (with pkgs; [
+          paths = with pkgs; [
             # Editor and terminal
             neovim
             sd
@@ -71,7 +57,7 @@
               cp ${./flake.nix} $out/share/rc-level3/flake.nix
               cp ${./flake.lock} $out/share/rc-level3/flake.lock
             '')
-          ]);
+          ];
         };
       });
     };

@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
-# Module: hr's config. hr comes from the nix module.
+# Module: hr.
+
+source "$RC_BOOT/hr/hr.sh"
+step install_hr ensure_hr
 
 link hr/hrrc "$HOME/.hr/.hrrc"

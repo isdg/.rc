@@ -1,25 +1,5 @@
 {
   "nodes": {
-    "hr": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796117335,
-        "narHash": "sha256-P7vv/pE2NGCkdjpWHUlgtnbKdoifK6clRrt8bXLmX/Y=",
-        "owner": "isdg",
-        "repo": "hr",
-        "rev": "884505c9e6f3a4544fcb94208bf54a8302504795",
-        "type": "github"
-      },
-      "original": {
-        "owner": "isdg",
-        "repo": "hr",
-        "type": "github"
-      }
-    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1796009367,
@@ -36,94 +16,9 @@
         "type": "github"
       }
     },
-    "omni": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796117211,
-        "narHash": "sha256-gUw69CQC3kI3BUBPDIs63i9W8oidVOhYh/8a+eYA058=",
-        "owner": "isdg",
-        "repo": "omni",
-        "rev": "8b47f0566576c29af78e100a2b4f49c5df0c2f53",
-        "type": "github"
-      },
-      "original": {
-        "owner": "isdg",
-        "repo": "omni",
-        "type": "github"
-      }
-    },
-    "orchbus": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796117286,
-        "narHash": "sha256-oEJnYGUidwAb4jNuuqn/gVQtU9mIIF2GFAerRlAS7Oo=",
-        "owner": "isdg",
-        "repo": "orchbus",
-        "rev": "40e6030ef203f8122d20e1c4a1d01c2076a27637",
-        "type": "github"
-      },
-      "original": {
-        "owner": "isdg",
-        "repo": "orchbus",
-        "type": "github"
-      }
-    },
-    "oui": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796117212,
-        "narHash": "sha256-l0CT8tPD1umWKTfvwKKj+6BDZCl5mqN1xbx8pF/003E=",
-        "owner": "isdg",
-        "repo": "oui",
-        "rev": "62139c3159e4f5eb3ef783a4e509efdd521d23fb",
-        "type": "github"
-      },
-      "original": {
-        "owner": "isdg",
-        "repo": "oui",
-        "type": "github"
-      }
-    },
-    "plc": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796117221,
-        "narHash": "sha256-6WTzdF5fvdzhGYjHr5xbKGHhPtRVjTWDIkW1bwpbxvI=",
-        "owner": "isdg",
-        "repo": "plc",
-        "rev": "acc9cc83c29e67f78f7e57c006286bb3fed54bdd",
-        "type": "github"
-      },
-      "original": {
-        "owner": "isdg",
-        "repo": "plc",
-        "type": "github"
-      }
-    },
     "root": {
       "inputs": {
-        "hr": "hr",
-        "nixpkgs": "nixpkgs",
-        "omni": "omni",
-        "orchbus": "orchbus",
-        "oui": "oui",
-        "plc": "plc"
+        "nixpkgs": "nixpkgs"
       }
     }
   },
