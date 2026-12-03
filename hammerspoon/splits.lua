@@ -210,6 +210,9 @@ local screenId -- the screen it lives on
 -- every app's windows, which stalls for seconds when one is napping.
 local wins = {}
 local last     -- id of the window focused before the current one
+-- The member f maximized; focusing another member or changing the layout
+-- puts it back in its tile.
+local zoomed
 local layer    -- the key table while the layer is open
 local picking  -- { from = window, axis, found = { [id] = window } }
 local tap, border, chooser, watcher, screens -- held against GC
@@ -223,6 +226,7 @@ local function save()
     for id in pairs(wins) do
         if not M.has(tree, id) then wins[id] = nil end
     end
+    if not M.has(tree, zoomed) then zoomed = nil end
     if tree then
         hs.settings.set(STORE, { tree = tree, screen = screenId })
     else
@@ -237,15 +241,18 @@ local function overruns(f, r)
         or f.x + f.w > r.x + r.w + SLACK or f.y + f.h > r.y + r.h + SLACK
 end
 
--- Every member to its tile; returns the first window that did not fit.
+-- Every member to its tile, the zoomed one to the whole area; returns the
+-- first window that did not fit.
 local function place()
     local bad
-    for id, r in pairs(M.layout(tree, area())) do
+    local whole = area()
+    for id, r in pairs(M.layout(tree, whole)) do
         local w = wins[id]
         if w then
             if w:isMinimized() then w:unminimize() end
             local app = w:application()
             if app and app:isHidden() then app:unhide() end
+            if id == zoomed then r = whole end
             w:setFrame(r)
             if not bad and overruns(w:frame(), r) then bad = w end
         end
@@ -276,6 +283,7 @@ end
 local function change(new, before, loud)
     if not new then return false end
     tree = new
+    zoomed = nil
     local bad = place()
     if not bad then
         save()
@@ -293,19 +301,24 @@ local function change(new, before, loud)
     return false
 end
 
+local function raise(win)
+    for id, w in pairs(wins) do
+        if id ~= win:id() then w:focus() end
+    end
+    win:focus()
+end
+
 -- Focus arriving at a member from outside the layout brings the rest of it
--- forward. Moving inside it does not, which also ends the run of focus
--- events that raising sets off.
+-- forward, unless it is zoomed: focusing the rest would end the zoom. Moving
+-- inside does not raise, which ends the run of focus events raising sets off.
 local function focused(win)
     local from = last
     last = win and win:id()
     if not win or not M.has(tree, last) then return end
+    if last ~= zoomed then zoomed = nil end
     place()
-    if M.has(tree, from) then return end
-    for id, w in pairs(wins) do
-        if id ~= last then w:focus() end
-    end
-    win:focus()
+    if M.has(tree, from) or last == zoomed then return end
+    raise(win)
 end
 
 local function member()
@@ -339,6 +352,15 @@ end
 local function out()
     local w = member()
     if w then drop(w:id()) end
+end
+
+-- Back from a zoom the rest come forward too: another app may cover them.
+local function zoom()
+    local w = member()
+    if not w then return end
+    zoomed = zoomed ~= w:id() and w:id() or nil
+    place()
+    if not zoomed then raise(w) end
 end
 
 local function pick(axis)
@@ -376,6 +398,7 @@ local LAYER = {
     } },
     E = { run = equalize, stay = true },
     x = { run = out },
+    f = { run = zoom },
 }
 for _, d in ipairs({ "h", "j", "k", "l" }) do
     LAYER[d] = { run = function() go(d) end }
@@ -426,7 +449,7 @@ end
 -- The layer's letters by physical key (ANSI keycodes): hs.keycodes.map
 -- follows the input source, and the layer must work in Russian too.
 local LETTERS = { [4] = "h", [38] = "j", [40] = "k", [37] = "l", [1] = "s",
-    [9] = "v", [7] = "x", [14] = "e" }
+    [9] = "v", [7] = "x", [14] = "e", [3] = "f" }
 
 -- "h", "H" with Shift, "M-h" with Alt; nil with Cmd or Ctrl, which no layer
 -- key uses, so they leave like any unbound key.
