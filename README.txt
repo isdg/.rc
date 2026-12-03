@@ -52,7 +52,7 @@ Run the bootstrap (one script for Darwin and Linux):
     > ./.rcboot/boot.sh
 
 The bootstrap is modular (see .rcboot/) and handles:
-Homebrew, packages, Nix, dotfile symlinks, vim-plug + plugins, fzf, fonts,
+Homebrew, packages, dotfile symlinks, vim-plug + plugins, fzf, fonts,
 tig, key remapping, and Darwin defaults.
 
 Each .rcboot/<name>/module.sh links and installs one tool and enables its
@@ -62,19 +62,14 @@ modules by level, in run order; --level=N runs those up to N:
     0  bare   nothing yet (reserved for a POSIX sh/vi setup)
     1  core   zsh, tmux, vim without plugins, git, ssh, gpg
     2  tools  + fzf, fzf-tab, zoxide, syntax highlighting, delta, bat, tig
-    3  full   + Nix and its pinned tools, nvim and lazy.nvim, vim-plug +
-              coc, tpm with omni/orchbus, Ghostty, fonts, Claude, k9s,
-              GUI apps, toolchains (default)
+    3  full   + nvim and lazy.nvim, vim-plug + coc, tpm with omni/orchbus,
+              Ghostty, fonts, Claude, k9s, GUI apps, toolchains (default)
 
     > ./.rcboot/boot.sh --level=2
 
 Packages follow the level too: darwin/Brewfile and the Linux lists are cut
-by it. Level 3's CLI tools come from nix/flake.nix instead: one set for
-Darwin and Linux, the same versions on both, pinned by nix/flake.lock.
-Where Nix cannot run (a system the flake does not list; on Linux, SELinux
-enforcing, no systemd or a read-only /), the nix module says why and
-level 3 goes on without those tools. Going down a level switches off the fragments above it; packages stay
-installed.
+by it. Going down a level switches off the fragments above it; packages
+stay installed.
 
 Any level can be verified without changing anything:
 
@@ -108,11 +103,6 @@ LAYOUT
                     hr and ~/.rcstate sync jobs run at login and every 12 h,
                     loaded at level 3, driven by hand with
                     launchd/agents.sh (logs in ~/Library/Logs/rc)
-    nix/            flake.nix + flake.lock: level 3's CLI tools and our own
-                    (plc, oui, hr, omni, orchbus) for Darwin and Linux,
-                    built into ~/.local/state/nix/profiles/rc; nix.conf.
-                    Bump all: nix flake update --flake path:nix; one
-                    tool: nix flake update plc --flake path:nix
     prompt/         shell prompt definitions
     hr/             hrrc, linked to ~/.hr/.hrrc: hr's default vault and
                     settings

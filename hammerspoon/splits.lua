@@ -234,6 +234,9 @@ local last     -- id of the window focused before the current one
 -- The member f maximized; focusing another member or changing the layout
 -- puts it back in its tile.
 local zoomed
+-- The member focused last and the one before it, for ; to go back to.
+-- Windows outside the layout focused in between do not count.
+local here, prior
 local layer    -- the key table while the layer is open
 local picking  -- { from = window, axis, found = { [id] = window } }
 local tap, border, chooser, watcher, screens -- held against GC
@@ -248,6 +251,8 @@ local function save()
         if not M.has(tree, id) then wins[id] = nil end
     end
     if not M.has(tree, zoomed) then zoomed = nil end
+    if not M.has(tree, here) then here = nil end
+    if not M.has(tree, prior) then prior = nil end
     if tree then
         hs.settings.set(STORE, { tree = tree, screen = screenId })
     else
@@ -322,10 +327,13 @@ local function change(new, before, loud)
     return false
 end
 
+-- `prior` comes up last but one, so the run of focus events this sets off
+-- ends by leaving it the member before `win`.
 local function raise(win)
     for id, w in pairs(wins) do
-        if id ~= win:id() then w:focus() end
+        if id ~= win:id() and id ~= prior then w:focus() end
     end
+    if wins[prior] then wins[prior]:focus() end
     win:focus()
 end
 
@@ -336,6 +344,7 @@ local function focused(win)
     local from = last
     last = win and win:id()
     if not win or not M.has(tree, last) then return end
+    if last ~= here then here, prior = last, here end
     if last ~= zoomed then zoomed = nil end
     place()
     if M.has(tree, from) or last == zoomed then return end
@@ -357,6 +366,10 @@ local function cycle()
     local w = member()
     local id = w and M.cycle(tree, w:id())
     if id and wins[id] then wins[id]:focus() end
+end
+
+local function back()
+    if member() and wins[prior] then wins[prior]:focus() end
 end
 
 local function grow(dir)
@@ -431,6 +444,7 @@ local LAYER = {
     x = { run = out },
     f = { run = zoom },
     o = { run = cycle },
+    [";"] = { run = back },
 }
 for _, d in ipairs({ "h", "j", "k", "l" }) do
     LAYER[d] = { run = function() go(d) end }
@@ -481,7 +495,7 @@ end
 -- The layer's letters by physical key (ANSI keycodes): hs.keycodes.map
 -- follows the input source, and the layer must work in Russian too.
 local LETTERS = { [4] = "h", [38] = "j", [40] = "k", [37] = "l", [1] = "s",
-    [9] = "v", [7] = "x", [14] = "e", [3] = "f", [31] = "o" }
+    [9] = "v", [7] = "x", [14] = "e", [3] = "f", [31] = "o", [41] = ";" }
 
 -- "h", "H" with Shift, "M-h" with Alt; nil with Cmd or Ctrl, which no layer
 -- key uses, so they leave like any unbound key.

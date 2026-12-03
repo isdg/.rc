@@ -46,8 +46,6 @@ check "...not from /" has cwd "^$tmp/home\$"
 
 check "the job sees Homebrew on PATH" run path sh -c 'echo "$PATH"'
 check "...and the system dirs" has path '/opt/homebrew/bin:.*:/usr/bin:'
-check "...after the Nix tools, first" \
-    has path "^$tmp/home/.local/state/nix/profiles/rc/bin:"
 
 head -c 300 /dev/zero > "$tmp/logs/big.log"
 check "a log past the cap" run big true

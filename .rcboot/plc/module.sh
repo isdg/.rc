@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
-# Module: plc's config. plc and plc-lsp come from the nix module.
+# Module: plc.
+
+source "$RC_BOOT/plc/plc.sh"
+step install_plc ensure_plc
 
 link plc/plcrc "$HOME/.plc/.plcrc"

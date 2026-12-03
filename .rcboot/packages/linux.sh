@@ -7,17 +7,19 @@ _level() { [ "${RC_LEVEL:-3}" -ge "$1" ]; }
 ensure_packages_linux() {
     echo "[STEP] Verifying packages..."
     local failed=0 cmd
-    # Split required from optional: a tool not packaged on every distro would
-    # report [FAIL] forever on a box that was in fact fine.
+    # Split required from optional: nom and glow are not packaged on most
+    # distros and prettier needs npm, so a single flat list reported [FAIL]
+    # forever on a box that was in fact fine.
     local required=() optional=()
     if _level 1; then required+=(zsh git curl wget tmux vim); fi
     if _level 2; then
         required+=(fzf rg tig)
         optional+=(gh zoxide jq tree htop)
     fi
-    # The rest of level 3 is the nix module's, checked there.
     if _level 3; then
-        optional+=(cargo qemu-img gdb lldb rr)
+        required+=(nvim)
+        optional+=(w3m sd prettier nom glow go cargo qemu-img)
+        optional+=(gdb lldb dlv py-spy rr)
     fi
 
     for cmd in "${required[@]}"; do
@@ -66,15 +68,16 @@ _apt_install() {
 }
 
 # Names for dnf, yum, pacman and zypper up to the bootstrap level. yum has no
-# ripgrep or zoxide; pacman calls gh github-cli.
+# ripgrep, zoxide or glow; pacman calls gh github-cli.
 _dist_pkgs() {
     local pm="$1" p
     local pkgs=()
     if _level 1; then pkgs+=(zsh git curl wget tmux vim); fi
     if _level 2; then pkgs+=(fzf ripgrep tig gh zoxide); fi
+    if _level 3; then pkgs+=(neovim nodejs npm w3m glow); fi
     for p in "${pkgs[@]}"; do
         case "$pm:$p" in
-            yum:ripgrep|yum:zoxide) ;;
+            yum:ripgrep|yum:zoxide|yum:glow) ;;
             pacman:gh) echo github-cli ;;
             *) echo "$p" ;;
         esac
@@ -113,7 +116,10 @@ install_packages_linux() {
                 _apt_install "tools" fzf ripgrep tig gh zoxide jq tree htop
             fi
             if _level 3; then
-                _apt_install "base" python3
+                # glow is optional (nothing in this repo calls it) and absent
+                # from bookworm — _apt_install drops it rather than letting it
+                # veto the rest.
+                _apt_install "base" neovim nodejs npm python3 w3m glow
                 _apt_install "man pages" manpages-dev
                 # Build toolchain
                 _apt_install "build toolchain" build-essential pkg-config
@@ -128,7 +134,11 @@ install_packages_linux() {
                 # drops out on an arm64 VM — without the split it took strace
                 # and gdb with it)
                 _apt_install "tracing tools" strace ltrace gdb lldb linux-perf
-                _apt_install "record-replay debugger" rr
+                _apt_install "debuggers" delve py-spy rr
+                # Zig (compiler from apt; zls usually not packaged — install
+                # manually from https://github.com/zigtools/zls/releases or
+                # via `zigup`)
+                _apt_install "zig" zig
                 # VMs: every system emulator plus qemu-img
                 _apt_install "qemu" qemu-system qemu-utils
             fi
@@ -154,6 +164,44 @@ install_packages_linux() {
     if ! _level 3; then
         echo "[OK] Packages installed"
         return 0
+    fi
+
+    # prettier (markdown formatter used by conform.nvim)
+    if command -v npm > /dev/null 2>&1; then
+        sudo npm install -g prettier || echo "[WARN] prettier install failed"
+    else
+        echo "[WARN] npm not found, skipping prettier"
+    fi
+
+    # nom (terminal RSS reader) — not in apt/dnf/pacman, install via Go
+    if command -v nom > /dev/null 2>&1; then
+        echo "[SKIP] nom already installed"
+    elif command -v go > /dev/null 2>&1; then
+        go install github.com/guyfedwards/nom@latest \
+            || echo "[WARN] nom install via 'go install' failed"
+    else
+        echo "[WARN] go not found, skipping nom (install from https://github.com/guyfedwards/nom/releases)"
+    fi
+
+    # sd (find & replace CLI, sed alternative) — newer tool, not in every distro,
+    # so keep it out of the bundled line above (a missing package would abort the
+    # whole install). Try the package manager, then fall back to cargo if present.
+    if command -v sd > /dev/null 2>&1; then
+        echo "[SKIP] sd already installed"
+    else
+        case "$pkg_manager" in
+            apt)    sudo apt-get install -y sd || true ;;
+            dnf)    sudo dnf install -y sd || true ;;
+            yum)    sudo yum install -y sd || true ;;
+            pacman) sudo pacman -S --noconfirm sd || true ;;
+            zypper) sudo zypper install -y sd || true ;;
+        esac
+        if ! command -v sd > /dev/null 2>&1; then
+            if ! command -v cargo > /dev/null 2>&1 || ! cargo install sd; then
+                echo "[WARN] sd install failed (install via 'cargo install" \
+                    "sd' or see https://github.com/chmln/sd)"
+            fi
+        fi
     fi
 
     # qemu names differ per distro and one unknown name aborts the whole

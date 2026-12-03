@@ -17,7 +17,7 @@ _missing_ts_parsers() {
 ensure_nvim_plugins() {
     echo "[STEP] Verifying Neovim plugins..."
     if ! command -v nvim > /dev/null 2>&1; then
-        echo "[SKIP] nvim not installed (it comes from the nix module)"
+        echo "[SKIP] nvim not installed"
         return 0
     fi
     if [ -d "$(_lazy_path)" ]; then
@@ -41,7 +41,7 @@ ensure_nvim_plugins() {
 install_nvim_plugins() {
     echo "[STEP] Installing Neovim plugins..."
     if ! command -v nvim > /dev/null 2>&1; then
-        echo "[SKIP] nvim not installed (it comes from the nix module)"
+        echo "[SKIP] nvim not installed"
         return 0
     fi
     if [ ! -d "$(_lazy_path)" ]; then
