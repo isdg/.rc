@@ -193,9 +193,9 @@ within this session (prefix B across all of them).
 
 
 -- Beyond the shared set (Alt+W only) ------------------------------------
-Alt+W x                      take the window out where it is: it keeps its
-                             frame and floats over the rest, which close the
-                             gap
+Alt+W x                      take the window out, like break-pane -d: it drops
+                             behind the layout, the rest close the gap, and
+                             focus goes to the window that took its space
 Alt+W f                      zoom: maximize the window inside the layout; f
                              again puts it back in its tile. Moving to another
                              member, or any layout change, also ends it, as
