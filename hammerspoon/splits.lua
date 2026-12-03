@@ -194,6 +194,15 @@ function M.neighbour(tree, id, dir, rect)
     return best
 end
 
+-- The window after `id`, left / top first and wrapping, as tmux's :.+ does;
+-- nil when `id` is not in the layout.
+function M.cycle(tree, id)
+    local ids = M.ids(tree)
+    for i, w in ipairs(ids) do
+        if w == id then return ids[i % #ids + 1] end
+    end
+end
+
 -- Hammerspoon side ----------------------------------------------------------
 
 local picker = require("picker")
@@ -332,6 +341,12 @@ local function go(dir)
     if id and wins[id] then wins[id]:focus() end
 end
 
+local function cycle()
+    local w = member()
+    local id = w and M.cycle(tree, w:id())
+    if id and wins[id] then wins[id]:focus() end
+end
+
 local function grow(dir)
     local w = member()
     if w then change(M.resize(tree, w:id(), dir, STEP, area()), tree) end
@@ -399,6 +414,7 @@ local LAYER = {
     E = { run = equalize, stay = true },
     x = { run = out },
     f = { run = zoom },
+    o = { run = cycle },
 }
 for _, d in ipairs({ "h", "j", "k", "l" }) do
     LAYER[d] = { run = function() go(d) end }
@@ -449,7 +465,7 @@ end
 -- The layer's letters by physical key (ANSI keycodes): hs.keycodes.map
 -- follows the input source, and the layer must work in Russian too.
 local LETTERS = { [4] = "h", [38] = "j", [40] = "k", [37] = "l", [1] = "s",
-    [9] = "v", [7] = "x", [14] = "e", [3] = "f" }
+    [9] = "v", [7] = "x", [14] = "e", [3] = "f", [31] = "o" }
 
 -- "h", "H" with Shift, "M-h" with Alt; nil with Cmd or Ctrl, which no layer
 -- key uses, so they leave like any unbound key.

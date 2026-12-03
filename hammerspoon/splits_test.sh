@@ -72,6 +72,11 @@ check("h goes left across the divider", 1,
 check("no neighbour past the edge", nil,
     splits.neighbour(three, 2, "l", screen))
 
+check("o goes to the next window, left / top first", 2,
+    splits.cycle(three, 1))
+check("o wraps from the last window to the first", 1, splits.cycle(three, 3))
+check("o outside a layout goes nowhere", nil, splits.cycle(three, 9))
+
 local function resized(tree, id, dir, step)
     local t = splits.resize(tree, id, dir, step, screen)
     return t and frames(t)
