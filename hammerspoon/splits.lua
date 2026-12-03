@@ -65,6 +65,18 @@ function M.remove(tree, id)
     return { axis = tree.axis, ratio = tree.ratio, a = a, b = b }
 end
 
+-- The window of the sibling that takes `id`'s space on removal, the one
+-- nearest `id`; nil when `id` is not in the layout.
+function M.heir(tree, id)
+    if tree.win then return nil end
+    if tree.a.win == id then return M.ids(tree.b)[1] end
+    if tree.b.win == id then
+        local ids = M.ids(tree.a)
+        return ids[#ids]
+    end
+    return M.heir(tree.a, id) or M.heir(tree.b, id)
+end
+
 local function span(branch, rect)
     return branch.axis == "v" and rect.w or rect.h
 end
@@ -363,10 +375,14 @@ local function equalize()
     if w then change(M.equalize(tree, w:id(), area()), tree, true) end
 end
 
--- The window keeps its frame and floats over the rest, which close the gap.
+-- Like tmux's break-pane -d, the window goes behind the layout: focus on the
+-- heir arrives from outside it, so focused() raises the rest over the window.
 local function out()
     local w = member()
-    if w then drop(w:id()) end
+    if not w then return end
+    local heir = wins[M.heir(tree, w:id())]
+    drop(w:id())
+    if heir then heir:focus() end
 end
 
 -- Back from a zoom the rest come forward too: another app may cover them.

@@ -56,6 +56,14 @@ check("removing a window not in the tree changes nothing",
 check("removing the last window leaves no tree", nil,
     splits.remove(splits.remove(pair, 2), 1))
 
+check("the heir is the sibling that takes the space", 3, splits.heir(three, 2))
+check("the heir from below is the window above", 2, splits.heir(three, 3))
+check("the heir of a branch is its window nearest", 2, splits.heir(three, 1))
+local wide = splits.split(splits.split(nil, 1, 2, "v"), 1, 3, "v")
+check("the heir from the right is the branch's rightmost", 3,
+    splits.heir(wide, 2))
+check("no heir outside the layout", nil, splits.heir(three, 9))
+
 check("splitting with a member moves it there",
     "1=0,0,500,300 2=500,0,500,600 3=0,300,500,300",
     frames(splits.split(three, 1, 3, "h")))
