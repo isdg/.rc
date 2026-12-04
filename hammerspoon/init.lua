@@ -30,7 +30,8 @@ scroll.bind({ "ctrl", "shift" }, "j")
 -- Window slots: ⌥1-8 focus (again = cycle that app), ⌥⇧1-8 pin focused window,
 -- ⌥9 or ⌥; jumps to the previously focused window (again = back), ⌥- maximizes
 -- the focused one (out of native fullscreen too).
--- Unpinned, 1-6 start as Ghostty · Safari · Telegram · Spotify · Finder · Slack.
+-- Unpinned, 1-7 start as Ghostty · Safari · Telegram · Spotify · Finder ·
+-- Slack · Preview.
 require("slots").bind({ "alt" }, { "alt", "shift" }, {
     ["1"] = "com.mitchellh.ghostty",
     ["2"] = "com.apple.Safari",
@@ -38,6 +39,7 @@ require("slots").bind({ "alt" }, { "alt", "shift" }, {
     ["4"] = "com.spotify.client",
     ["5"] = "com.apple.finder",
     ["6"] = "com.tinyspeck.slackmacgap",
+    ["7"] = "com.apple.Preview",
 })
 
 -- Window layouts in tmux's grammar on Alt+W: s v puts a picked window beside
