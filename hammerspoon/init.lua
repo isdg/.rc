@@ -51,8 +51,12 @@ require("splits").bind({ "alt" }, "w")
 
 -- Alt+Tab lists every window on this Space, most recent first: type to filter
 -- by title or app, Enter focuses, Alt+Tab again or Escape closes. Windows in
--- the splits layout carry a dot in the Alt+W border's colour.
-require("picker").bind({ "alt" }, "tab", require("splits").mark)
+-- the splits layout carry a dot in the Alt+W border's colour. Alt+Shift+Tab
+-- is the same list for the front app's windows only.
+local picker = require("picker")
+local mark = require("splits").mark
+picker.bind({ "alt" }, "tab", mark)
+picker.bind({ "alt", "shift" }, "tab", mark, picker.frontApp)
 
 -- Alt+J in Safari labels every clickable element of the window, Homerow-
 -- style: type a label to press it; any other key leaves.
@@ -81,5 +85,5 @@ hs.pathwatcher
 
 hs.alert.show("Hammerspoon: config loaded (⌘⌃T translate · ⌃⇧J scroll"
     .. " · ⌥1-8 slots · ⌥9 ⌥; last · ⌥- max · ⌥W splits · ⌥Tab windows"
-    .. " · ⌥J hints · ⌥0 menu bar"
+    .. " · ⌥⇧Tab app windows · ⌥J hints · ⌥0 menu bar"
     .. " · ⌃⌘L lock · 📋 screenshots)")
