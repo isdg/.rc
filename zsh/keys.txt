@@ -71,7 +71,8 @@ prefix is inserted first and a single match goes in directly; otherwise:
     p        put the last yank (zsh's own buffer, not the clipboard)
     v        visual mode: select with motions, then y / Space y / d / c
     n        open the command line in $EDITOR; save and quit to run it
-    K        unbound (run-help could leave the line editor garbled)
+    K        help for the command under the cursor: zsh's manual for a
+             builtin, git-commit's page for `git commit`, else its man page
     Space    unbound on its own: it is the leader (section 4)
 
 

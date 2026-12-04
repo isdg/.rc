@@ -143,9 +143,15 @@ bindkey -M vicmd ' J'  fzf-dirstack-widget
 (( $+widgets[fzf-history-widget] )) && bindkey -M vicmd ' ;' fzf-history-widget
 (( $+widgets[fzf-history-widget] )) && bindkey -M vicmd ' r' fzf-history-widget
 
-# Unbind K (default = run-help → opens man page; sometimes leaves ZLE in a
-# broken redraw state on return)
-bindkey -M vicmd -r 'K'
+# K: help for the command under the cursor, as in vim. zsh's run-help knows
+# builtins and `git commit`; its stock alias to man does not.
+(( $+aliases[run-help] )) && unalias run-help
+autoload -Uz run-help run-help-git run-help-ip run-help-openssl run-help-sudo
+bindkey -M vicmd K run-help
+# The widget runs `run-help cmd` as a command line: keep it out of history.
+function _run_help_unlogged() { [[ $1 != run-help\ * ]] }
+autoload -Uz add-zsh-hook
+add-zsh-hook zshaddhistory _run_help_unlogged
 
 # Cursor shape per mode; VI_MODE picks the isg prompt caret (isg.zsh-theme).
 VI_MODE=ins
