@@ -50,16 +50,26 @@ local function describe(w)
 end
 
 -- orderedWindows is front to back but skips minimized windows and hidden
--- apps; allWindows brings those in after it.
-function M.windows()
+-- apps; allWindows brings those in after it. pid, if given, keeps only that
+-- process's windows.
+function M.windows(pid)
     local list = {}
     local sources = { hs.window.orderedWindows(), hs.window.allWindows() }
     for _, source in ipairs(sources) do
         for _, w in ipairs(source) do
-            if w:isStandard() then list[#list + 1] = describe(w) end
+            if w:isStandard() and (not pid or w:pid() == pid) then
+                list[#list + 1] = describe(w)
+            end
         end
     end
     return list
+end
+
+-- The frontmost app rather than the focused window's, so an app with no
+-- window focused (Finder on the desktop, all minimized) still lists its own.
+function M.frontApp()
+    local app = hs.application.frontmostApplication()
+    return M.windows(app and app:pid())
 end
 
 local function focus(choice)
@@ -71,18 +81,22 @@ local function focus(choice)
     w:focus()
 end
 
-local chooser
+local chooser -- one for every binding, so any picker key closes an open one
 
-function M.bind(mods, key, mark)
-    chooser = hs.chooser.new(focus)
-    chooser:searchSubText(true)
+-- list() gives the windows to pick from: M.windows by default.
+function M.bind(mods, key, mark, list)
+    list = list or M.windows
+    if not chooser then
+        chooser = hs.chooser.new(focus)
+        chooser:searchSubText(true)
+    end
     hs.hotkey.bind(mods, key, function()
         if chooser:isVisible() then
             chooser:hide()
             return
         end
         local focused = hs.window.focusedWindow()
-        chooser:choices(M.rows(M.windows(), focused and focused:id(), mark))
+        chooser:choices(M.rows(list(), focused and focused:id(), mark))
         chooser:query("")
         chooser:show()
     end)
