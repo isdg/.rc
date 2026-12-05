@@ -72,7 +72,9 @@ if level >= 3
   brew "lspmux"  # keeps rust-analyzer alive between nvim sessions
   brew "go"    # builds the hr binary
   brew "delve"   # dlv, the Go debugger; rust-lldb ships with rust
+  brew "gopls"   # Claude Code's gopls-lsp; nvim's Mason copy is off PATH
   brew "py-spy"  # stacks of a live Python process, no restart
+  brew "pyright" # pyright-langserver for Claude Code's pyright-lsp
   brew "lldb"    # lldb-dap for nvim-dap; the Xcode tools copy can fail
   brew "elan-init"  # Lean 4 toolchain manager; links lean/lake proxies
 
