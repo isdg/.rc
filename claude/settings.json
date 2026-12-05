@@ -122,6 +122,7 @@
   "syntaxHighlightingDisabled": false,
   "alwaysThinkingEnabled": true,
   "idleCompaction": false,
+  "autoCompactWindow": 600000,
   "effortLevel": "auto",
   "autoUpdatesChannel": "stable",
   "tui": "fullscreen",
