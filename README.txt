@@ -182,6 +182,6 @@ NOTES
     keys, and it says where they differ.
   - zsh/keys.txt is the command-line key reference: vi mode and the
     nvim-style <Space> leader.
-  - sh/toggle_theme.sh (tt) switches the terminal tools and Preview between
-    light and dark in one shot; the macOS appearance stays as it is.
+  - sh/toggle_theme.sh (tt) switches the terminal tools between light and
+    dark in one shot; the macOS appearance stays as it is.
   - misc/manifest.txt lists the git worktrees used alongside main.

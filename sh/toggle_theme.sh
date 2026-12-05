@@ -67,20 +67,6 @@ if [ -d "$DELTA_DIR" ]; then
     DLTA="next diff"
 fi
 
-# --- Preview: light pins the app to Aqua; dark lets it follow the system ---
-# Its dark PDF rendering is a per-document flag that defaults to on, with no
-# global key, so the app's appearance is the only switch. Read at launch.
-if [ "$(uname)" = Darwin ]; then
-    if [ "$MODE" = light ]; then
-        defaults write com.apple.Preview NSRequiresAquaSystemAppearance \
-            -bool true
-    else
-        defaults delete com.apple.Preview NSRequiresAquaSystemAppearance \
-            2>/dev/null
-    fi
-    PRVW="next start"
-fi
-
 # --- Tmux: re-source so the if-shell re-reads the mode file and repaints ---
 # The styles live in tmux/theme-{dark,light}.conf; nothing is sed'd here.
 if tmux source-file "$TMUX_CONF" 2>/dev/null; then
@@ -101,7 +87,7 @@ source "$SCRIPT_DIR/mascots.sh"
 STATUS=""
 for line in "tmux:$TMUX_WHEN" "gtty:$GTTY" "nvim:next start" \
     "vim:next start" "zsh:new shell" "bat:new shell" "k9s:$K9S" \
-    "tig:$TIG" "fzf:$FZF" "dlta:$DLTA" "prvw:$PRVW" "oui:next run"; do
+    "tig:$TIG" "fzf:$FZF" "dlta:$DLTA" "oui:next run"; do
     [ -n "${line#*:}" ] && STATUS+="$(printf '%-4s  %s' "${line%%:*}" \
         "${line#*:}")\n"
 done
