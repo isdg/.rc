@@ -10,6 +10,9 @@ heading (version · date · name), a sentence on why it is a milestone, and a
 few lines on what changed. Patches get a line only when one deserves it.
 
 
+0.11.97 · 2026-12-05 · Alt+J click hints work in every app but Ghostty:
+                      Finder's sidebar, files and path bar, System
+                      Settings' sidebar
 0.11.91 · 2026-12-04 · Alt+7 is Preview until another window is pinned
                       there
 0.11.90 · 2026-12-04 · K in zsh normal mode opens help for the command

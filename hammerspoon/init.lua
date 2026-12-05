@@ -58,9 +58,10 @@ local mark = require("splits").mark
 picker.bind({ "alt" }, "tab", mark)
 picker.bind({ "alt", "shift" }, "tab", mark, picker.frontApp)
 
--- Alt+J in Safari labels every clickable element of the window, Homerow-
--- style: type a label to press it; any other key leaves.
-require("hints").bind({ "alt" }, "j", { "com.apple.Safari" })
+-- Alt+J labels every clickable element of the window, Homerow-style: type a
+-- label to press it; any other key leaves. Off in Ghostty, whose fzf and
+-- tmux take Alt+J.
+require("hints").bind({ "alt" }, "j", { "com.mitchellh.ghostty" })
 
 -- ⌥0 toggles the menu bar between pinned and auto-hidden. Synthetic ⌃F2 can't do
 -- it (Darwin ignores posted events for its shortcuts), so flip the setting.
