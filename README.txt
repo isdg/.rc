@@ -21,7 +21,7 @@ Includes configs for:
   - hammerspoon (window slots and splits, keyboard scrolling, click hints,
     translate popup)
   - lockmirror (a lock that leaves the screen looking as it was)
-  - claude code (settings, status line, skills plugin)
+  - claude code (settings, keybindings, status line, skills plugin)
   - light/dark theme across the terminal tools, generated from one palette
   - jetbrains mono + computer modern fonts
   - darwin defaults & key remapping
