@@ -1,0 +1,255 @@
+net — see and change the network from the shell. Darwin splits the job over
+tools that each own one layer, and picking the right layer is half of it.
+Notes are macOS 26; Linux equivalents at the end. Reads never need sudo;
+writes ask for an admin password or need sudo.
+
+-------------------------------------------------------------------------------
+THE MODEL
+-------------------------------------------------------------------------------
+-- three layers ------------------------------------------------------------
+  saved settings   -->   live state      -->   kernel
+  networksetup           scutil                ifconfig, route, netstat
+  what should be;        what configd          what is;
+  kept on reboot         worked out            lost on reboot
+
+  Change things with networksetup, then read the result with scutil,
+  ipconfig and route. Saved and in-effect differ whenever a VPN or a profile
+  steps in: -getdnsservers can say 1.1.1.1 while scutil --dns lists a VPN's
+  local proxy first. Trust scutil.
+
+-- three names -------------------------------------------------------------
+  location   Automatic   a whole saved set of services
+  service    Wi-Fi       what most commands take: IP, DNS, proxies
+  device     en0         the hardware: Wi-Fi radio, saved networks
+
+  The wrong kind of name is the usual error: -setdnsservers takes the
+  service (Wi-Fi), -setairportpower the device (en0). The man page calls
+  the Wi-Fi argument "hardwareport"; the device name works.
+    networksetup -listnetworkserviceorder   services in order, with devices
+    networksetup -listallhardwareports      every port, its device and MAC
+
+-------------------------------------------------------------------------------
+INSPECT  (changes nothing)
+-------------------------------------------------------------------------------
+  ifconfig -l                     interface names
+  ipconfig getifaddr en0          my IPv4 address on en0
+  ipconfig getsummary en0         the DHCP lease: router, DNS, lease times
+  route -n get default            gateway and interface for default traffic
+  netstat -rn -f inet             the IPv4 routing table
+  scutil --nwi                    interfaces that are up, in priority order
+  scutil --dns                    resolvers in effect, per domain
+  scutil --proxy                  proxies in effect
+  networksetup -getinfo Wi-Fi     what the service is set to do
+  curl -s ifconfig.me             my public address (asks a third party)
+
+-------------------------------------------------------------------------------
+WI-FI
+-------------------------------------------------------------------------------
+  networksetup -getairportpower en0         radio on or off
+  networksetup -setairportpower en0 off     ...switch it
+  networksetup -setairportnetwork en0 Home -
+                                            join; - reads the password
+                                            from stdin
+  networksetup -listpreferredwirelessnetworks en0
+                                            saved networks
+  networksetup -addpreferredwirelessnetworkatindex en0 Home 0 WPA2 -
+                                            save one at the top
+  networksetup -removepreferredwirelessnetwork en0 Cafe
+                                            forget one
+  system_profiler SPAirPortDataType         signal, noise, channel, rate,
+                                            security; current and nearby.
+                                            Slow: seconds
+  sudo wdutil info                          the full link report
+  security find-generic-password -D 'AirPort network password' -a Home -w
+                                            a saved network's password
+                                            (asks for an admin password)
+
+  Security types for -addpreferredwirelessnetworkatindex: OPEN, WPA, WPA2,
+  WPA/WPA2, WPAE, WPA2E, WPAE/WPA2E, WEP, 8021XWEP. The man page has no
+  WPA3.
+
+-- network names are hidden ------------------------------------------------
+  macOS shows SSIDs only to apps granted Location Services. From a terminal,
+  system_profiler and ipconfig getsummary print <redacted>, and
+  -getairportnetwork en0 says "not associated" while en0 is up. The saved
+  list (-listpreferredwirelessnetworks) still prints names.
+
+  Names come back through an app that holds the permission:
+    Hammerspoon   hs.wifi.currentNetwork(), hs.wifi.backgroundScan(fn),
+                  hs.wifi.interfaceDetails(), hs.wifi.watcher. Ask for the
+                  permission with  hs -c 'hs.location.start()'
+    Shortcuts     a shortcut with Get Network Details, run as
+                  shortcuts run '<name>'
+  hs.wifi.availableNetworks() blocks Hammerspoon for the whole scan; use
+  backgroundScan.
+
+-------------------------------------------------------------------------------
+IP AND DNS
+-------------------------------------------------------------------------------
+-- addresses ---------------------------------------------------------------
+  networksetup -setdhcp Wi-Fi                     address from DHCP
+  networksetup -setmanual Wi-Fi 192.168.1.50 255.255.255.0 192.168.1.1
+                                                  fixed address
+  networksetup -setmanualwithdhcprouter Wi-Fi 192.168.1.50
+                                                  fixed, router from DHCP
+  networksetup -setv6automatic Wi-Fi              IPv6 on; -setv6off: off
+  sudo ipconfig set en0 DHCP                      rerun DHCP now. Temporary:
+                                                  lasts until the next
+                                                  network change
+
+-- DNS ---------------------------------------------------------------------
+  networksetup -getdnsservers Wi-Fi               DNS the service asks for
+  networksetup -setdnsservers Wi-Fi 1.1.1.1 1.0.0.1
+  networksetup -setdnsservers Wi-Fi empty         back to DHCP's DNS
+  networksetup -setsearchdomains Wi-Fi corp.example     (empty clears)
+  dscacheutil -q host -a name example.com         resolve the way apps do
+  dig @1.1.1.1 example.com                        ask one server directly,
+                                                  bypassing the system
+  sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+                                                  flush the DNS cache
+
+  One domain, its own resolver: a file /etc/resolver/<domain> sends that
+  domain's lookups elsewhere and leaves the rest alone (resolver(5)).
+    sudo mkdir -p /etc/resolver
+    echo 'nameserver 10.0.0.53' | sudo tee /etc/resolver/corp.example
+
+  Encrypted DNS (DoH, DoT) is beyond networksetup: it comes from a
+  configuration profile or a VPN-style app such as WARP.
+
+-------------------------------------------------------------------------------
+SERVICES, PROXIES, LOCATIONS
+-------------------------------------------------------------------------------
+-- services ----------------------------------------------------------------
+  networksetup -listnetworkserviceorder           the first one up wins
+  networksetup -ordernetworkservices Wi-Fi 'Thunderbolt Bridge' Tailscale
+                                                  reorder; name them all
+  networksetup -setnetworkserviceenabled 'Thunderbolt Bridge' off
+  networksetup -renamenetworkservice Wi-Fi Wireless
+
+-- proxies -----------------------------------------------------------------
+  Per service. A set command also turns its proxy on; a state command
+  switches it without forgetting host and port.
+  networksetup -setwebproxy Wi-Fi proxy.example 8080          HTTP
+  networksetup -setsecurewebproxy Wi-Fi proxy.example 8080    HTTPS
+  networksetup -setsocksfirewallproxy Wi-Fi 127.0.0.1 1080    SOCKS
+  networksetup -getwebproxy Wi-Fi                             read one back
+  networksetup -setwebproxystate Wi-Fi off
+      likewise -setsecurewebproxystate, -setsocksfirewallproxystate
+  networksetup -setproxybypassdomains Wi-Fi '*.local' 169.254/16
+  networksetup -setautoproxyurl Wi-Fi http://wpad.example/proxy.pac
+  networksetup -setautoproxystate Wi-Fi off                   PAC off
+  curl and git ignore these: they read $http_proxy, $https_proxy and
+  $no_proxy.
+
+-- locations ---------------------------------------------------------------
+  networksetup -listlocations                     and -getcurrentlocation
+  networksetup -createlocation Office populate    with the default services
+  networksetup -switchtolocation Office
+  networksetup -deletelocation Office
+  Every setting above lives in the current location only.
+
+-------------------------------------------------------------------------------
+VPN
+-------------------------------------------------------------------------------
+-- Cloudflare WARP: warp-cli -----------------------------------------------
+  warp-cli status                     connected or not, network health
+  warp-cli connect                    and disconnect
+  warp-cli settings                   what is in force, and which policy
+                                      set it
+  warp-cli mode warp+doh              tunnel, DNS over HTTPS. Also warp,
+                                      doh, dot, warp+dot, proxy, tunnel_only
+  warp-cli trusted ssid               disconnect on trusted Wi-Fi (consumer
+                                      accounts only)
+  warp-cli --listen                   follow status changes live
+  warp-cli stats                      traffic counters
+  A managed (Zero Trust) policy can forbid mode switches: settings then
+  shows "Allow Mode Switch: false".
+
+-- Tailscale: tailscale ----------------------------------------------------
+  tailscale up                        and down
+  tailscale status                    peers, and how each is reached
+  tailscale ip                        my tailnet addresses
+  tailscale exit-node list            exit nodes; suggest picks the best
+  tailscale set --exit-node=<name>    route everything through it
+  tailscale set --exit-node=          ...and stop
+  tailscale set --exit-node-allow-lan-access
+                                      keep the LAN while on an exit node
+  tailscale set --accept-dns=false    ignore the tailnet's DNS
+  tailscale netcheck                  NAT type, nearest relays, latency
+  tailscale ping <host>               reach a peer, direct or relayed
+
+  Both VPNs can claim DNS and routes. Run one at a time; check the winner
+  with scutil --dns and route -n get default.
+
+-------------------------------------------------------------------------------
+DIAGNOSTICS  (bottom up: link, address and route, DNS, the service)
+-------------------------------------------------------------------------------
+  system_profiler SPAirPortDataType   link: signal, noise, rate
+  networkQuality -v                   speed and latency under load
+  networkQuality -I en0               ...over one interface only
+  ping -c 5 1.1.1.1                   reachable at all
+  traceroute -n 1.1.1.1               where packets stop
+  nc -vz example.com 443              is a port open
+  lsof -nP -iTCP -sTCP:LISTEN         what listens here
+  nettop -P                           which processes use the network, live
+  sudo tcpdump -i en0 -n port 53      DNS queries leaving over Wi-Fi
+  sudo tcpdump -i lo0 -n port 53      ...or going to a local DNS proxy
+  sudo wdutil diagnose -q             a full Wi-Fi report bundle
+  sudo wdutil log +wifi               Wi-Fi debug logging on; -wifi: off
+
+  A DoH resolver sends queries as HTTPS, so port 53 on en0 stays quiet.
+
+-------------------------------------------------------------------------------
+LINUX
+-------------------------------------------------------------------------------
+  For NetworkManager with systemd-resolved, as on Ubuntu and Fedora; not
+  tested from here. Minimal systems may run iwd: iwctl instead of nmcli.
+  Wi-Fi names stay visible.
+
+  Darwin                                  Linux
+  ipconfig getifaddr en0                  ip -br addr
+  route -n get default                    ip route get 1.1.1.1
+  netstat -rn -f inet                     ip route
+  scutil --dns                            resolvectl status
+  dscacheutil -flushcache                 resolvectl flush-caches
+  networksetup -setairportpower en0 off   nmcli radio wifi off
+  scan: Hammerspoon only                  nmcli dev wifi list
+  -setairportnetwork en0 Home -           nmcli dev wifi connect Home --ask
+  -listpreferredwirelessnetworks en0      nmcli con show
+  -removepreferredwirelessnetwork ...     nmcli con delete Home
+  system_profiler SPAirPortDataType       iw dev wlan0 link
+  -setdnsservers Wi-Fi 1.1.1.1            nmcli con mod Home ipv4.dns 1.1.1.1
+                                            ipv4.ignore-auto-dns yes
+                                          nmcli con up Home   (applies it)
+  lsof -nP -iTCP -sTCP:LISTEN             ss -ltnp
+  Linux has no system-wide proxy switch: proxies live in the environment
+  and in desktop settings.
+
+-------------------------------------------------------------------------------
+GOTCHAS
+-------------------------------------------------------------------------------
+- Quote service names with spaces: 'Thunderbolt Bridge' is one argument.
+- Don't hardcode service names in scripts: people rename them and macOS
+  localises them. Find the service on a device:
+    networksetup -listnetworkserviceorder |
+      awk -F') ' '/^\([0-9]+\)/ {svc = $2} /Device: en0\)/ {print svc}'
+- A password on the command line lands in ps and in history. Pass - and
+  feed stdin: every networksetup password argument accepts it.
+- Settings belong to the current location: a change under Automatic does
+  not reach Office.
+- If System Settings requires an admin password for system-wide settings,
+  networksetup writes need sudo.
+- -setcomputername sets ComputerName only ("used by AFP", says the man
+  page). The three names:
+    sudo scutil --set ComputerName <n>    the one people see
+    sudo scutil --set LocalHostName <n>   Bonjour: <n>.local
+    sudo scutil --set HostName <n>        what hostname(1) prints
+- -printcommands leaves out the PAC commands; -help and the man page have
+  them.
+- System Settings no longer reorders saved networks, and whether the
+  list's order still decides auto-join is unconfirmed.
+
+SEE ALSO
+  curl.txt (HTTP from the shell), psaux.txt (lsof -p, processes)
+  networksetup(8), scutil(8), ipconfig(8), route(8), netstat(1),
+  networkQuality(8), wdutil(8), nettop(1), dscacheutil(1), resolver(5)
