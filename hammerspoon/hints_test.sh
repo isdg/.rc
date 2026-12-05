@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Exercises hints.labels and hints.cut (hints.lua) in nvim's Lua; Hammerspoon
-# is not needed, since the module only touches `hs` inside its functions.
+# Exercises hints.labels, hints.cut and hints.target (hints.lua) in nvim's
+# Lua; Hammerspoon is not needed, since the module only touches `hs` inside
+# its functions.
 set -euo pipefail
 
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -55,6 +56,23 @@ check("inside", "10,10,5,5", rect(hints.cut(a, { x = 10, y = 10, w = 5,
 check("apart", "nil", rect(hints.cut(a, { x = 200, y = 0, w = 10, h = 10 })))
 check("touching edges", "nil", rect(hints.cut(a, { x = 100, y = 0, w = 10,
     h = 10 })))
+
+local asked = false
+local function acts(list)
+    return function() asked = true return list end
+end
+check("a button anywhere", true, hints.target("AXButton", true, acts({})))
+check("a web row holds links", false, hints.target("AXRow", true,
+    acts({ "AXPress" })))
+check("web never asks for actions", false, asked)
+check("a native row", true, hints.target("AXRow", false, acts({})))
+check("a native image that opens", true, hints.target("AXImage", false,
+    acts({ "AXOpen", "AXShowMenu" })))
+check("a native group that presses", true, hints.target("AXGroup", false,
+    acts({ "AXPress" })))
+check("a native text with a menu only", false, hints.target("AXStaticText",
+    false, acts({ "AXShowMenu" })))
+check("no actions at all", false, hints.target("AXGroup", false, acts(nil)))
 
 os.exit(fails == 0 and 0 or 1)
 EOF

@@ -35,6 +35,24 @@ function M.cut(a, b)
     return { x = x, y = y, w = w, h = h }
 end
 
+local CLICKABLE = { AXButton = true, AXLink = true, AXCheckBox = true,
+    AXRadioButton = true, AXPopUpButton = true, AXMenuButton = true,
+    AXComboBox = true, AXTextField = true, AXTextArea = true,
+    AXDisclosureTriangle = true }
+
+-- Web content keeps to CLICKABLE, since a web table's rows hold its links.
+-- Native views add rows (sidebars, lists) and whatever opens or presses,
+-- like Finder's icons; actions() goes last, being a round trip to the app.
+function M.target(role, web, actions)
+    if CLICKABLE[role] then return true end
+    if web then return false end
+    if role == "AXRow" then return true end
+    for _, a in ipairs(actions() or {}) do
+        if a == "AXPress" or a == "AXOpen" then return true end
+    end
+    return false
+end
+
 local CHARS = "fjdkslaghrueiwoqptyvmcnxbz"
 
 -- Letters by physical key (ANSI keycodes), as in splits.lua, so labels
@@ -46,10 +64,6 @@ local KEYS = { [0] = "a", [11] = "b", [8] = "c", [2] = "d", [14] = "e",
     [7] = "x", [16] = "y", [6] = "z" }
 local DELETE = 51
 
-local CLICKABLE = { AXButton = true, AXLink = true, AXCheckBox = true,
-    AXRadioButton = true, AXPopUpButton = true, AXMenuButton = true,
-    AXComboBox = true, AXTextField = true, AXTextArea = true,
-    AXDisclosureTriangle = true }
 local TYPING = { AXComboBox = true, AXTextField = true, AXTextArea = true }
 local LEAF = { AXStaticText = true, AXImage = true, AXScrollBar = true,
     AXSplitter = true }
@@ -63,12 +77,13 @@ local tap, hotkey, watcher, canvas, screen, targets, typed
 -- Clickable elements under `el` that show inside `clip`, with the part that
 -- shows. Subtrees outside it are skipped: off-screen web content is most of
 -- a page, and every attribute read is a round trip to the app.
-local function collect(el, clip, out)
+local function collect(el, clip, out, web)
     local role, f = el:attributeValue("AXRole"), el:attributeValue("AXFrame")
+    web = web or role == "AXWebArea"
     if f and f.w > 0 and f.h > 0 then
         local seen = M.cut(f, clip)
         if not seen then return out end
-        if CLICKABLE[role] then
+        if M.target(role, web, function() return el:actionNames() end) then
             out[#out + 1] = { el = el, role = role, rect = seen }
             return out
         end
@@ -76,7 +91,7 @@ local function collect(el, clip, out)
     end
     if LEAF[role] then return out end
     for _, child in ipairs(el:attributeValue("AXChildren") or {}) do
-        collect(child, clip, out)
+        collect(child, clip, out, web)
     end
     return out
 end
@@ -183,16 +198,16 @@ local function dispatch(e)
     return true
 end
 
--- The hotkey is live only while one of `bundleIDs` is in front, so the key
--- stays free elsewhere: Alt+J is a jump in the terminal's fzf and tmux.
-function M.bind(mods, key, bundleIDs)
-    local apps = {}
-    for _, id in ipairs(bundleIDs) do apps[id] = true end
+-- The hotkey is off while one of `skip` is in front, so the key stays free
+-- there: Alt+J is a jump in the terminal's fzf and tmux.
+function M.bind(mods, key, skip)
+    local off = {}
+    for _, id in ipairs(skip) do off[id] = true end
     tap = hs.eventtap.new({ hs.eventtap.event.types.keyDown }, dispatch)
     hotkey = hs.hotkey.new(mods, key, open)
     local function follow(app)
         if targets then close() end
-        if app and apps[app:bundleID()] then
+        if app and not off[app:bundleID()] then
             hotkey:enable()
         else
             hotkey:disable()
