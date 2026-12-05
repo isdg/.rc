@@ -123,7 +123,7 @@
   "alwaysThinkingEnabled": true,
   "idleCompaction": false,
   "autoCompactWindow": 600000,
-  "effortLevel": "auto",
+  "effortLevel": "high",
   "autoUpdatesChannel": "stable",
   "tui": "fullscreen",
   "maxProseWidth": 80,
