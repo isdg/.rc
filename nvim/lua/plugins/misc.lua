@@ -22,6 +22,10 @@ return {
         cmd = {
             "Hr", "HrToggle", "HrOpen", "HrClose", "HrStart", "HrRefresh",
             "HrSync", "HrLocate", "HrBookmark", "HrResume", "HrView",
+            "HrCorrupt", "HrCorruptUndo",
         },
+        -- Corruption marks live in <leader><leader>hc, on every article
+        -- rather than only those the panel opened.
+        init = function() vim.g.hr_corrupt_maps = 0 end,
     },
 }

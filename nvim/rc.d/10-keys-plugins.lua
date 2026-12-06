@@ -28,6 +28,29 @@ local BOOKMARKS = {
     x = { desc = "delete", run = "HrBookmark!" },
 }
 
+-- Marks take the visual selection, which <leader><leader> in visual mode
+-- leaves to set '< and '>. From normal mode those marks hold a stale
+-- selection, so c and n refuse rather than mark it.
+local selected = false
+
+local function corrupt(ask)
+    return function()
+        if not selected then
+            vim.notify("hr: select the corrupted text first",
+                vim.log.levels.WARN)
+            return
+        end
+        local note = ask and vim.fn.input("corruption note: ") or ""
+        vim.cmd.HrCorrupt({ args = note ~= "" and { note } or {} })
+    end
+end
+
+local CORRUPT = {
+    c = { desc = "mark", run = corrupt(false) },
+    n = { desc = "mark with note", run = corrupt(true) },
+    u = { desc = "undo", run = "HrCorruptUndo" },
+}
+
 local HR = {
     h = { desc = "toggle", run = "HrToggle" },
     l = { desc = "locate", run = "HrLocate" },
@@ -35,6 +58,7 @@ local HR = {
     f = { desc = "favorites", run = "HrView --fav" },
     b = { desc = "bookmarks", name = "BOOKMARKS", keys = BOOKMARKS },
     B = { desc = "resume", run = "HrResume" },
+    c = { desc = "corrupt", name = "CORRUPT", keys = CORRUPT },
 }
 
 -- :Plc ALIAS [ARGS] runs zsh/palace.zsh's aliases, flags and all: :Plc mm -l.
@@ -151,3 +175,9 @@ local PLUGINS = {
 
 map("n", "<leader><leader>", function() layer.open("PLUGINS", PLUGINS) end,
     { desc = "Plugins layer" })
+map("x", "<leader><leader>", function()
+    vim.cmd("normal! \27")
+    selected = true
+    layer.open("PLUGINS", PLUGINS)
+    selected = false
+end, { desc = "Plugins layer, on the selection" })
