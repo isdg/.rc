@@ -5,7 +5,8 @@
     {
       "context": "Scroll",
       "bindings": {
-        "meta+g": "scroll:bottom"
+        "meta+g": "scroll:bottom",
+        "meta+shift+g": "scroll:top"
       }
     }
   ]
