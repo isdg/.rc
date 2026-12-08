@@ -401,17 +401,12 @@ lmap({ "n", "v" }, "'", function() require("register_picker").paste() end,
     { desc = "Paste a register (fzf)" })
 
 -- <leader>y{f,p,P}: put this buffer's name, absolute path or cwd-relative path
--- on the clipboard. Same "+ as the yank above, so it reaches pbcopy locally and
--- the local terminal over SSH; :. falls back to the full path outside cwd.
+-- on the clipboard; :. falls back to the full path outside cwd. The file tree
+-- maps the same keys to the entry under the cursor (lua/plugins/nav.lua).
 local function yank_path(modifier)
     return function()
-        local path = vim.fn.expand("%" .. modifier)
-        if path == "" then
-            vim.notify("Buffer has no file name", vim.log.levels.WARN)
-            return
-        end
-        vim.fn.setreg("+", path)
-        vim.notify("Copied " .. path)
+        require("keymaps.util").yank_path(
+            vim.api.nvim_buf_get_name(0), modifier)
     end
 end
 

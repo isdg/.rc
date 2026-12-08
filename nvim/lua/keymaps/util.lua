@@ -23,4 +23,16 @@ function M.exit_zen_then(cmd)
     end
 end
 
+-- Put path, reshaped by a fnamemodify() modifier, on the clipboard: the "+
+-- that reaches pbcopy locally and the local terminal over SSH.
+function M.yank_path(path, modifier)
+    if not path or path == "" then
+        vim.notify("No file name to copy", vim.log.levels.WARN)
+        return
+    end
+    local out = vim.fn.fnamemodify(path, modifier)
+    vim.fn.setreg("+", out)
+    vim.notify("Copied " .. out)
+end
+
 return M
