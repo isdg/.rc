@@ -38,6 +38,8 @@ if level >= 2
   brew "zoxide"   # frecency dir jump (z / zi)
   brew "zsh-syntax-highlighting"
   brew "fzf-tab"   # Tab completion through fzf
+  brew "emacs"   # terminal-only build: `emacs -nw -Q` is the stock keymap the
+                 # emacs-style insert and cmdline keys are checked against
 end
 
 # 3 full: everything else.

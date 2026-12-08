@@ -17,7 +17,7 @@ ensure_packages_linux() {
     fi
     if _level 2; then
         required+=(fzf rg tig)
-        optional+=(gh zoxide jq tree htop)
+        optional+=(gh zoxide jq tree htop emacs)
     fi
     if _level 3; then
         required+=(nvim)
@@ -76,7 +76,7 @@ _dist_pkgs() {
     local pm="$1" p
     local pkgs=()
     if _level 1; then pkgs+=(zsh git curl wget tmux vim mg); fi
-    if _level 2; then pkgs+=(fzf ripgrep tig gh zoxide); fi
+    if _level 2; then pkgs+=(fzf ripgrep tig gh zoxide emacs-nox); fi
     if _level 3; then pkgs+=(neovim nodejs npm w3m glow); fi
     for p in "${pkgs[@]}"; do
         case "$pm:$p" in
@@ -116,7 +116,8 @@ install_packages_linux() {
                 _apt_install "core" zsh git curl wget tmux vim mg man-db
             fi
             if _level 2; then
-                _apt_install "tools" fzf ripgrep tig gh zoxide jq tree htop
+                _apt_install "tools" fzf ripgrep tig gh zoxide jq tree htop \
+                    emacs-nox
             fi
             if _level 3; then
                 # glow is optional (nothing in this repo calls it) and absent
