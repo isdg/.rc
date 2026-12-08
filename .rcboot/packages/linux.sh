@@ -11,7 +11,10 @@ ensure_packages_linux() {
     # distros and prettier needs npm, so a single flat list reported [FAIL]
     # forever on a box that was in fact fine.
     local required=() optional=()
-    if _level 1; then required+=(zsh git curl wget tmux vim); fi
+    if _level 1; then
+        required+=(zsh git curl wget tmux vim)
+        optional+=(mg)
+    fi
     if _level 2; then
         required+=(fzf rg tig)
         optional+=(gh zoxide jq tree htop)
@@ -68,16 +71,16 @@ _apt_install() {
 }
 
 # Names for dnf, yum, pacman and zypper up to the bootstrap level. yum has no
-# ripgrep, zoxide or glow; pacman calls gh github-cli.
+# ripgrep, zoxide, glow or mg; pacman calls gh github-cli.
 _dist_pkgs() {
     local pm="$1" p
     local pkgs=()
-    if _level 1; then pkgs+=(zsh git curl wget tmux vim); fi
+    if _level 1; then pkgs+=(zsh git curl wget tmux vim mg); fi
     if _level 2; then pkgs+=(fzf ripgrep tig gh zoxide); fi
     if _level 3; then pkgs+=(neovim nodejs npm w3m glow); fi
     for p in "${pkgs[@]}"; do
         case "$pm:$p" in
-            yum:ripgrep|yum:zoxide|yum:glow) ;;
+            yum:ripgrep|yum:zoxide|yum:glow|yum:mg) ;;
             pacman:gh) echo github-cli ;;
             *) echo "$p" ;;
         esac
@@ -110,7 +113,7 @@ install_packages_linux() {
         apt)
             sudo apt-get update || echo "[WARN] apt-get update had warnings, continuing..."
             if _level 1; then
-                _apt_install "core" zsh git curl wget tmux vim man-db
+                _apt_install "core" zsh git curl wget tmux vim mg man-db
             fi
             if _level 2; then
                 _apt_install "tools" fzf ripgrep tig gh zoxide jq tree htop

@@ -10,6 +10,7 @@
 1 gpg
 1 git
 1 readline
+1 mg
 1 ssh
 1 theme
 # Core because it changes what every keystroke does.
