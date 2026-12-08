@@ -49,7 +49,7 @@ __isg::top_line () {
 }
 
 __isg::current_caret () {
-  # user:  » in normal, › in insert    root:  # in normal, @ in insert
+  # user:  % in normal, : in insert    root:  # in normal, @ in insert
   # VI_MODE is kept by 17-vimode; without it the caret stays on normal.
   local color sign
   if [[ "$USER" == 'root' ]] || [[ "$(id -u "$USER")" == 0 ]]; then
@@ -61,7 +61,7 @@ __isg::current_caret () {
     else
       color='black'
     fi
-    if [[ $VI_MODE == ins ]]; then sign='›'; else sign='»'; fi
+    if [[ $VI_MODE == ins ]]; then sign=':'; else sign='%%'; fi
   fi
   echo "%{$fg[$color]%}$sign%{$reset_color%}"
 }
