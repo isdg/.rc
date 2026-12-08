@@ -224,6 +224,8 @@ local STEP = 20  -- points per HJKL press
 local SLACK = 4  -- points a window may overrun its tile by rounding
 local BORDER = 5 -- indicator thickness; scroll mode's, in another colour
 local COLOR = { red = 0.95, green = 0.7, blue = 0.25, alpha = 0.95 }
+-- A zoomed member covers the rest, so its border is the only sign of it.
+local ZOOMED = { red = 0.3, green = 0.8, blue = 0.65, alpha = 0.95 }
 
 local tree     -- the layout; nil when there is none
 local screenId -- the screen it lives on
@@ -467,13 +469,15 @@ end
 local function showBorder()
     local w = hs.window.focusedWindow()
     local f = (w and w:screen() or hs.screen.mainScreen()):fullFrame()
+    local color = COLOR
     if w and M.has(tree, w:id()) then f = w:frame() end
+    if w and w:id() == zoomed then color = ZOOMED end
     if border then border:delete() end
     border = hs.canvas.new(f)
     border[1] = {
         type = "rectangle",
         action = "stroke",
-        strokeColor = COLOR,
+        strokeColor = color,
         strokeWidth = BORDER,
         roundedRectRadii = { xRadius = 10, yRadius = 10 },
         frame = { x = BORDER / 2, y = BORDER / 2, w = f.w - BORDER,
