@@ -10,6 +10,8 @@ heading (version · date · name), a sentence on why it is a milestone, and a
 few lines on what changed. Patches get a line only when one deserves it.
 
 
+0.11.108 · 2026-12-08 · zsh prompt caret is > in normal mode and : in
+                      insert mode, in place of » and ›
 0.11.103 · 2026-12-07 · Alt+G and Alt+Shift+G jump to the bottom and
                       top of a Claude Code session
 0.11.97 · 2026-12-05 · Alt+J click hints work in every app but Ghostty:
