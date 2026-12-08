@@ -51,6 +51,23 @@ return {
                     map("<C-]>", to_node, "nvim-tree: change root to node (+history)")
                     map("-", to_parent, "nvim-tree: root to parent (+history)")
                     map("<C-o>", back, "nvim-tree: previous root (back)")
+
+                    -- <leader>y{f,p,P} as in a buffer, on the entry under the
+                    -- cursor: name, absolute path, cwd-relative path.
+                    local function yank(modifier)
+                        return function()
+                            local node = api.tree.get_node_under_cursor()
+                            require("keymaps.util").yank_path(
+                                node and node.absolute_path, modifier)
+                        end
+                    end
+                    local function lmap(key, fn, desc)
+                        require("keymaps.leader").lmap("n", key, fn,
+                            { buffer = bufnr, silent = true, desc = desc })
+                    end
+                    lmap("yf", yank(":t"), "nvim-tree: yank name")
+                    lmap("yp", yank(":p"), "nvim-tree: yank absolute path")
+                    lmap("yP", yank(":."), "nvim-tree: yank relative path")
                 end,
             })
         end,

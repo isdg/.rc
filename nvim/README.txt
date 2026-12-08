@@ -73,9 +73,16 @@ EDITING HELPERS
 -------------------------------------------------------------------------------
 
 <leader>p and <leader>P paste the clipboard after and before the cursor;
-over a selection both replace it and keep the unnamed register. Their test:
+over a selection both replace it and keep the unnamed register.
+<leader>yf, <leader>yp and <leader>yP copy the file's name, absolute path
+and cwd-relative path. Their test:
 
     > nvim --clean --headless -l nvim/tests/clipboard_keys.lua
+
+In nvim-tree the same three keys copy the entry under the cursor. Their
+test runs the installed nvim-tree:
+
+    > nvim --clean --headless -l nvim/tests/tree_yank_keys.lua
 
 <leader>" picks in fzf the named register to yank into, each shown with
 what it holds; the motion follows, or the selection is yanked. alt-enter
