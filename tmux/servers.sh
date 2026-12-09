@@ -3,6 +3,7 @@
 #   servers.sh list                        name, sessions, clients per server
 #   servers.sh pick <client> <socket>      a popup on the client to choose in
 #   servers.sh choose <client> <socket>    fzf over the others, then move
+#   servers.sh preview <name>              its sessions, over the newest pane
 #   servers.sh move <client> <socket> <name>
 # switch-client cannot leave its server, so move detaches the client with -E,
 # which runs a client of the other server in the same terminal.
@@ -28,10 +29,21 @@ list() {
 
 others() { list | awk -F '\t' -v here="${1##*/}" '$1 != here'; }
 
+# Server $1's sessions, latest activity first, each led by its activity and
+# id. move lands on the first, so preview shows the session it opens.
+sessions() {
+    fmt='#{session_activity} #{session_id} #{session_name}'
+    fmt="$fmt  #{session_windows} windows#{?session_attached,  attached,}"
+    tmux -S "$dir/$1" list-sessions -F "$fmt" | sort -rn
+}
+
+newest() { sessions "$1" | awk 'NR == 1 { print $2 }'; }
+
 move() {
     client="$1" here="$2" name="$3"
+    sock="$(quote "$dir/$name")" target="$(quote "$(newest "$name")")"
     tmux -S "$here" detach-client -t "$client" \
-        -E "exec tmux -S $(quote "$dir/$name") attach"
+        -E "exec tmux -S $sock attach -t $target"
 }
 
 pick() {
@@ -48,10 +60,18 @@ pick() {
         [ $? -eq 129 ]
 }
 
+preview() {
+    sessions "$1" | cut -d ' ' -f 3-
+    echo
+    tmux -S "$dir/$1" capture-pane -ep -t "$(newest "$1")"
+}
+
 choose() {
     client="$1" here="$2"
     name="$(others "$here" | fzf --prompt='server > ' \
-        --delimiter='\t' --nth=1 --accept-nth=1)" || exit 0
+        --delimiter='\t' --nth=1 --accept-nth=1 \
+        --preview "sh $(quote "$0") preview {1}" \
+        --preview-window=down,70%)" || exit 0
     move "$client" "$here" "$name"
 }
 

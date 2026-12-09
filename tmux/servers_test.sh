@@ -29,7 +29,7 @@ trap 'for s in "${servers[@]}"; do tmux -L "$s" kill-server 2>/dev/null || :
 
 tmux -L a new -d -s one
 tmux -L b new -d -s two \; new -d -s three
-tmux -L "it's" new -d -s four
+tmux -L "it's" new -d -s four "echo hi-four; sleep 600"
 # A server killed by a signal leaves its socket behind.
 tmux -L dead -f /dev/null new -d
 kill -9 "$(tmux -L dead display -p '#{pid}')"
@@ -66,8 +66,13 @@ moved() {
 client() { tmux -L "$1" list-clients -F '#{client_name}'; }
 
 check "the client starts on a" a "$(on)"
+check "preview shows the newest session's pane" hi-four \
+    "$(servers_sh preview "it's" | grep -o hi-four)"
+first="$(servers_sh preview b | awk 'NR == 1 { print $1 }')"
 servers_sh move "$(client a)" "$tmp/tmux-$(id -u)/a" b
 check "move takes the client to b" b "$(moved a)"
+check "move lands on the session preview leads with" "$first" \
+    "$(tmux -L b list-clients -F '#{client_session}')"
 servers_sh move "$(client b)" "$tmp/tmux-$(id -u)/b" "it's"
 check "move survives a quote in the name" "it's" "$(moved b)"
 
