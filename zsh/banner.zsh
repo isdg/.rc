@@ -41,7 +41,7 @@
 #
 #   BANNER_MODE='tiny nologs'
 #
-#     ▼ (q₀,0)  .rc 0.11.0 · isg@zsh · 77 ms
+#   ▼ (q₀,0)  .rc 0.11.0 · isg@zsh · 77 ms
 #
 #   Without nologs, each keeps its logs below, as the banner above does.
 #
@@ -273,7 +273,7 @@ banner_render() {
                     ${_banner_info_lines[1]:+"$_banner_info_lines[1]"}
                     ${_banner_ms:+"$_banner_ms ms"} )
             print -P -- \
-                "  %F{${BANNER_ACCENT:-244}}${head}%f  ${(j: · :)shell}"
+                "%F{${BANNER_ACCENT:-244}}${head}%f  ${(j: · :)shell}"
         elif (( ${mode[(Ie)mini]} )); then
             # the identity, then info_shell's line
             head="${(j: :)${=_banner_mascot[1]}}  ${_banner_mascot[-1]}"

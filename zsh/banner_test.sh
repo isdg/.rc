@@ -51,19 +51,19 @@ want+=$'\n    › a log line\n'
 check "mini alone keeps the logs" "$(render mini)"$'\n' "$want"
 
 # the trailing . keeps the blank line that $(...) would strip
-want="  ▼ qB  .rc 9.9.9 · $user@box · 42 ms"$'\n\n.'
+want="▼ qB  .rc 9.9.9 · $user@box · 42 ms"$'\n\n.'
 check "tiny nologs: head, version, identity, time; no blank above" \
     "$(render 'tiny nologs'; echo .)" "$want"
 
 check "tiny beats mini and nomascot" \
     "$(render 'tiny mini nologs nomascot'; echo .)" "$want"
 
-want="  ▼ qB  .rc 9.9.9 · $user@box · 42 ms"
+want="▼ qB  .rc 9.9.9 · $user@box · 42 ms"
 want+=$'\n\n    › a log line\n\n.'
 check "tiny alone keeps the logs, no blank above" \
     "$(render tiny; echo .)" "$want"
 
-want="  ▼ (qB,0)  .rc 9.9.9 · $user@box · 42 ms"$'\n\n.'
+want="▼ (qB,0)  .rc 9.9.9 · $user@box · 42 ms"$'\n\n.'
 check "tiny: the head with its symbol, when the mascot names one" \
     "$(render 'tiny nologs' '▼ (qB,0)'; echo .)" "$want"
 
@@ -128,7 +128,7 @@ redraw_week() {
 
 want=""
 for head in '(qA,0)' '(qB,0)' '(qA,1)' '(qC,0)' '(qB,1)' '(qC,1)' HALT; do
-    want+="  ▼ $head  .rc 9.9.9 · $user@$host · 42 ms"$'\n\n'
+    want+="▼ $head  .rc 9.9.9 · $user@$host · 42 ms"$'\n\n'
 done
 check "rcbanner week: a frame a day, Monday to Sunday, the startup time" \
     "$(redraw_week week tiny nologs; echo .)" "$want."
