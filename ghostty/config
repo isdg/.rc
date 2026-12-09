@@ -68,4 +68,7 @@ shell-integration-features = ssh-env,ssh-terminfo
 # --- behavior ---
 
 macos-option-as-alt = true
+# Ctrl+Backspace (Ctrl+Caps Lock after keyremap) as CSI u, since Ghostty sends
+# a bare C-h for it otherwise and tmux's C-BSpace prefix never fires.
+keybind = ctrl+backspace=csi:127;5u
 
