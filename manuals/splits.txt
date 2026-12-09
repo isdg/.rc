@@ -22,8 +22,8 @@ split stacked           C-w s h              s h (or prefix ")  s h
 last split              C-w ;   (or C-w p)   ;                  ;
 cycle                   C-w o                o                  o
 
-The tmux layer is the prefix twice, C-Enter C-Enter or C-Space C-Space, so its
-h is: prefix, then the layer, then h. Alt+W is one press of Alt+W, then h.
+The tmux layer is the prefix twice, C-Enter C-Enter or C-BSpace C-BSpace, so
+its h is: prefix, then the layer, then h. Alt+W is one press of Alt+W, then h.
 
 
 -- v and h name the divider, not the axis ---------------------------------
