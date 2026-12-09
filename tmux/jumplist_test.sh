@@ -25,7 +25,7 @@ ln -s "$repo/tmux/rc.d/16-jumplist.conf" "$HOME/.config/rc/tmux/"
 trap 'tmux kill-server 2>/dev/null || true; rm -rf "$tmp"' EXIT
 
 tmux new -d -s a -n A \; new-window -n B \; new-window -n C \; \
-    new -d -s b -n D
+    new -d -s b -n D \; new -d -s c -n E
 sleep 30 | tmux -C attach -t a >/dev/null &
 for _ in $(seq 50); do
     client="$(tmux list-clients -F '#{client_name}')"
@@ -38,6 +38,10 @@ go() { tmux switch-client -c "$client" -t "=$1"; }
 jump() {
     sh "$repo/tmux/jumplist.sh" "$1" "$client" \
         "$(tmux display -c "$client" -p '#{@seen}')"
+    at
+}
+session() {
+    sh "$repo/tmux/jumplist.sh" session "$1" "$client"
     at
 }
 # The keys run the script with -b, so wait for the window to change.
@@ -75,5 +79,23 @@ check "prefix C-o goes forward" D "$(key C-o)"
 check "prefix Tab goes back" C "$(key Tab)"
 check "prefix C-o again" D "$(key C-o)"
 check "prefix C-i goes back" C "$(key C-i)"
+
+go b:D; go c:E; go a:A
+
+check "session back" E "$(session back)"
+check "session back" D "$(session back)"
+check "session back stops at the oldest" D "$(session back)"
+check "session forward" E "$(session forward)"
+check "session forward lands on the active window" A \
+    "$(session forward)"
+check "session forward stops at the newest" A "$(session forward)"
+
+session back >/dev/null
+go a:B
+check "session back returns to the session left" E "$(session back)"
+check "session back" D "$(session back)"
+
+check "prefix P goes forward a session" E "$(key P)"
+check "prefix N goes back a session" D "$(key N)"
 
 [ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }
