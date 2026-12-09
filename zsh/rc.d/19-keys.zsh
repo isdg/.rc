@@ -30,3 +30,11 @@ for _km in viins vicmd; do
     bindkey -M $_km '^[[Z' reverse-menu-complete
 done
 unset _km
+
+# Ctrl+Caps Lock is tmux's prefix2, sent by Ghostty as CSI u. Unbound, zsh reads
+# its ESC as vi-cmd-mode and the rest as commands, wiping the line. redisplay is
+# the no-op: zsh treats a key bound to undefined-key as unbound.
+for _km in viins vicmd; do
+    bindkey -M $_km '^[[127;5u' redisplay
+done
+unset _km
