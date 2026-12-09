@@ -67,6 +67,10 @@ require("hints").bind({ "alt" }, "j", { "com.mitchellh.ghostty" })
 -- it (Darwin ignores posted events for its shortcuts), so flip the setting.
 require("menubar").bind({ "alt" }, "0")
 
+-- Alt+S sends every window to the other display, and again sends them back;
+-- with three or more they rotate left to right. The Alt+W layout goes along.
+require("displays").bind({ "alt" }, "s")
+
 -- Ctrl+Cmd+L locks behind a screen saver that shows the screen as it was
 -- left, so locked and unlocked look the same until a key is pressed. The
 -- exposure cancels the saver's dimming, tuned by eye on an LG HDR 4K.
@@ -86,5 +90,5 @@ hs.pathwatcher
 
 hs.alert.show("Hammerspoon: config loaded (⌘⌃T translate · ⌃⇧J scroll"
     .. " · ⌥1-8 slots · ⌥9 ⌥; last · ⌥- max · ⌥W splits · ⌥Tab windows"
-    .. " · ⌥⇧Tab app windows · ⌥J hints · ⌥0 menu bar"
+    .. " · ⌥⇧Tab app windows · ⌥J hints · ⌥0 menu bar · ⌥S displays"
     .. " · ⌃⌘L lock · 📋 screenshots)")

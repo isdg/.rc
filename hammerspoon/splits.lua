@@ -561,6 +561,16 @@ function M.refit()
     if tree then place() end
 end
 
+-- The layout to the screen its windows went to; map takes each screen id to
+-- its successor, as displays.rotation builds it.
+function M.rehome(map)
+    local to = tree and map[screenId or hs.screen.mainScreen():id()]
+    if not to then return end
+    screenId = to
+    save()
+    place()
+end
+
 function M.bind(mods, key)
     local saved = hs.settings.get(STORE)
     if saved then
