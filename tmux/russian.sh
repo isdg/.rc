@@ -20,7 +20,7 @@
 # meta combinations from the physical key, so those already fire under either
 # layout, while punctuation does not sit on matching keys across the two.
 #
-# Run from rc.d/15-russian.conf AFTER tpm, so the plugins' own keys (omni
+# Run from rc.d/99-russian.conf AFTER tpm, so the plugins' own keys (omni
 # h/a/j/P/A/J, orchbus o/O, resurrect C-w/C-e) are twinned too. Sweeping what
 # is actually bound, rather than listing keys here, is the whole point — a
 # hand-written list would go stale the moment a plugin or a bind line changes.
