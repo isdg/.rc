@@ -59,5 +59,9 @@ check "builds" "$here/build.sh" "$tmp"
 check "an unknown command is a usage error" usage_fails pair
 check "connect needs a device" usage_fails connect
 check "on takes no argument" usage_fails on now
+check "scan needs whole seconds" usage_fails scan soon
+check "scan needs at least a second" usage_fails scan 0
+check "scan stops at a minute" usage_fails scan 61
+check "scan takes one argument" usage_fails scan 5 more
 
 [ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }

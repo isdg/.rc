@@ -9,7 +9,7 @@ func getPower() -> Int32
 func setPower(_ state: Int32)
 
 let usage = "usage: bt [on | off | toggle | connect <device> | "
-    + "disconnect <device>]"
+    + "disconnect <device> | scan [seconds]]"
 
 func fail(_ message: String, _ code: Int32 = 1) -> Never {
     FileHandle.standardError.write(Data("bt: \(message)\n".utf8))
@@ -58,6 +58,44 @@ func power(_ on: Bool) {
     }
 }
 
+final class Inquiry: NSObject, IOBluetoothDeviceInquiryDelegate {
+    func deviceInquiryDeviceFound(
+        _ sender: IOBluetoothDeviceInquiry!, device: IOBluetoothDevice!
+    ) {
+        // Asking the device anything here, isConnected() too, stalls the
+        // inquiry: one device in 50 s instead of six.
+        print(device.addressString ?? "?", device.name ?? "?")
+    }
+}
+
+// The inquiry ignores inquiryLength and may never report completion
+// (macOS 26), so a timer ends it; an unstopped one blocks the next.
+func inquire(_ seconds: Int) -> IOReturn {
+    let delegate = Inquiry()
+    let inquiry = IOBluetoothDeviceInquiry(delegate: delegate)!
+    inquiry.updateNewDeviceNames = false
+    let started = inquiry.start()
+    if started != kIOReturnSuccess { return started }
+    let end = Date(timeIntervalSinceNow: Double(seconds))
+    while Date() < end {
+        if !RunLoop.current.run(mode: .default, before: end) {
+            usleep(100_000)
+        }
+    }
+    inquiry.stop()
+    return withExtendedLifetime(delegate) { started }
+}
+
+// Discoverable classic devices in range; Bluetooth LE ones never answer.
+func scan(_ seconds: Int) {
+    // The framework logs the inquiry's init and dealloc to stderr.
+    let stderr = dup(2)
+    dup2(open("/dev/null", O_WRONLY), 2)
+    let started = inquire(seconds)
+    dup2(stderr, 2)
+    if started != kIOReturnSuccess { fail("could not start a scan") }
+}
+
 let args = Array(CommandLine.arguments.dropFirst())
 let query = args.dropFirst().joined(separator: " ")
 
@@ -87,6 +125,12 @@ case ("disconnect", 2...):
     if !wait({ !d.isConnected() }) {
         fail("could not disconnect \(d.name ?? query)")
     }
+case ("scan", 1...2):
+    guard let seconds = Int(args.count == 2 ? args[1] : "10"),
+        (1...60).contains(seconds)
+    else { fail(usage, 2) }
+    guard getPower() == 1 else { fail("bluetooth is off") }
+    scan(seconds)
 default:
     fail(usage, 2)
 }
