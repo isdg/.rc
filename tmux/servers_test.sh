@@ -71,19 +71,32 @@ check "move takes the client to b" b "$(moved a)"
 servers_sh move "$(client b)" "$tmp/tmux-$(id -u)/b" "it's"
 check "move survives a quote in the name" "it's" "$(moved b)"
 
-# prefix C-s, then fzf: type the name and take it.
+# Types "$1" into the picker's fzf once it is up, and takes the one match.
+take() {
+    for _ in $(seq 50); do
+        tmux -L outer capture-pane -p | grep -q 'server >' && break
+        sleep 0.1
+    done
+    tmux -L outer send-keys -l "^$1"
+    # fzf reads its list after drawing the prompt: wait until one row matches.
+    for _ in $(seq 50); do
+        tmux -L outer capture-pane -p | grep -q ' 1/[0-9]' && break
+        sleep 0.1
+    done
+    tmux -L outer send-keys Enter
+}
+
 tmux -L outer send-keys C-b C-s
-for _ in $(seq 50); do
-    tmux -L outer capture-pane -p | grep -q 'server >' && break
-    sleep 0.1
-done
-tmux -L outer send-keys -l '^a'
-# fzf reads its list after drawing the prompt: wait until one row matches.
-for _ in $(seq 50); do
-    tmux -L outer capture-pane -p | grep -q ' 1/[0-9]' && break
-    sleep 0.1
-done
-tmux -L outer send-keys Enter
+take a
 check "prefix C-s picks a server" a "$(moved "it's")"
+
+# The move hangs up the popup; pick must not pass that on as a failure.
+servers_sh pick "$(client a)" "$tmp/tmux-$(id -u)/a" &
+pick=$!
+take b
+status=0
+wait "$pick" || status=$?
+check "pick moves the client" b "$(moved a)"
+check "pick succeeds after the move" 0 "$status"
 
 [ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }

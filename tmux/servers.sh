@@ -41,8 +41,11 @@ pick() {
             "servers: no other tmux server"
         exit 0
     fi
+    # The popup passes on choose's status, and a move ends it by hangup
+    # (129) as the client detaches: that one is the success.
     tmux -S "$here" display-popup -c "$client" -E -w 100% -h 100% \
-        "sh $(quote "$0") choose $(quote "$client") $(quote "$here")"
+        "sh $(quote "$0") choose $(quote "$client") $(quote "$here")" ||
+        [ $? -eq 129 ]
 }
 
 choose() {
