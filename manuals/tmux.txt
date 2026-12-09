@@ -81,6 +81,14 @@ Tmux Cheat Sheet
   │ Ctrl+B s │ List sessions               │
   ├──────────┼─────────────────────────────┤
   │ Ctrl+B $ │ Rename current session      │
+  ├──────────┼─────────────────────────────┤
+  │ Ctrl+B n │ Next session, by name       │
+  ├──────────┼─────────────────────────────┤
+  │ Ctrl+B p │ Previous session, by name   │
+  ├──────────┼─────────────────────────────┤
+  │ Ctrl+B N │ Back to the last session    │
+  ├──────────┼─────────────────────────────┤
+  │ Ctrl+B P │ Forward again (after N)     │
   └──────────┴─────────────────────────────┘
 
   Windows (like browser tabs)
@@ -90,9 +98,9 @@ Tmux Cheat Sheet
   ├────────────┼─────────────────────────────┤
   │ Ctrl+B c   │ Create new window           │
   ├────────────┼─────────────────────────────┤
-  │ Ctrl+B n   │ Next window                 │
+  │ Ctrl+B f   │ Next window                 │
   ├────────────┼─────────────────────────────┤
-  │ Ctrl+B p   │ Previous window             │
+  │ Ctrl+B b   │ Previous window             │
   ├────────────┼─────────────────────────────┤
   │ Ctrl+B 0-9 │ Jump to window number       │
   ├────────────┼─────────────────────────────┤
@@ -206,6 +214,8 @@ Tmux Cheat Sheet
 
   Notes:
    - prefix s only lists sessions in the current server.
+   - prefix Ctrl+S picks another server in a popup and moves this
+     terminal onto it, detaching from the current one.
    - Named sockets live in $TMUX_TMPDIR (or /tmp/tmux-<uid>/).
    - Useful for isolating work/personal contexts or testing a config
      without touching your main session tree.
