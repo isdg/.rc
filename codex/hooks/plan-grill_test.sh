@@ -7,7 +7,8 @@ hook="$here/plan-grill.sh"
 bash "$hook" <<<'{"hook_event_name":"UserPromptSubmit","permission_mode":"plan"}' |
     jq -e '.hookSpecificOutput |
         .hookEventName == "UserPromptSubmit" and
-        (.additionalContext | contains("isg-skills:grilling"))' >/dev/null
+        (.additionalContext | contains("isg-codex-skills:grilling"))' \
+    >/dev/null
 
 for payload in \
     '{"hook_event_name":"UserPromptSubmit","permission_mode":"default"}' \

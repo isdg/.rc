@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-nudge="Use the isg-skills:grilling skill before drafting a plan. \
+nudge="Use the isg-codex-skills:grilling skill before drafting a plan. \
 Follow it until the user confirms the decisions."
 
 jq --arg nudge "$nudge" '
