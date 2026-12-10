@@ -36,6 +36,7 @@ textmate-MODE.tpl codex/themes/vs-MODE.tmTheme codex
 nvim-MODE.tpl nvim/colors/vs_MODE.vim
 vim-MODE.tpl vim/.vim/colors/vs_MODE.vim
 delta-MODE.tpl delta/theme-MODE.gitconfig
+claude.tpl   claude/themes/vs-MODE.json
 '
 
 # Placeholder pattern, hoisted into a variable: bash 3.2 mishandles an inline

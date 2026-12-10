@@ -59,6 +59,13 @@ check "dark bat theme retains its palette" unchanged bat/themes/vs_dark.tmTheme
 check "light bat theme retains its palette" unchanged bat/themes/vs_light.tmTheme
 
 fresh
+rewrite theme/palette.sh 's/ISG_ACCENT=\$vs_blue/ISG_ACCENT=$vs_azure/'
+check "palette changes reach the Claude theme" gen
+check "  ...in dark" edited claude/themes/vs-dark.json
+check "  ...and it stays valid JSON" \
+    python3 -m json.tool "$repo/claude/themes/vs-dark.json" /dev/null
+
+fresh
 echo 'x #ff0000' >> "$repo/theme/templates/tig.tpl"
 refuses "a literal hex in a template" "literal colour in a template"
 check "  ...before writing anything" unchanged tig/theme-dark.tigrc
