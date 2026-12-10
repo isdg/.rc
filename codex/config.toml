@@ -12,6 +12,7 @@ vim_mode_default = true
 resume_cwd = "session"
 status_line = ["current-dir", "thread-name"]
 status_line_use_colors = false
+pet = "disabled"
 
 [tui.model_availability_nux]
 "gpt-6.1-sol" = 4
