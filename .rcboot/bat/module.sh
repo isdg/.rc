@@ -4,15 +4,9 @@
 link bat "$HOME/.config/bat"
 
 # bat reads its themes out of ~/.config/bat, but only after its cache is
-# rebuilt — without this BAT_THEME=vs_dark / vs_light does not resolve. Only
-# when the link actually changed: on a settled machine there is nothing new.
-build_bat_cache() {
-    if _link_changed bat && command -v bat >/dev/null 2>&1; then
-        bat cache --build >/dev/null 2>&1 && echo "[OK] Rebuilt bat theme cache"
-    fi
-    return 0
-}
-hook build_bat_cache
+# rebuilt — without this BAT_THEME=vs_dark / vs_light does not resolve.
+source "$RC_BOOT/bat/cache.sh"
+hook build_bat_cache ensure_bat_cache
 
 # Linux: newer bat and delta than the distro ships. After the link: it needs
 # ~/.config/bat/themes to exist before it can test and build the theme cache.
