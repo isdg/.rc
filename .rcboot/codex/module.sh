@@ -1,10 +1,24 @@
 #!/usr/bin/env bash
-# Module: Codex CLI config.
+# Module: Codex CLI config, instructions, hooks, rules and skills.
 
+local f codex_dir="${CODEX_HOME:-$HOME/.codex}"
 # Linked though Codex rewrites it (project trust, hook hashes): those writes
 # land in the repo on purpose.
-link codex/config.toml "$HOME/.codex/config.toml"
+for f in config.toml AGENTS.md hooks.json hooks/plan-grill.sh \
+    hooks/worktree.sh; do
+    link "codex/$f" "$codex_dir/$f"
+done
 
-codex_themes_dir="${CODEX_HOME:-$HOME/.codex}/themes"
-link bat/themes/vs_dark.tmTheme "$codex_themes_dir/vs-dark.tmTheme"
-link bat/themes/vs_light.tmTheme "$codex_themes_dir/vs-light.tmTheme"
+for f in "$DOTFILES_DIR"/codex/rules/*.{md,rules}; do
+    [ -f "$f" ] || continue
+    link "codex/rules/${f##*/}" "$codex_dir/rules/${f##*/}"
+done
+
+for f in "$DOTFILES_DIR"/codex/skills/*/; do
+    [ -f "${f}SKILL.md" ] || continue
+    f=${f%/}
+    link "codex/skills/${f##*/}" "$HOME/.agents/skills/${f##*/}"
+done
+
+link bat/themes/vs_dark.tmTheme "$codex_dir/themes/vs-dark.tmTheme"
+link bat/themes/vs_light.tmTheme "$codex_dir/themes/vs-light.tmTheme"

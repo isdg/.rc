@@ -24,7 +24,7 @@ Includes configs for:
   - lockmirror (a lock that leaves the screen looking as it was)
   - bt (bluetooth power and connections, built from source)
   - claude code (settings, keybindings, status line, skills plugin)
-  - codex cli (config)
+  - codex cli (config, instructions, rules, hooks, standalone skills)
   - light/dark theme across the terminal tools, generated from one palette
   - jetbrains mono + computer modern fonts
   - darwin defaults & key remapping
@@ -114,6 +114,8 @@ LAYOUT
                     8 GiB); seeded once to ~/.colima/_templates/
     lspmux/         lspmux config: idle rust-analyzers live 8 hours, so
                     reopening a project skips the reindex (Darwin)
+    codex/          config, AGENTS.md, hooks and rules link into the Codex
+                    home; standalone skills link into ~/.agents/skills
     lima/           Debian VM template with this repo bootstrapped inside;
                     launched by hand (lima/README.txt)
     oui/            .ouirc, the typing test's defaults; linked to

@@ -80,9 +80,12 @@ Such an override covers the task at hand and then expires: the defaults
 resume afterwards unless I say the change is permanent. If I do say it's
 permanent, edit this file so the new rule is the written one.
 
-Rules for one project or one machine don't go here: they live in
-`~/.claude/rules/` (linked from `claude/rules/` on a setup branch) or in a
-project's gitignored `CLAUDE.local.md`.
+Keep project and machine rules scoped to their checkout or setup branch.
+Claude loads `~/.claude/rules/` and a project's `CLAUDE.local.md`. Codex
+reads project `AGENTS.md` and `AGENTS.override.md`. In Codex, read
+`rules/line-width.md` under the Codex home before editing code or config.
+Also read `rules/scripts.md` there when editing scripts, Makefiles,
+Dockerfiles, justfiles or files under `.github/`.
 
 ## Searching
 
