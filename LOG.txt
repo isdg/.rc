@@ -10,6 +10,8 @@ heading (version · date · name), a sentence on why it is a milestone, and a
 few lines on what changed. Patches get a line only when one deserves it.
 
 
+0.11.138 · 2026-12-10 · psql: .psqlrc and a [local] service;
+                      pg_service.conf linked
 0.11.124 · 2026-12-10 · palace shot is sd, was st; the sd
                       find-and-replace tool is sdr
 0.11.122 · 2026-12-10 · fzf: Ctrl+/ toggles the preview in every
