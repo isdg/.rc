@@ -21,10 +21,5 @@ trust_level = "trusted"
 [projects."/Users/isg/.rc"]
 trust_level = "trusted"
 
-[hooks.state]
-
-[hooks.state."/Users/isg/cosmos-main/.codex/hooks.json:post_tool_use:0:0"]
-trusted_hash = "sha256:0242460826beff908acc7e7e58b1d7225dd8262fdc977458f18e6781ee801e4d"
-
-[hooks.state."/Users/isg/cosmos-main/.codex/hooks.json:post_tool_use:0:1"]
-trusted_hash = "sha256:0e0044287a8b90efd35d8f460cac2246add5874ee051287762efa80ebd628933"
+[features]
+hooks = false
