@@ -11,6 +11,7 @@ alias ts='tig status'
 alias v='vim'
 alias v.='vim .'
 alias c='claude'
+alias cx='codex'
 alias tm='tmux'
 alias os='orchbus'   # cockpit for triaging Claude Code sessions
 # oui tints its heatmaps for the terminal's background. The mode file is
