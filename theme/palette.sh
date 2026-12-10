@@ -5,6 +5,7 @@
 # diff. theme/generate.sh renders theme/templates/*.tpl into the per-tool files.
 #
 # Call `isg_palette dark` or `isg_palette light` to set the ISG_* variables.
+# Pass `codex` as the second argument for its TextMate colours.
 # Nothing is `readonly` on purpose — generate.sh calls it once per mode in one
 # process. Must stay bash-3.2 clean: /bin/bash on Darwin is 3.2.57.
 #
@@ -33,6 +34,10 @@
 # *visible* change: it moves ls, git, tig, fzf and the prompt at once.
 
 isg_palette() {
+    ISG_TMTHEME_NAME="vs_$1"
+    if [ "${2:-}" = codex ]; then
+        ISG_TMTHEME_NAME="vs-$1"
+    fi
     case "$1" in
     dark)
         ISG_MODE='dark'
@@ -41,7 +46,7 @@ isg_palette() {
         local grey_1e='#1e1e1e' grey_25='#252526' grey_2a='#2a2a2a'
         local grey_2f='#2f2f2f' grey_3a='#3a3d41' grey_44='#444444'
         local grey_55='#555555' grey_6b='#6b6b6b' grey_77='#777777'
-        local grey_80='#808080' grey_88='#888888' grey_a6='#a6a6a6'
+        local grey_80='#808080' grey_88='#888888' grey_9a='#9a9a9a' grey_a6='#a6a6a6'
         local grey_c0='#c0c0c0' grey_d4='#d4d4d4' grey_e6='#e6e6e6'
         local white='#ffffff'
         # terminal ramp: Catppuccin Mocha, brights from Ghostty
@@ -55,6 +60,7 @@ isg_palette() {
         local vs_sky='#87cfff' vs_ice='#9cdcfe' vs_teal='#4ec9b0'
         local vs_cyan='#61afc0' vs_orange='#ce9178' vs_sage='#b5cea8'
         local vs_salmon='#d16969' vs_red='#f44747' vs_gold='#cca700'
+        local vs_rose='#e39797' vs_coral='#ff8585' vs_cream='#dcdcaa'
         # GitHub diff foregrounds
         local gh_green='#3fb950' gh_red='#f85149' gh_amber='#d29922'
         # delta's diff tints
@@ -151,6 +157,18 @@ isg_palette() {
         ISG_LINE_HL=$grey_2a
         ISG_VISUAL_BG=$grey_3a          # the editor's own selection, not SEL_BG
         ISG_GUTTER_FG=$grey_55          # also invisibles
+        ISG_TMTHEME_TYPE=$ISG_ACCENT_DEEP
+        ISG_TMTHEME_ENUM=$ISG_TYPE
+        ISG_TMTHEME_FUNCTION=$ISG_FG
+        if [ "${2:-}" = codex ]; then
+            ISG_COMMENT=$grey_a6
+            ISG_PUNCTUATION=$grey_9a
+            ISG_STRING_ESCAPE=$vs_rose
+            ISG_ERROR=$vs_coral
+            ISG_TMTHEME_TYPE=$vs_teal
+            ISG_TMTHEME_ENUM=$vs_ice
+            ISG_TMTHEME_FUNCTION=$vs_cream
+        fi
 
         # ── editor chrome (nvim) ──
         ISG_BG_DEEP=$grey_1e            # floats, :terminal, Error bg — below BG
@@ -189,7 +207,7 @@ isg_palette() {
         # ── colours: each one this mode uses, named once ──
         # neutrals
         local black='#000000' grey_33='#333333' grey_44='#444444'
-        local grey_55='#555555' grey_77='#777777' grey_88='#888888'
+        local grey_55='#555555' grey_60='#606060' grey_77='#777777' grey_88='#888888'
         local grey_91='#919191' grey_99='#999999' grey_aa='#aaaaaa'
         local grey_c0='#c0c0c0' grey_cc='#cccccc' grey_f3='#f3f3f3'
         local grey_fa='#fafafa' white='#ffffff'
@@ -207,6 +225,7 @@ isg_palette() {
         local vs_maroon='#800000' vs_wine='#811f3f' vs_brick='#a31515'
         local vs_red='#e50000' vs_scarlet='#ff0000' vs_amber='#a67102'
         local vs_ochre='#bf8803'
+        local vs_forest='#06754c' vs_ocean='#176a82' vs_rust='#aa2626' vs_brown='#795e26'
         # GitHub diff foregrounds
         local gh_blue='#0969da' gh_green='#1a7f37' gh_slate='#57606a'
         local gh_amber='#9a6700' gh_red='#cf222e'
@@ -290,9 +309,21 @@ isg_palette() {
         ISG_GUTTER_FG=$grey_c0
         # Light-only scopes: the light theme distinguishes doc comments and gives
         # markdown bold a colour, where the dark theme leaves both to inherit.
-        # Unreferenced by bat-dark.tpl, so they are not defined above.
+        # Unreferenced by textmate-dark.tpl, so they are not defined above.
         ISG_DOC_COMMENT=$vs_green
         ISG_MD_BOLD=$vs_navy
+        ISG_TMTHEME_TYPE=$ISG_ACCENT_DEEP
+        ISG_TMTHEME_ENUM=$ISG_TYPE
+        ISG_TMTHEME_FUNCTION=$ISG_ACCENT_DEEP
+        if [ "${2:-}" = codex ]; then
+            ISG_COMMENT=$grey_60
+            ISG_NUMBER=$vs_forest
+            ISG_TYPE=$vs_ocean
+            ISG_TAG_ATTR=$vs_brick
+            ISG_ERROR=$vs_rust
+            ISG_TMTHEME_ENUM=$vs_ocean
+            ISG_TMTHEME_FUNCTION=$vs_brown
+        fi
 
         # ── editor chrome (nvim) ── see the dark branch
         ISG_BG_DEEP=$white              # only VertSplit's bg here, unlike dark

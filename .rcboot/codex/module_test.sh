@@ -12,6 +12,7 @@ touch "$scratch/codex/rules/shared.rules"
 touch "$scratch/codex/skills/standalone/SKILL.md"
 
 link() {
+    [ -e "$DOTFILES_DIR/$1" ] || return 1
     printf '%s -> %s\n' "$1" "$2"
 }
 
@@ -33,8 +34,8 @@ codex/rules/line-width.md -> $codex_dir/rules/line-width.md
 codex/rules/scripts.md -> $codex_dir/rules/scripts.md
 codex/rules/shared.rules -> $codex_dir/rules/shared.rules
 codex/skills/standalone -> $HOME/.agents/skills/standalone
-bat/themes/vs_dark.tmTheme -> $codex_dir/themes/vs-dark.tmTheme
-bat/themes/vs_light.tmTheme -> $codex_dir/themes/vs-light.tmTheme
+codex/themes/vs-dark.tmTheme -> $codex_dir/themes/vs-dark.tmTheme
+codex/themes/vs-light.tmTheme -> $codex_dir/themes/vs-light.tmTheme
 EOF
 diff -u "$scratch/expected" "$scratch/actual"
 

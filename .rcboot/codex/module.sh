@@ -20,5 +20,5 @@ for f in "$DOTFILES_DIR"/codex/skills/*/; do
     link "codex/skills/${f##*/}" "$HOME/.agents/skills/${f##*/}"
 done
 
-link bat/themes/vs_dark.tmTheme "$codex_dir/themes/vs-dark.tmTheme"
-link bat/themes/vs_light.tmTheme "$codex_dir/themes/vs-light.tmTheme"
+link codex/themes/vs-dark.tmTheme "$codex_dir/themes/vs-dark.tmTheme"
+link codex/themes/vs-light.tmTheme "$codex_dir/themes/vs-light.tmTheme"

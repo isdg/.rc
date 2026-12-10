@@ -50,6 +50,15 @@ gen
 check "regenerating it changes nothing" diff -rq "$tmp/pristine" "$repo"
 
 fresh
+rewrite theme/palette.sh 's/vs_cream=.#dcdcaa./vs_cream="#ddddaa"/'
+rewrite theme/palette.sh 's/vs_brown=.#795e26./vs_brown="#805e26"/'
+check "Codex palette changes regenerate" gen
+check "dark Codex theme uses its palette" edited codex/themes/vs-dark.tmTheme
+check "light Codex theme uses its palette" edited codex/themes/vs-light.tmTheme
+check "dark bat theme retains its palette" unchanged bat/themes/vs_dark.tmTheme
+check "light bat theme retains its palette" unchanged bat/themes/vs_light.tmTheme
+
+fresh
 echo 'x #ff0000' >> "$repo/theme/templates/tig.tpl"
 refuses "a literal hex in a template" "literal colour in a template"
 check "  ...before writing anything" unchanged tig/theme-dark.tigrc

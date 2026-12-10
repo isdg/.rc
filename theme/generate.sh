@@ -22,9 +22,8 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 
 . "$ROOT/theme/palette.sh"
 
-# What gets rendered: <template> <output path>. MODE is substituted in both, so
-# a tool whose two modes differ structurally can carry one template per mode
-# (bat does: the light theme has scopes the dark one leaves to inherit).
+# What gets rendered: <template> <output path> [palette variant]. MODE is
+# substituted in both paths so light and dark themes can use different scopes.
 # Add a tool by writing a template and adding one line here.
 ISG_TARGETS='
 ghostty.tpl  ghostty/theme-MODE.conf
@@ -32,7 +31,8 @@ tmux.tpl     tmux/theme-MODE.conf
 tig.tpl      tig/theme-MODE.tigrc
 fzf.tpl      fzf/opts-MODE.conf
 k9s.tpl      k9s/skins/vs_MODE.yaml
-bat-MODE.tpl bat/themes/vs_MODE.tmTheme
+textmate-MODE.tpl bat/themes/vs_MODE.tmTheme
+textmate-MODE.tpl codex/themes/vs-MODE.tmTheme codex
 nvim-MODE.tpl nvim/colors/vs_MODE.vim
 vim-MODE.tpl vim/.vim/colors/vs_MODE.vim
 delta-MODE.tpl delta/theme-MODE.gitconfig
@@ -90,11 +90,11 @@ fi
 
 stale=0
 for mode in dark light; do
-    isg_palette "$mode"
-    while read -r tpl out; do
+    while read -r tpl out variant; do
         [ -n "$tpl" ] || continue
         tpl=${tpl//MODE/$mode}
         out=${out//MODE/$mode}
+        isg_palette "$mode" "$variant"
         tmp="$ROOT/$out.generating.$$"
         # Render to a temp file first: a failed substitution must not leave a
         # half-written config behind for a tool to load.
