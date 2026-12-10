@@ -24,6 +24,7 @@ Includes configs for:
   - lockmirror (a lock that leaves the screen looking as it was)
   - bt (bluetooth power and connections, built from source)
   - claude code (settings, keybindings, status line, skills plugin)
+  - codex cli (config)
   - light/dark theme across the terminal tools, generated from one palette
   - jetbrains mono + computer modern fonts
   - darwin defaults & key remapping
