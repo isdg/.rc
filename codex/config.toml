@@ -34,4 +34,4 @@ trust_level = "trusted"
 [features]
 memories = true
 external_agent_memory_import = true
-hooks = false
+hooks = true

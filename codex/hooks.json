@@ -7,6 +7,11 @@
           {
             "type": "command",
             "command": "bash \"${CODEX_HOME:-$HOME/.codex}/hooks/worktree.sh\" guard"
+          },
+          {
+            "type": "command",
+            "command": "python3 \"${CODEX_HOME:-$HOME/.codex}/hooks/shell-history.py\"",
+            "timeout": 5
           }
         ]
       }

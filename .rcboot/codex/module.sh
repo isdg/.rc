@@ -4,7 +4,7 @@
 local f codex_dir="${CODEX_HOME:-$HOME/.codex}"
 # Linked though Codex rewrites it (project trust, hook hashes): those writes
 # land in the repo on purpose.
-for f in config.toml AGENTS.md hooks.json hooks/plan-grill.sh \
+for f in config.toml AGENTS.md hooks.json hooks/plan-grill.sh hooks/shell-history.py \
     hooks/worktree.sh; do
     link "codex/$f" "$codex_dir/$f"
 done

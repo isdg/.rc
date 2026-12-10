@@ -27,6 +27,7 @@ codex/config.toml -> $codex_dir/config.toml
 codex/AGENTS.md -> $codex_dir/AGENTS.md
 codex/hooks.json -> $codex_dir/hooks.json
 codex/hooks/plan-grill.sh -> $codex_dir/hooks/plan-grill.sh
+codex/hooks/shell-history.py -> $codex_dir/hooks/shell-history.py
 codex/hooks/worktree.sh -> $codex_dir/hooks/worktree.sh
 codex/rules/line-width.md -> $codex_dir/rules/line-width.md
 codex/rules/scripts.md -> $codex_dir/rules/scripts.md
