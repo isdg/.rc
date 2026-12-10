@@ -4,6 +4,7 @@ approval_policy = "on-request"
 approvals_reviewer = "auto_review"
 
 [tui]
+collapse_turn_details = false
 fullscreen_transcript = true
 max_conversation_width = 80
 screen_reader_detection_done = true
