@@ -47,22 +47,22 @@ local ok, err = pcall(function()
     check("dl: takes plc's args", base() == "2026-02-01.md", name())
 
     vim.cmd.enew()
-    Plc({ "st" })
+    Plc({ "sd" })
     local lines = vim.api.nvim_buf_get_lines(0, 0, -1, true)
-    check("st: a blank line below the shot, the cursor below it",
+    check("sd: a blank line below the shot, the cursor below it",
         vim.deep_equal(lines, vim.list_extend(vim.fn.readfile(name()),
             { "", "" })) and vim.fn.line(".") == #lines, lines)
     -- The first key runs in normal mode, before startinsert takes hold.
     vim.api.nvim_feedkeys("\27typed", "xt", false)
-    check("st: typing", vim.fn.getline("$") == "typed", vim.fn.getline(1, "$"))
+    check("sd: typing", vim.fn.getline("$") == "typed", vim.fn.getline(1, "$"))
     vim.cmd.enew()
-    Plc({ "st", "-H", "-x", "h" })
-    check("st -H: typing on its one blank line", vim.deep_equal(
+    Plc({ "sd", "-H", "-x", "h" })
+    check("sd -H: typing on its one blank line", vim.deep_equal(
         vim.api.nvim_buf_get_lines(0, 0, -1, true), { "" }), name())
     for _, args in ipairs({ { "-i", "body", "-x", "i" }, { "--last" } }) do
         vim.cmd.enew()
-        Plc(vim.list_extend({ "st" }, args))
-        check("st " .. args[1] .. ": just opens", vim.deep_equal(
+        Plc(vim.list_extend({ "sd" }, args))
+        check("sd " .. args[1] .. ": just opens", vim.deep_equal(
             vim.api.nvim_buf_get_lines(0, 0, -1, true),
             vim.fn.readfile(name())) and vim.fn.line(".") == 1, name())
     end
@@ -78,7 +78,7 @@ local ok, err = pcall(function()
         name() == "" and (notes[#notes] or ""):find("no isg notes"), notes)
     Plc({ "xx" })
     check("an unknown alias says so",
-        (notes[#notes] or ""):find("xx is none of dl ig mm nt pt st sw td wk"),
+        (notes[#notes] or ""):find("xx is none of dl ig mm nt pt sd sw td wk"),
         notes)
 
     local refusals = { nt = "<NAME>", mm = "a note name is required" }

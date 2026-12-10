@@ -9,7 +9,7 @@
 # ~/.plc/.plcrc.
 #
 # Commands, short alias on the left. Each opens its note in $EDITOR,
-# creating it first if it does not exist yet; a new st or sw shot opens
+# creating it first if it does not exist yet; a new sd or sw shot opens
 # typing past a blank line at its end, -o just opens:
 #   dl  daily [DD MM YY|YYYY]   daily note, today by default
 #       daily +N | -N           the note N days ahead | back
@@ -24,7 +24,7 @@
 #                               nothing: every week's up to this
 #                               one, or that week's
 #
-#   st  shot [-i TEXT|-p DIR|-H]
+#   sd  shot [-i TEXT|-p DIR|-H]
 #                               timestamped snapshot, in the daily dir
 #                               unless -p; -i inline body, -H no header
 #       shot -i TEXT [-o]       write it, not opened unless -o (-oi,
@@ -225,11 +225,12 @@ pst() { plc stat "$@"; }
 pd() { plc cd && git add . && git diff HEAD; }
 
 # Short aliases (functions so they resolve in non-interactive shells too)
-# On Linux, st shadows suckless's terminal if installed; `command st` still
-# reaches it.
+# sd shadows the sd find-and-replace tool, which sdr reaches.
 dl() { daily "$@"; }
 wk() { weekly "$@"; }
-st() { shot "$@"; }
+sd() { shot "$@"; }
+sdr() { command sd "$@"; }
+(( $+functions[compdef] )) && compdef sdr=sd && compdef -d sd
 sw() { shot -p "$(plc config weekly)" "$@"; }
 nt() { note "$@"; }
 pt() { plctop "$@"; }

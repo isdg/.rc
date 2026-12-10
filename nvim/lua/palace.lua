@@ -134,7 +134,7 @@ end
 local ALIASES = {
     dl = run("daily"),
     wk = run("weekly"),
-    st = shot,
+    sd = shot,
     sw = weekly_shot,
     nt = run("add"),
     pt = run("top"),

@@ -25,7 +25,7 @@ PIECES
    command with PALACE_DIR=PATH.
 
    Short alias on the left; each command opens its note, creating it
-   first if it does not exist yet; a new st or sw shot opens typing past
+   first if it does not exist yet; a new sd or sw shot opens typing past
    a blank line at its end, -o just opens:
 
     dl  daily [DD MM YY|YYYY]   daily note, today by default
@@ -41,7 +41,7 @@ PIECES
                                 nothing: every week's up to this
                                 one, or that week's
 
-    st  shot [-i TEXT|-p DIR|-H]
+    sd  shot [-i TEXT|-p DIR|-H]
                                 timestamped snapshot, in the daily dir
                                 unless -p; -i inline body, -H no header
         shot -i TEXT [-o]       write it, not opened unless -o (-oi,
@@ -95,7 +95,7 @@ PIECES
 
 4. nvim palace layer (nvim/rc.d/10-keys-plugins.lua): <leader><leader>p,
    then the zsh aliases above, typed the same and run with no arguments:
-   dl wk st sw nt pt td mm ig open their note, st and sw typing past a
+   dl wk sd sw nt pt td mm ig open their note, sd and sw typing past a
    blank line at its end (nt and mm ask for the name). With arguments
    they are :Plc ALIAS [ARGS], flags
    as in zsh: :Plc dl 27 09 25, :Plc ig -n; -l picks in fzf-lua, td -l
