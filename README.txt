@@ -14,6 +14,7 @@ Includes configs for:
   - ghostty
   - git (with delta as the pager), tig
   - lldb
+  - psql (.psqlrc and libpq connection services)
   - readline/libedit keys (~/.inputrc, ~/.editrc)
   - mg and emacs, both near stock, for the terminal
   - fzf, bat
@@ -102,6 +103,8 @@ LAYOUT
     tig/            git TUI config
     lldb/           .lldbinit
     readline/       .inputrc + .editrc: line keys for psql, lldb, sqlite3...
+    psql/           .psqlrc + pg_service.conf; setup/<machine> appends its
+                    remote services, ~/.pgpass stays out of the repo
     fonts/          JetBrains Mono + Computer Modern
     darwin/         Darwin system defaults + Brewfile; launchd/ holds
                     hr and ~/.rcstate sync jobs run at login and every 12 h,

@@ -12,6 +12,7 @@
 1 readline
 1 mg
 1 ssh
+1 psql
 1 theme
 # Core because it changes what every keystroke does.
 1 keyremap
