@@ -1,4 +1,5 @@
 [tui]
+max_conversation_width = 80
 screen_reader_detection_done = true
 vim_mode_default = true
 
