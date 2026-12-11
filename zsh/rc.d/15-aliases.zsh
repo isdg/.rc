@@ -28,7 +28,6 @@ alias ttd='tt'  # its old name, when tt alone kept the list back
 alias ww='bash "${ISGRC:-$HOME/.rc}/sh/padding.sh" x'  # ghostty padding-x
 alias wh='bash "${ISGRC:-$HOME/.rc}/sh/padding.sh" y'  # ghostty padding-y
 alias rcversion='bash "${ISGRC:-$HOME/.rc}/sh/rcversion.sh"'
-alias rcs='rcbanner tiny'  # tiny without nologs: the head line and the logs
 
 # gjobs — cross-terminal "jobs". The `jobs` builtin only sees the current
 # shell's job table, so this shows every terminal-attached process grouped by

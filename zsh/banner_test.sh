@@ -67,6 +67,18 @@ want="v (qB,0)  .rc 9.9.9 · $user@box · 42 ms"$'\n\n.'
 check "tiny: the head with its symbol, when the mascot names one" \
     "$(render 'tiny nologs' 'v (qB,0)'; echo .)" "$want"
 
+want=">_  .rc 9.9.9 · $user@box · 42 ms"$'\n\n.'
+check "micro nologs: tiny's line with >_ for the head" \
+    "$(render 'micro nologs'; echo .)" "$want"
+
+check "micro beats tiny" "$(render 'micro tiny nologs'; echo .)" "$want"
+
+check "unset: micro nologs" "$(render ''; echo .)" "$want"
+
+want=">_  .rc 9.9.9 · $user@box · 42 ms"
+want+=$'\n\n    > a log line\n\n.'
+check "micro alone keeps the logs" "$(render micro; echo .)" "$want"
+
 week="$(zsh -f -c '
     source "$1/zsh/banner.zsh"
     for d in {1..7}; do
@@ -115,6 +127,18 @@ redraw="$(ISGRC="$tmp/rc" BANNER_MODE=tiny zsh -f -c '
 want=$'\n'"    › $user@$host"$'\n'"    › .rc 9.9.9 · local"$'\n\n'"mode tiny"
 check "rcbanner: redraws in the modes given, leaves BANNER_MODE" \
     "$redraw" "$want"
+
+rcs_modes() {
+    BANNER_MODE="$1" zsh -f -c '
+        source "$1/zsh/banner.zsh"
+        rcbanner() { print -r -- "[$*]" }
+        rcs
+    ' _ "$repo"
+}
+check "rcs: BANNER_MODE's words, nologs dropped" \
+    "$(rcs_modes 'mini nologs')" "[mini]"
+check "rcs: unset BANNER_MODE redraws micro" "$(rcs_modes '')" "[micro]"
+check "rcs: nologs alone redraws the full banner" "$(rcs_modes nologs)" "[]"
 
 redraw_week() {
     ISGRC="$tmp/rc" zsh -f -c '
