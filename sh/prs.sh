@@ -1,10 +1,10 @@
 #!/bin/bash
-# Backend for the `prv` PR picker (zsh/rc.d/16-fzf.zsh). fzf runs reloads and
+# Backend for the `prs` PR picker (zsh/rc.d/16-fzf.zsh). fzf runs reloads and
 # key actions in a fresh shell, where zsh functions don't exist, so they live
 # here.
 #
-#   prv.sh list [QUALIFIER...]   one row per open PR involving me
-#   prv.sh merge REPO NUMBER     confirm, then `gh pr merge --merge`
+#   prs.sh list [QUALIFIER...]   one row per open PR involving me
+#   prs.sh merge REPO NUMBER     confirm, then `gh pr merge --merge`
 #
 # A row is `repo<TAB>number<TAB>display`. The display starts with an
 # orchbus-style state cell, worst state first:
@@ -70,6 +70,6 @@ merge() {
 case ${1:-} in
   list) shift; list "$@" ;;
   merge) shift; merge "$@" ;;
-  *) echo "usage: prv.sh list [QUALIFIER...] | merge REPO NUMBER" >&2
+  *) echo "usage: prs.sh list [QUALIFIER...] | merge REPO NUMBER" >&2
      exit 2 ;;
 esac
