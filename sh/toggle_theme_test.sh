@@ -25,7 +25,7 @@ active="$default_themes/vs-active.tmTheme"
 toggle > "$scratch/status"
 [ -L "$active" ]
 [ "$active" -ef "$repo/codex/themes/vs-dark.tmTheme" ]
-grep -Fq $'codex\e[0m  next start' "$scratch/status"
+grep -Fq $'cdx\e[0m   next start' "$scratch/status"
 
 toggle "CODEX_HOME=$custom_home" > /dev/null
 custom="$custom_home/themes/vs-active.tmTheme"

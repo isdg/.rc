@@ -99,7 +99,7 @@ STATUS=""
 for line in "tmux:$TMUX_WHEN" "gtty:$GTTY" "nvim:next start" \
     "vim:next start" "zsh:new shell" "bat:new shell" "k9s:$K9S" \
     "tig:$TIG" "fzf:$FZF" "dlta:$DLTA" "oui:next run" \
-    "codex:$CODEX_WHEN"; do
+    "cdx:$CODEX_WHEN"; do
     [ -n "${line#*:}" ] && STATUS+="$(printf '%-4s  %s' "${line%%:*}" \
         "${line#*:}")\n"
 done
