@@ -10,6 +10,9 @@ heading (version · date · name), a sentence on why it is a milestone, and a
 few lines on what changed. Patches get a line only when one deserves it.
 
 
+0.11.154 · 2026-12-11 · zsh banner logs use >, count Claude Code
+                      panes and open PRs; ssh-agent line hidden;
+                      prv is now prs
 0.11.145 · 2026-12-10 · Codex pets are disabled by default
 0.11.138 · 2026-12-10 · psql: .psqlrc and a [local] service;
                       pg_service.conf linked
