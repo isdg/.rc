@@ -20,7 +20,7 @@ render() {
             banner_info ".rc 9.9.9 · 42 ms · local"
         }
         fake_log() { banner_log "a log line" }
-        _banner_mascot=( "      ▼ qB" "tape" "δ(qB,0)=⟨A,1,L⟩" )
+        _banner_mascot=( "      v qB" "tape" "δ(qB,0)=⟨A,1,L⟩" )
         _banner_head=$2
         _banner_info_lines=( "%B%n%b@box" "Mon 01 Jan" )
         _banner_session=local
@@ -39,7 +39,7 @@ check() {
 }
 
 user="$(id -un)"
-want=$'\n'"  ▼ qB  δ(qB,0)=⟨A,1,L⟩  $user@box"$'\n'
+want=$'\n'"  v qB  δ(qB,0)=⟨A,1,L⟩  $user@box"$'\n'
 want+=$'                         .rc 9.9.9 · 42 ms · local\n'
 check "mini nologs: head, δ, identity, version, time and kind" \
     "$(render 'mini nologs')"$'\n' "$want"
@@ -51,21 +51,21 @@ want+=$'\n    > a log line\n'
 check "mini alone keeps the logs" "$(render mini)"$'\n' "$want"
 
 # the trailing . keeps the blank line that $(...) would strip
-want="▼ qB  .rc 9.9.9 · $user@box · 42 ms"$'\n\n.'
+want="v qB  .rc 9.9.9 · $user@box · 42 ms"$'\n\n.'
 check "tiny nologs: head, version, identity, time; no blank above" \
     "$(render 'tiny nologs'; echo .)" "$want"
 
 check "tiny beats mini and nomascot" \
     "$(render 'tiny mini nologs nomascot'; echo .)" "$want"
 
-want="▼ qB  .rc 9.9.9 · $user@box · 42 ms"
+want="v qB  .rc 9.9.9 · $user@box · 42 ms"
 want+=$'\n\n    > a log line\n\n.'
 check "tiny alone keeps the logs, no blank above" \
     "$(render tiny; echo .)" "$want"
 
-want="▼ (qB,0)  .rc 9.9.9 · $user@box · 42 ms"$'\n\n.'
+want="v (qB,0)  .rc 9.9.9 · $user@box · 42 ms"$'\n\n.'
 check "tiny: the head with its symbol, when the mascot names one" \
-    "$(render 'tiny nologs' '▼ (qB,0)'; echo .)" "$want"
+    "$(render 'tiny nologs' 'v (qB,0)'; echo .)" "$want"
 
 week="$(zsh -f -c '
     source "$1/zsh/banner.zsh"
@@ -74,13 +74,13 @@ week="$(zsh -f -c '
         print -r -- "$_banner_head|$_banner_mascot[1]|$_banner_mascot[3]"
     done
 ' _ "$repo")"
-want='▼ (qA,0)|      ▼ qA|┄┤0│0│0│0│0├┄
-▼ (qB,0)|      ▼ qB|┄┤0│1│0│0│0├┄
-▼ (qA,1)|      ▼ qA|┄┤0│0│1│1│0├┄
-▼ (qC,0)|      ▼ qC|┄┤0│0│0│1│1├┄
-▼ (qB,1)|      ▼ qB|┄┤0│1│1│1│1├┄
-▼ (qC,1)|      ▼ qC|┄┤1│1│1│1│1├┄
-▼ HALT|      ▼ HALT|┄┤1│1│1│1│0├┄'
+want='v (qA,0)|      v qA|┄┤0│0│0│0│0├┄
+v (qB,0)|      v qB|┄┤0│1│0│0│0├┄
+v (qA,1)|      v qA|┄┤0│0│1│1│0├┄
+v (qC,0)|      v qC|┄┤0│0│0│1│1├┄
+v (qB,1)|      v qB|┄┤0│1│1│1│1├┄
+v (qC,1)|      v qC|┄┤1│1│1│1│1├┄
+v HALT|      v HALT|┄┤1│1│1│1│0├┄'
 check "week: one δ row a day, the head over the middle cell" \
     "$week" "$want"
 
@@ -128,7 +128,7 @@ redraw_week() {
 
 want=""
 for head in '(qA,0)' '(qB,0)' '(qA,1)' '(qC,0)' '(qB,1)' '(qC,1)' HALT; do
-    want+="▼ $head  .rc 9.9.9 · $user@$host · 42 ms"$'\n\n'
+    want+="v $head  .rc 9.9.9 · $user@$host · 42 ms"$'\n\n'
 done
 check "rcbanner week: a frame a day, Monday to Sunday, the startup time" \
     "$(redraw_week week tiny nologs; echo .)" "$want."

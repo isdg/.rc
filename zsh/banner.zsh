@@ -1,6 +1,6 @@
 # startup banner: mascot · status lines · quiet logs
 #
-#          ▼ q₀        isg@zsh
+#          v q₀        isg@zsh
 #   ┄┬─┬─┬─┬─┬─┬┄      .rc 0.11.0 · 77 ms · local
 #   ┄┤0│1│1│0│1├┄      Wed 11 Jun 2026 · 20:42
 #   ┄┴─┴─┴─┴─┴─┴┄
@@ -38,12 +38,12 @@
 #
 #   BANNER_MODE='mini nologs'
 #
-#     ▼ q₀  δ(q₀,0)=⟨B,1,R⟩  isg@zsh
+#     v q₀  δ(q₀,0)=⟨B,1,R⟩  isg@zsh
 #                            .rc 0.11.0 · 77 ms · local
 #
 #   BANNER_MODE='tiny nologs'
 #
-#   ▼ (q₀,0)  .rc 0.11.0 · isg@zsh · 77 ms
+#   v (q₀,0)  .rc 0.11.0 · isg@zsh · 77 ms
 #
 #   Without nologs, each keeps its logs below, as the banner above does.
 #
@@ -147,7 +147,7 @@ banner_run() {
 #
 # The mascot is that machine at step zero:
 #
-#          ▼ q₀          head in the initial state q₀ (=A), reading 0
+#          v q₀          head in the initial state q₀ (=A), reading 0
 #   ┄┬─┬─┬─┬─┬─┬┄
 #   ┄┤0│1│1│0│1├┄        the tape; ┄ = blanks (b=0) to infinity
 #   ┄┴─┴─┴─┴─┴─┴┄
@@ -155,7 +155,7 @@ banner_run() {
 #
 # The machine looks up δ for (q₀, 0) — the top-left entry of the busy
 # beaver state table. One step later the tape would read 0│1│1│1│1 and
-# the head would sit one cell to the right, labeled ▼ q_B. So the
+# the head would sit one cell to the right, labeled v q_B. So the
 # banner is a freeze-frame of the machine mid-thought.
 #
 # Why it ever stops: δ is partial — when no rule exists for the current
@@ -164,7 +164,7 @@ banner_run() {
 # most a 3-state machine can do and still terminate. A fitting mascot
 # for a shell: maximum output, guaranteed to terminate.
 typeset -ga _banner_mascot=(
-    '       ▼ q₀'
+    '       v q₀'
     '┄┬─┬─┬─┬─┬─┬┄'
     '┄┤0│1│1│0│1├┄'
     '┄┴─┴─┴─┴─┴─┴┄'
@@ -173,14 +173,14 @@ typeset -ga _banner_mascot=(
 typeset -g _banner_mascot_width=16 _banner_head=
 
 # Alternative: signed with the formal 7-tuple instead of a transition
-#   '       ▼ q₀'
+#   '       v q₀'
 #   '┄┬─┬─┬─┬─┬─┬┄'
 #   '┄┤0│1│1│0│1├┄'
 #   '┄┴─┴─┴─┴─┴─┴┄'
 #   '⟨Q,Γ,b,Σ,δ,q₀,F⟩'
 #
 # Alternative: tape spells the owner, head parked on `i`
-#   '       ▼'
+#   '       v'
 #   '┄┬─┬─┬─┬─┬─┬┄'
 #   '┄┤0│1│i│s│g├┄'
 #   '┄┴─┴─┴─┴─┴─┴┄'
@@ -239,10 +239,10 @@ __isg::beaver_mascot() {
     else
         move="δ($label,·) = ∅ ∎"
     fi
-    _banner_head="▼ ($label,$sym)"
-    [[ $state == HALT ]] && _banner_head='▼ HALT'
+    _banner_head="v ($label,$sym)"
+    [[ $state == HALT ]] && _banner_head='v HALT'
     _banner_mascot=(
-        "      ▼ $label"
+        "      v $label"
         '┄┬─┬─┬─┬─┬─┬┄'
         "┄┤$cells[1]│$cells[2]│$cells[3]│$cells[4]│$cells[5]├┄"
         '┄┴─┴─┴─┴─┴─┴┄'
