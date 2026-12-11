@@ -6,8 +6,8 @@
 #   ┄┴─┴─┴─┴─┴─┴┄
 #   δ(q₀,0)=⟨B,1,R⟩
 #
-#     > tmux · *default:9(rc*)
-#     > claude · [!] 1  [*] 2  [=] 6
+#     > tm  · *default:9(rc*)
+#     > cc  · [!] 1  [*] 2  [=] 6
 #     > prs · [!] 1  [✓] 4 · 2h
 #     > ssh · delos-new · ed25519 SHA256:x2/Eb39 · loaded
 #
@@ -257,8 +257,8 @@ if zmodload zsh/datetime 2>/dev/null; then
 fi
 
 banner_render() {
-    local -i i rows off=${BANNER_INFO_OFFSET:-1}
-    local fn mascot info line head
+    local -i i rows width off=${BANNER_INFO_OFFSET:-1}
+    local fn mascot info line head label
     local -a shell
     local -a mode=( ${=BANNER_MODE:-nologs} )
     {
@@ -304,8 +304,18 @@ banner_render() {
         if (( ! ${mode[(Ie)nologs]} && ${#_banner_log_lines} )); then
             print
             # no colour of their own: the logs take the default foreground,
-            # the same as the info lines beside the mascot, in both themes
+            # the same as the info lines beside the mascot, in both themes.
+            # A one-word label before the first " · " is padded to the
+            # widest, so the dots line up; other lines print as they are.
             for line in "${_banner_log_lines[@]}"; do
+                label=${line%% · *}
+                [[ $label != $line && $label != *' '* ]] \
+                    && (( ${#label} > width )) && width=${#label}
+            done
+            for line in "${_banner_log_lines[@]}"; do
+                label=${line%% · *}
+                [[ $label != $line && $label != *' '* ]] \
+                    && line="${(r:width:)label} · ${line#* · }"
                 print -P -- "    > ${line//\%/%%}"
             done
         fi
@@ -458,7 +468,7 @@ banner_net_info() {
 }
 
 # tmux, one laconic line — the whole server picture as slug:sessions, with the
-# attached sessions named in brackets, e.g. "tmux · a:1 *default:9(rc*) misc:4".
+# attached sessions named in brackets, e.g. "tm · a:1 *default:9(rc*) misc:4".
 # A server with nothing attached carries no bracket at all, so the eye lands on
 # the session actually holding a client.
 # Every socket in $TMUX_TMPDIR/tmux-$UID is one server; a stale one answers
@@ -536,7 +546,7 @@ log_tmux() {
         servers+=( "${self}${sock:t}:${#sessions}${mark}" )
     done
     (( ${#servers} )) || return 0
-    banner_log "tmux · ${(j: :)servers}"
+    banner_log "tm · ${(j: :)servers}"
     # One line per host, naming what the "#" above can only point at, and
     # nothing at all when every client is local. Host-first because a box you
     # sshed in from usually holds several sessions, so this collapses the
@@ -545,13 +555,13 @@ log_tmux() {
     # on one line came to 92 columns. (ko) for a stable order: zsh does not
     # promise one for an associative array's keys.
     for host in ${(ko)rsess}; do
-        banner_log "tmux · remote · ${rsess[$host]//,/, } ← $host"
+        banner_log "tm · remote · ${rsess[$host]//,/, } ← $host"
     done
     return 0    # the loop above may run zero times; don't leak its status
 }
 
 # Claude Code panes by state, in orchbus's marks and attention order, e.g.
-# "claude · [!] 2  [*] 1  [=] 9"; zero counts are left out. orchbus costs
+# "cc · [!] 2  [*] 1  [=] 9"; zero counts are left out. orchbus costs
 # ~70 ms, a whole startup budget, so it is skipped when no log is shown.
 log_claude() {
     local -a mode=( ${=BANNER_MODE:-nologs} )
@@ -565,7 +575,7 @@ log_claude() {
         [[ $json =~ "\"$state\":([0-9]+)" ]] && (( match[1] )) \
             && seg+=( "$mark $match[1]" )
     done
-    (( ${#seg} )) && banner_log "claude · ${(j:  :)seg}"
+    (( ${#seg} )) && banner_log "cc · ${(j:  :)seg}"
     return 0
 }
 
@@ -637,10 +647,10 @@ log_ssh() {
         # reaps an agent, so an unconditional start strands one per shell that
         # did not inherit a socket. With no keys configured there is nothing to
         # hold, so say what is true and start nothing.
-        (( ${#SSH_KEYS} )) || { banner_log "ssh-agent · not running"; return 0 }
+        (( ${#SSH_KEYS} )) || { banner_log "ssh · agent not running"; return 0 }
         eval "$(command ssh-agent -s)" >/dev/null 2>&1
         have=$(command ssh-add -l 2>/dev/null); st=$?
-        (( st == 2 )) && { banner_log "ssh-agent · unreachable"; return 0 }
+        (( st == 2 )) && { banner_log "ssh · agent unreachable"; return 0 }
         # a flag, not $SSH_AGENT_PID: that variable is often already exported
         # by an agent started long ago, and a reused agent must not claim it
         # has just been started
@@ -653,7 +663,7 @@ log_ssh() {
         agent="no keys"
     fi
     # hidden: the per-key lines below say what needs a hand
-    # banner_log "ssh-agent$note · $agent"
+    # banner_log "ssh · agent$note · $agent"
 
     for key in $SSH_KEYS; do
         name=${key:t}

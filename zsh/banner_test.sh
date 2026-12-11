@@ -171,7 +171,7 @@ claude_log() {
 json='{"approve":2,"idle":9,"input":0,"rating":0,"running":1,'
 json+='"total":12,"unknown":0,"waiting":true}'
 check "claude: nonzero states in orchbus order and marks" \
-    "$(claude_log full "$json")" "claude · [!] 2  [*] 1  [=] 9"
+    "$(claude_log full "$json")" "cc · [!] 2  [*] 1  [=] 9"
 
 json='{"approve":0,"idle":0,"input":0,"rating":0,"running":0,"total":0}'
 check "claude: no panes, no line" "$(claude_log tiny "$json")" ""
@@ -198,5 +198,20 @@ check "prs: counts worst first, with the list's age" \
     "$(prs_log full)" "prs · [!] 2  [c] 1  [✓] 2 · 0m"
 
 check "prs: no line when no log is shown" "$(prs_log 'tiny nologs')" ""
+
+aligned="$(BANNER_MODE='tiny nomascot' zsh -f -c '
+    source "$1/zsh/banner.zsh"
+    BANNER_LOG_FUNCS=( fake_logs )
+    fake_logs() {
+        banner_log "tm · a:1"
+        banner_log "prs · [!] 1 · 2h"
+        banner_log "Identity added: x · y"
+        banner_log "100%"
+    }
+    banner_render
+' _ "$repo" | sed -e $'s/\e\\[[0-9;]*m//g' -e 1,2d)"
+want=$'    > tm  · a:1\n    > prs · [!] 1 · 2h'
+want+=$'\n    > Identity added: x · y\n    > 100%'
+check "logs: one-word labels padded so the dots line up" "$aligned" "$want"
 
 exit "$fail"
