@@ -6,8 +6,9 @@
 #   ┄┴─┴─┴─┴─┴─┴┄
 #   δ(q₀,0)=⟨B,1,R⟩
 #
-#     > ssh-agent started · pid 724
-#     > Identity added: /Users/isg/.ssh/delos-new (...)
+#     > tmux · *default:9(rc*)
+#     > claude · [!] 1  [*] 2  [=] 6
+#     > ssh · delos-new · ed25519 SHA256:x2/Eb39 · loaded
 #
 # Modes
 #   BANNER_MODE holds words that combine; unset, it is nologs. A set value
@@ -331,6 +332,7 @@ BANNER_LOG_FUNCS=(
     info_shell
     info_date
     log_tmux
+    log_claude
     log_ssh
 )
 
@@ -544,6 +546,25 @@ log_tmux() {
         banner_log "tmux · remote · ${rsess[$host]//,/, } ← $host"
     done
     return 0    # the loop above may run zero times; don't leak its status
+}
+
+# Claude Code panes by state, in orchbus's marks and attention order, e.g.
+# "claude · [!] 2  [*] 1  [=] 9"; zero counts are left out. orchbus costs
+# ~70 ms, a whole startup budget, so it is skipped when no log is shown.
+log_claude() {
+    local -a mode=( ${=BANNER_MODE:-nologs} )
+    (( ${mode[(Ie)nologs]} || ${mode[(Ie)off]} )) && return 0
+    (( $+commands[orchbus] )) || return 0
+    local json state mark
+    local -a seg
+    json=$(command orchbus status --json 2>/dev/null)
+    for state mark in approve '[!]' input '[?]' running '[*]' \
+                      idle '[=]' rating '[o]' unknown '[.]'; do
+        [[ $json =~ "\"$state\":([0-9]+)" ]] && (( match[1] )) \
+            && seg+=( "$mark $match[1]" )
+    done
+    (( ${#seg} )) && banner_log "claude · ${(j:  :)seg}"
+    return 0
 }
 
 # Keys log_ssh keeps in the agent, as paths to the private halves. Empty here

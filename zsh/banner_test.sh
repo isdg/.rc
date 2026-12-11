@@ -152,4 +152,34 @@ kind="$(SUDO_USER=root zsh -f -c '
 ' _ "$repo")"
 check "sudo on a local box: via, no kind" "$kind" "via root"
 
+mkdir -p "$tmp/bin"
+cat > "$tmp/bin/orchbus" <<'EOF'
+#!/bin/sh
+echo "called" >> "$(dirname "$0")/calls"
+echo "$ORCHBUS_JSON"
+EOF
+chmod +x "$tmp/bin/orchbus"
+
+claude_log() {
+    ORCHBUS_JSON="$2" BANNER_MODE="$1" PATH="$tmp/bin:$PATH" zsh -f -c '
+        source "$1/zsh/banner.zsh"
+        log_claude
+        print -rl -- "${_banner_log_lines[@]}"
+    ' _ "$repo"
+}
+
+json='{"approve":2,"idle":9,"input":0,"rating":0,"running":1,'
+json+='"total":12,"unknown":0,"waiting":true}'
+check "claude: nonzero states in orchbus order and marks" \
+    "$(claude_log full "$json")" "claude · [!] 2  [*] 1  [=] 9"
+
+json='{"approve":0,"idle":0,"input":0,"rating":0,"running":0,"total":0}'
+check "claude: no panes, no line" "$(claude_log tiny "$json")" ""
+
+rm -f "$tmp/bin/calls"
+claude_log 'tiny nologs' "$json" >/dev/null
+claude_log off "$json" >/dev/null
+check "claude: orchbus not run when no log is shown" \
+    "$([[ -e $tmp/bin/calls ]] && echo called)" ""
+
 exit "$fail"
