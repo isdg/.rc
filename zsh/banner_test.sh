@@ -47,7 +47,7 @@ check "mini nologs: head, δ, identity, version, time and kind" \
 check "mini beats nomascot" \
     "$(render 'mini nologs nomascot')"$'\n' "$want"
 
-want+=$'\n    › a log line\n'
+want+=$'\n    > a log line\n'
 check "mini alone keeps the logs" "$(render mini)"$'\n' "$want"
 
 # the trailing . keeps the blank line that $(...) would strip
@@ -59,7 +59,7 @@ check "tiny beats mini and nomascot" \
     "$(render 'tiny mini nologs nomascot'; echo .)" "$want"
 
 want="▼ qB  .rc 9.9.9 · $user@box · 42 ms"
-want+=$'\n\n    › a log line\n\n.'
+want+=$'\n\n    > a log line\n\n.'
 check "tiny alone keeps the logs, no blank above" \
     "$(render tiny; echo .)" "$want"
 
