@@ -8,6 +8,7 @@
 #
 #     > tmux · *default:9(rc*)
 #     > claude · [!] 1  [*] 2  [=] 6
+#     > prs · [!] 1  [✓] 4 · 2h
 #     > ssh · delos-new · ed25519 SHA256:x2/Eb39 · loaded
 #
 # Modes
@@ -333,6 +334,7 @@ BANNER_LOG_FUNCS=(
     info_date
     log_tmux
     log_claude
+    log_prs
     log_ssh
 )
 
@@ -565,6 +567,32 @@ log_claude() {
     done
     (( ${#seg} )) && banner_log "claude · ${(j:  :)seg}"
     return 0
+}
+
+# Open PRs by state in the prs picker's marks, worst first, and the list's
+# age, e.g. "prs · [!] 2  [c] 1  [✓] 5 · 2h". Never fetched here: an
+# unfiltered prs saves the marks, so the line is as fresh as your last look.
+log_prs() {
+    local -a mode=( ${=BANNER_MODE:-nologs} )
+    (( ${mode[(Ie)nologs]} || ${mode[(Ie)off]} )) && return 0
+    local cache=${XDG_CACHE_HOME:-$HOME/.cache}/zsh/prs mark age
+    local -a marks seg mtime
+    local -i n s
+    [[ -s $cache ]] || return 0
+    zmodload -F zsh/stat b:zstat && zmodload zsh/datetime || return 0
+    marks=( ${(f)"$(<$cache)"} )
+    for mark in '[!]' '[x]' '[c]' '[d]' '[~]' '[?]' '[✓]'; do
+        n=${#${(M)marks:#"$mark"}}
+        (( n )) && seg+=( "$mark $n" )
+    done
+    (( ${#seg} )) || return 0
+    zstat -A mtime +mtime -- $cache || return 0
+    s=$(( EPOCHSECONDS - mtime[1] ))
+    if (( s < 3600 )); then age="$(( s / 60 ))m"
+    elif (( s < 86400 )); then age="$(( s / 3600 ))h"
+    else age="$(( s / 86400 ))d"
+    fi
+    banner_log "prs · ${(j:  :)seg} · $age"
 }
 
 # Keys log_ssh keeps in the agent, as paths to the private halves. Empty here

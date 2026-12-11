@@ -182,4 +182,21 @@ claude_log off "$json" >/dev/null
 check "claude: orchbus not run when no log is shown" \
     "$([[ -e $tmp/bin/calls ]] && echo called)" ""
 
+prs_log() {
+    BANNER_MODE="$1" XDG_CACHE_HOME="$tmp/cache" zsh -f -c '
+        source "$1/zsh/banner.zsh"
+        log_prs
+        print -rl -- "${_banner_log_lines[@]}"
+    ' _ "$repo"
+}
+
+check "prs: no cache, no line" "$(prs_log full)" ""
+
+mkdir -p "$tmp/cache/zsh"
+printf '%s\n' '[✓]' '[!]' '[✓]' '[c]' '[!]' > "$tmp/cache/zsh/prs"
+check "prs: counts worst first, with the list's age" \
+    "$(prs_log full)" "prs · [!] 2  [c] 1  [✓] 2 · 0m"
+
+check "prs: no line when no log is shown" "$(prs_log 'tiny nologs')" ""
+
 exit "$fail"

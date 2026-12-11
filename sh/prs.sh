@@ -3,7 +3,9 @@
 # key actions in a fresh shell, where zsh functions don't exist, so they live
 # here.
 #
-#   prs.sh list [QUALIFIER...]   one row per open PR involving me
+#   prs.sh list [QUALIFIER...]   one row per open PR involving me; with no
+#                                qualifier, also saves each row's state cell
+#                                to ~/.cache/zsh/prs for the banner
 #   prs.sh merge REPO NUMBER     confirm, then `gh pr merge --merge`
 #
 # A row is `repo<TAB>number<TAB>display`. The display starts with an
@@ -46,9 +48,14 @@ def age:
 | @tsv'
 
 list() {
-  gh api graphql -f query="$QUERY" \
-    -f q="is:pr is:open involves:@me sort:updated-desc $*" --jq "$JQ" \
-    | awk -F'\t' -v OFS='\t' '
+  local rows
+  rows=$(gh api graphql -f query="$QUERY" \
+    -f q="is:pr is:open involves:@me sort:updated-desc $*" --jq "$JQ") \
+    || return
+  # an unfiltered list is the whole picture: the banner's prs line reads it
+  (( $# )) || save "$rows"
+  [[ -n $rows ]] || return 0
+  printf '%s\n' "$rows" | awk -F'\t' -v OFS='\t' '
         { row[NR] = $0; if (length($4) > w) w = length($4) }
         END {
           for (i = 1; i <= NR; i++) {
@@ -57,6 +64,14 @@ list() {
               f[1], f[2], f[3], w, f[4], f[5], f[6], f[7]
           }
         }'
+}
+
+save() {
+  local dir="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
+  mkdir -p "$dir" || return 0
+  printf '%s\n' "$1" \
+    | awk -F'\t' 'NF { gsub(/\033\[[0-9;]*m/, "", $3); print $3 }' \
+    > "$dir/prs.$$" && mv -f "$dir/prs.$$" "$dir/prs"
 }
 
 merge() {
