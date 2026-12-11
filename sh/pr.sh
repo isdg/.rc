@@ -1,12 +1,12 @@
 #!/bin/bash
-# Backend for the `prs` PR picker (zsh/rc.d/16-fzf.zsh). fzf runs reloads and
+# Backend for the `pr` PR picker (zsh/rc.d/16-fzf.zsh). fzf runs reloads and
 # key actions in a fresh shell, where zsh functions don't exist, so they live
 # here.
 #
-#   prs.sh list [QUALIFIER...]   one row per open PR involving me; with no
+#   pr.sh list [QUALIFIER...]    one row per open PR involving me; with no
 #                                qualifier, also saves each row's state cell
-#                                to ~/.cache/zsh/prs for the banner
-#   prs.sh merge REPO NUMBER     confirm, then `gh pr merge --merge`
+#                                to ~/.cache/zsh/pr for the banner
+#   pr.sh merge REPO NUMBER      confirm, then `gh pr merge --merge`
 #
 # A row is `repo<TAB>number<TAB>display`. The display starts with an
 # orchbus-style state cell, worst state first:
@@ -52,7 +52,7 @@ list() {
   rows=$(gh api graphql -f query="$QUERY" \
     -f q="is:pr is:open involves:@me sort:updated-desc $*" --jq "$JQ") \
     || return
-  # an unfiltered list is the whole picture: the banner's prs line reads it
+  # an unfiltered list is the whole picture: the banner's pr line reads it
   (( $# )) || save "$rows"
   [[ -n $rows ]] || return 0
   printf '%s\n' "$rows" | awk -F'\t' -v OFS='\t' '
@@ -71,7 +71,7 @@ save() {
   mkdir -p "$dir" || return 0
   printf '%s\n' "$1" \
     | awk -F'\t' 'NF { gsub(/\033\[[0-9;]*m/, "", $3); print $3 }' \
-    > "$dir/prs.$$" && mv -f "$dir/prs.$$" "$dir/prs"
+    > "$dir/pr.$$" && mv -f "$dir/pr.$$" "$dir/pr"
 }
 
 merge() {
@@ -85,6 +85,6 @@ merge() {
 case ${1:-} in
   list) shift; list "$@" ;;
   merge) shift; merge "$@" ;;
-  *) echo "usage: prs.sh list [QUALIFIER...] | merge REPO NUMBER" >&2
+  *) echo "usage: pr.sh list [QUALIFIER...] | merge REPO NUMBER" >&2
      exit 2 ;;
 esac

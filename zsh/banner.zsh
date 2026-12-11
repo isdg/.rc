@@ -8,7 +8,7 @@
 #
 #     > tm  · *default:9(rc*)
 #     > cc  · [!] 1  [*] 2  [=] 6
-#     > prs · [!] 1  [✓] 4 · 2h
+#     > pr  · [!] 1  [✓] 4 · 2h
 #     > ssh · delos-new · ed25519 SHA256:x2/Eb39 · loaded
 #
 # Modes
@@ -344,7 +344,7 @@ BANNER_LOG_FUNCS=(
     info_date
     log_tmux
     log_claude
-    log_prs
+    log_pr
     log_ssh
 )
 
@@ -579,13 +579,13 @@ log_claude() {
     return 0
 }
 
-# Open PRs by state in the prs picker's marks, worst first, and the list's
-# age, e.g. "prs · [!] 2  [c] 1  [✓] 5 · 2h". Never fetched here: an
-# unfiltered prs saves the marks, so the line is as fresh as your last look.
-log_prs() {
+# Open PRs by state in the pr picker's marks, worst first, and the list's
+# age, e.g. "pr · [!] 2  [c] 1  [✓] 5 · 2h". Never fetched here: an
+# unfiltered pr saves the marks, so the line is as fresh as your last look.
+log_pr() {
     local -a mode=( ${=BANNER_MODE:-nologs} )
     (( ${mode[(Ie)nologs]} || ${mode[(Ie)off]} )) && return 0
-    local cache=${XDG_CACHE_HOME:-$HOME/.cache}/zsh/prs mark age
+    local cache=${XDG_CACHE_HOME:-$HOME/.cache}/zsh/pr mark age
     local -a marks seg mtime
     local -i n s
     [[ -s $cache ]] || return 0
@@ -602,7 +602,7 @@ log_prs() {
     elif (( s < 86400 )); then age="$(( s / 3600 ))h"
     else age="$(( s / 86400 ))d"
     fi
-    banner_log "prs · ${(j:  :)seg} · $age"
+    banner_log "pr · ${(j:  :)seg} · $age"
 }
 
 # Keys log_ssh keeps in the agent, as paths to the private halves. Empty here

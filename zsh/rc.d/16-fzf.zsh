@@ -144,10 +144,10 @@ hrv() {
    "${EDITOR:-nvim}" -c "HrStart $*"
 }
 
-prs() {
-   # Open PRs involving me, with a state cell (legend in sh/prs.sh).
+pr() {
+   # Open PRs involving me, with a state cell (legend in sh/pr.sh).
    # -c/--current-repo limits to this repo; other args are GitHub search
-   # qualifiers (`prs author:someone`). ctrl-m is enter, hence alt-m.
+   # qualifiers (`pr author:someone`). ctrl-m is enter, hence alt-m.
    local -a quals
    local repo
    while (( $# )); do
@@ -160,10 +160,10 @@ prs() {
       esac
       shift
    done
-   local prs="${ISGRC:-$HOME/.rc}/sh/prs.sh"
-   local sh="bash ${(q)prs}"
+   local pr="${ISGRC:-$HOME/.rc}/sh/pr.sh"
+   local sh="bash ${(q)pr}"
    local list="$sh list ${(j: :)${(@q)quals}}"
-   bash "$prs" list "${quals[@]}" | fzf --ansi --delimiter='\t' --with-nth=3 --id-nth=1,2 \
+   bash "$pr" list "${quals[@]}" | fzf --ansi --delimiter='\t' --with-nth=3 --id-nth=1,2 \
       --prompt 'pr> ' --layout=reverse \
       --header 'enter diff · alt-m merge · ctrl-o browser · ctrl-r reload' \
       --preview 'gh pr diff {2} -R {1} | delta --width=$FZF_PREVIEW_COLUMNS' \

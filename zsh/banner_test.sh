@@ -182,35 +182,35 @@ claude_log off "$json" >/dev/null
 check "claude: orchbus not run when no log is shown" \
     "$([[ -e $tmp/bin/calls ]] && echo called)" ""
 
-prs_log() {
+pr_log() {
     BANNER_MODE="$1" XDG_CACHE_HOME="$tmp/cache" zsh -f -c '
         source "$1/zsh/banner.zsh"
-        log_prs
+        log_pr
         print -rl -- "${_banner_log_lines[@]}"
     ' _ "$repo"
 }
 
-check "prs: no cache, no line" "$(prs_log full)" ""
+check "pr: no cache, no line" "$(pr_log full)" ""
 
 mkdir -p "$tmp/cache/zsh"
-printf '%s\n' '[✓]' '[!]' '[✓]' '[c]' '[!]' > "$tmp/cache/zsh/prs"
-check "prs: counts worst first, with the list's age" \
-    "$(prs_log full)" "prs · [!] 2  [c] 1  [✓] 2 · 0m"
+printf '%s\n' '[✓]' '[!]' '[✓]' '[c]' '[!]' > "$tmp/cache/zsh/pr"
+check "pr: counts worst first, with the list's age" \
+    "$(pr_log full)" "pr · [!] 2  [c] 1  [✓] 2 · 0m"
 
-check "prs: no line when no log is shown" "$(prs_log 'tiny nologs')" ""
+check "pr: no line when no log is shown" "$(pr_log 'tiny nologs')" ""
 
 aligned="$(BANNER_MODE='tiny nomascot' zsh -f -c '
     source "$1/zsh/banner.zsh"
     BANNER_LOG_FUNCS=( fake_logs )
     fake_logs() {
         banner_log "tm · a:1"
-        banner_log "prs · [!] 1 · 2h"
+        banner_log "ssh · k · loaded"
         banner_log "Identity added: x · y"
         banner_log "100%"
     }
     banner_render
 ' _ "$repo" | sed -e $'s/\e\\[[0-9;]*m//g' -e 1,2d)"
-want=$'    > tm  · a:1\n    > prs · [!] 1 · 2h'
+want=$'    > tm  · a:1\n    > ssh · k · loaded'
 want+=$'\n    > Identity added: x · y\n    > 100%'
 check "logs: one-word labels padded so the dots line up" "$aligned" "$want"
 
