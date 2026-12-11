@@ -603,7 +603,8 @@ log_ssh() {
     else                                # exit 1 — agent is up but holds nothing
         agent="no keys"
     fi
-    banner_log "ssh-agent$note · $agent"
+    # hidden: the per-key lines below say what needs a hand
+    # banner_log "ssh-agent$note · $agent"
 
     for key in $SSH_KEYS; do
         name=${key:t}
