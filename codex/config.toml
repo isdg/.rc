@@ -33,7 +33,55 @@ trust_level = "trusted"
 [projects."/Users/isg/.rc"]
 trust_level = "trusted"
 
+[marketplaces.isg]
+source_type = "local"
+source = "/Users/isg/.rc"
+
+[marketplaces.claude-plugins-official]
+source_type = "git"
+source = "https://github.com/anthropics/claude-plugins-official.git"
+
+[marketplaces.orchbus]
+source_type = "git"
+source = "https://github.com/isdg/orchbus.git"
+
+[marketplaces.isg-codex]
+source_type = "local"
+source = "/Users/isg/.rc/codex"
+
+[plugins."isg-skills@isg"]
+enabled = true
+
+[plugins."clangd-lsp@claude-plugins-official"]
+enabled = true
+
+[plugins."gopls-lsp@claude-plugins-official"]
+enabled = true
+
+[plugins."pyright-lsp@claude-plugins-official"]
+enabled = true
+
+[plugins."rust-analyzer-lsp@claude-plugins-official"]
+enabled = true
+
+[plugins."isg-codex-skills@isg-codex"]
+enabled = true
+
 [features]
 memories = true
 external_agent_memory_import = true
 hooks = true
+
+[hooks.state]
+
+[hooks.state."/Users/isg/.codex/hooks.json:pre_tool_use:0:0"]
+enabled = false
+trusted_hash = "sha256:508a367ca9e56157593f7845e2c8947cf8258ae15e9019c5e46325a222804cf8"
+
+[hooks.state."/Users/isg/.codex/hooks.json:user_prompt_submit:0:0"]
+enabled = false
+trusted_hash = "sha256:6bb62ab6d40e6b91d1db556db0a18c682fb1b15da2388189a74eaee8e6c0cae7"
+
+[hooks.state."/Users/isg/.codex/hooks.json:pre_tool_use:0:1"]
+trusted_hash = "sha256:c2e508eea0591230a669368d3e25ac23dd7b7d13fcbdb4318aca322f2530a3e1"
+enabled = true
