@@ -647,10 +647,10 @@ log_ssh() {
         # reaps an agent, so an unconditional start strands one per shell that
         # did not inherit a socket. With no keys configured there is nothing to
         # hold, so say what is true and start nothing.
-        (( ${#SSH_KEYS} )) || { banner_log "ssh · agent not running"; return 0 }
+        (( ${#SSH_KEYS} )) || { banner_log "ssh · no agent"; return 0 }
         eval "$(command ssh-agent -s)" >/dev/null 2>&1
         have=$(command ssh-add -l 2>/dev/null); st=$?
-        (( st == 2 )) && { banner_log "ssh · agent unreachable"; return 0 }
+        (( st == 2 )) && { banner_log "ssh · unreachable"; return 0 }
         # a flag, not $SSH_AGENT_PID: that variable is often already exported
         # by an agent started long ago, and a reused agent must not claim it
         # has just been started
@@ -663,7 +663,7 @@ log_ssh() {
         agent="no keys"
     fi
     # hidden: the per-key lines below say what needs a hand
-    # banner_log "ssh · agent$note · $agent"
+    # banner_log "ssh$note · $agent"
 
     for key in $SSH_KEYS; do
         name=${key:t}
