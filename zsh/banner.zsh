@@ -291,7 +291,8 @@ banner_render() {
             head+="${_banner_head:-${(j: :)${=_banner_mascot[1]}}}%f"
             # the prompt's directory colour (isg.zsh-theme), so it follows tt
             (( ${mode[(Ie)micro]} )) && head='%B%F{blue}>_%f%b'
-            shell=( ${_banner_rc:+".rc %F{${BANNER_ACCENT:-244}}$_banner_rc%f"}
+            info="%F{${BANNER_ACCENT:-244}}(v$_banner_rc)%f"
+            shell=( ${_banner_rc:+".rc $info"}
                     ${_banner_info_lines[1]:+"$_banner_info_lines[1]"}
                     ${_banner_ms:+"$_banner_ms ms"} )
             print -P -- "${head}  ${(j: · :)shell}"
