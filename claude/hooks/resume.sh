@@ -8,15 +8,17 @@
 #                   `claude --resume ID` into each restored shell pane.
 set -euo pipefail
 
-# The interactive claude of a pane is the pane's process or its child; a
-# `claude -p` run from inside it is deeper and must not retag the pane.
+# The pane's interactive claude leads the foreground process group of the
+# pane's tty, however many shells deep; a `claude -p` run from inside it
+# does not, and must not retag the pane.
 owns_pane() {
-    local pane_pid pid=$PPID ppid comm
-    pane_pid="$(tmux display -p -t "$TMUX_PANE" '#{pane_pid}')"
+    local pane_tty pid=$PPID ppid tpgid tty comm
+    pane_tty="$(tmux display -p -t "$TMUX_PANE" '#{pane_tty}')"
     while [ "$pid" -gt 1 ]; do
-        read -r ppid comm < <(ps -o ppid=,comm= -p "$pid") || return 1
+        read -r ppid tpgid tty comm \
+            < <(ps -o ppid=,tpgid=,tty=,comm= -p "$pid") || return 1
         if [ "${comm##*/}" = claude ]; then
-            [ "$pid" = "$pane_pid" ] || [ "$ppid" = "$pane_pid" ]
+            [ "$tpgid" = "$pid" ] && [ "/dev/$tty" = "$pane_tty" ]
             return
         fi
         pid=$ppid

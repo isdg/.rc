@@ -40,11 +40,13 @@ wait_tag() {
     done
 }
 
-# Pane 0: claude in the pane. Pane 1: a claude started by that claude.
-# Pane 2: no claude at all.
-rt new -d -s main "$tmp/claude -c '$tmp/claude $tmp/tag.sh aaaa-1; sleep 600'"
-rt split-window -t main "$tmp/claude -c \
-    'sh -c \"$tmp/claude $tmp/tag.sh bbbb-2; true\"; touch $tmp/p1; sleep 600'"
+# fg.sh runs its command as a foreground job, as an interactive shell does.
+# Pane 0: claude a shell deep, like zsh started from the pane's zsh. Pane 1:
+# a claude started by that claude. Pane 2: no claude at all.
+printf 'set -m\n"$@"\n' > "$tmp/fg.sh"
+rt new -d -s main "sh $tmp/fg.sh $tmp/claude $tmp/tag.sh aaaa-1; sleep 600"
+rt split-window -t main "sh $tmp/fg.sh $tmp/claude -c \
+    '$tmp/claude $tmp/tag.sh bbbb-2; touch $tmp/p1; sleep 600'"
 rt split-window -t main \
     "sh -c 'sh $tmp/tag.sh cccc-3; touch $tmp/p2; sleep 600'"
 wait_tag main:0.0
