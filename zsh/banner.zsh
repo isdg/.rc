@@ -25,7 +25,7 @@
 #   tiny       one line: the head with the symbol it reads, .rc version,
 #              identity and startup time, from the top line with no blank
 #              above it
-#   micro      tiny's line with >_ for the head, in the mascot's colour
+#   micro      tiny's line with >_ for the head, in the prompt's directory blue
 #   off        nothing at all
 #
 #   micro beats tiny, tiny beats mini and mini beats nomascot; nologs
@@ -287,13 +287,14 @@ banner_render() {
         (( ${mode[(Ie)off]} )) && return 0
         (( ${mode[(Ie)micro]} || ${mode[(Ie)tiny]} )) || print
         if (( ${mode[(Ie)micro]} || ${mode[(Ie)tiny]} )); then
-            head=${_banner_head:-${(j: :)${=_banner_mascot[1]}}}
-            (( ${mode[(Ie)micro]} )) && head='>_'
+            head="%F{${BANNER_ACCENT:-244}}"
+            head+="${_banner_head:-${(j: :)${=_banner_mascot[1]}}}%f"
+            # the prompt's directory colour (isg.zsh-theme), so it follows tt
+            (( ${mode[(Ie)micro]} )) && head='%B%F{blue}>_%f%b'
             shell=( ${_banner_rc:+".rc $_banner_rc"}
                     ${_banner_info_lines[1]:+"$_banner_info_lines[1]"}
                     ${_banner_ms:+"$_banner_ms ms"} )
-            print -P -- \
-                "%F{${BANNER_ACCENT:-244}}${head}%f  ${(j: · :)shell}"
+            print -P -- "${head}  ${(j: · :)shell}"
         elif (( ${mode[(Ie)mini]} )); then
             # the identity, then info_shell's line
             head="${(j: :)${=_banner_mascot[1]}}  ${_banner_mascot[-1]}"
