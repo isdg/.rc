@@ -6,7 +6,7 @@
 # The scripts are linked because settings.json names them by path.
 local f
 for f in CLAUDE.md settings.json keybindings.json statusline-command.sh \
-    hooks/worktree.sh hooks/plan-grill.sh; do
+    hooks/worktree.sh hooks/plan-grill.sh hooks/resume.sh; do
     link "claude/$f" "$HOME/.claude/$f"
 done
 
