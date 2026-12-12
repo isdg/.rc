@@ -194,20 +194,27 @@ EOF
 chmod +x "$tmp/bin/orchbus"
 
 claude_log() {
-    ORCHBUS_JSON="$2" BANNER_MODE="$1" PATH="$tmp/bin:$PATH" zsh -f -c '
+    ORCHBUS_JSON="$2" BANNER_MODE="$1" PATH="$tmp/bin:$PATH" TMUX= zsh -f -c '
         source "$1/zsh/banner.zsh"
         log_claude
         print -rl -- "${_banner_log_lines[@]}"
     ' _ "$repo"
 }
 
-json='{"approve":2,"idle":9,"input":0,"rating":0,"running":1,'
-json+='"total":12,"unknown":0,"waiting":true}'
-check "claude: nonzero states in orchbus order and marks" \
-    "$(claude_log full "$json")" "cc · [!] 2  [*] 1  [=] 9"
+pane() { printf '{"agent":"%s","window":"%s","glyph":"%s","topic":"a, }"}' \
+    "$1" "$2" "$3"; }
+json="[$(pane CC rc/main:1 '[!]'),$(pane CC 'my box:4' '[=]'),"
+json+="$(pane CC rc/main:2 '[*]'),$(pane CX rc/main:3 '[.]'),"
+json+="$(pane CC 'my box:5' '[!]')]"
+check "claude: Claude Code panes by state, worst first, on their server" \
+    "$(claude_log tiny "$json")" "cc · default · [!] 2  [*] 1  [=] 1"
 
-json='{"approve":0,"idle":0,"input":0,"rating":0,"running":0,"total":0}'
-check "claude: no panes, no line" "$(claude_log tiny "$json")" ""
+want=$'cc · default · [!] 2  [*] 1  [=] 1\ncc · rc/main · [!] 1  [*] 1'
+want+=$'\ncc · my box  · [!] 1  [=] 1'
+check "claude long: then a line per session" \
+    "$(claude_log 'tiny long' "$json")" "$want"
+
+check "claude: no panes, no line" "$(claude_log tiny '[]')" ""
 
 rm -f "$tmp/bin/calls"
 claude_log 'tiny nologs' "$json" >/dev/null
@@ -226,9 +233,18 @@ pr_log() {
 check "pr: no cache, no line" "$(pr_log full)" ""
 
 mkdir -p "$tmp/cache/zsh"
-printf '%s\n' '[✓]' '[!]' '[✓]' '[c]' '[!]' > "$tmp/cache/zsh/pr"
+printf 'o/%s\t%s\n' a '[✓]' long-name '[!]' a '[✓]' a '[c]' long-name '[!]' \
+    > "$tmp/cache/zsh/pr"
 check "pr: counts worst first, with the list's age" \
     "$(pr_log full)" "pr · [!] 2  [c] 1  [✓] 2 · 0m"
+
+want=$'pr · a         · [c] 1  [✓] 2 · 0m\npr · long-name · [!] 2'
+check "pr long: a line per repo, as pr sorts them, the age on the first" \
+    "$(pr_log 'full long')" "$want"
+
+printf '%s\n' '[✓]' '[!]' > "$tmp/cache/zsh/pr"
+check "pr: a cache from before repos were saved shows nothing" \
+    "$(pr_log full)" ""
 
 check "pr: no line when no log is shown" "$(pr_log 'tiny nologs')" ""
 

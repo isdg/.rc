@@ -35,16 +35,16 @@ export GH_ROWS="$(row a 1 '!')"$'\n'"$(row b 2 '✓')"
 rows="$(bash "$pr" list | cut -f1,2)"
 check "list: one row per PR, repo and number first" \
     "$rows" $'o/a\t1\no/b\t2'
-check "unfiltered list: saves each state cell, colour stripped" \
-    "$(cat "$cache")" $'[!]\n[✓]'
+check "unfiltered list: saves repo and state cell, colour stripped" \
+    "$(cat "$cache")" $'o/a\t[!]\no/b\t[✓]'
 
 GH_ROWS="$(row c 3 c)" bash "$pr" list repo:o/c >/dev/null
 check "filtered list: leaves the saved one alone" \
-    "$(cat "$cache")" $'[!]\n[✓]'
+    "$(cat "$cache")" $'o/a\t[!]\no/b\t[✓]'
 
 GH_FAIL=1 bash "$pr" list >/dev/null || true
 check "failed fetch: leaves the saved one alone" \
-    "$(cat "$cache")" $'[!]\n[✓]'
+    "$(cat "$cache")" $'o/a\t[!]\no/b\t[✓]'
 
 out="$(GH_ROWS= bash "$pr" list)"
 check "no open PRs: no rows, an empty save" "$out|$(cat "$cache")" "|"

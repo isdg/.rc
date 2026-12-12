@@ -25,6 +25,8 @@
 #              identity and startup time, with no blank line above it
 #   nomascot   the mascot's place goes to >_, in the prompt's directory blue
 #   nologs     drops the logs
+#   long       the logs in detail: tm a line per client, cc and pr a line
+#              per session and per repo; without it, one line each
 #   off        nothing at all
 #
 #   The log funcs run in every mode, off too: their side effects
@@ -523,8 +525,12 @@ banner_net_info() {
 # below stay quiet.
 log_tmux() {
     (( $+commands[tmux] )) || return 0
+    local -a mode=( ${=BANNER_MODE:-tiny nomascot nologs} )
+    local -i long=${mode[(Ie)long]}
     local sock line mark here self tty sess host
-    local -a sessions attached servers
+    local fmt=$'#{client_tty}\t#{client_session}\t'
+    fmt+='#{window_index}:#{window_name}'
+    local -a sessions attached servers clients
     # rsess is host -> sessions and spans every server, so a box attached to
     # sessions on two of them is named once; rcount is per server, since
     # session names only mean anything inside one.
@@ -574,10 +580,33 @@ log_tmux() {
         (( ${#attached} )) && mark="(${(j:,:)attached})"
         self=""
         [[ -n $here && ${sock:A} == $here ]] && self="*"
-        servers+=( "${self}${sock:t}:${#sessions}${mark}" )
+        if (( long )); then
+            servers+=( "${self}${sock:t}:${#sessions}" )
+            # tty, server, "session window" — tabs, as names may hold spaces
+            for line in ${(f)"$(command tmux -S $sock list-clients \
+                -F $fmt 2>/dev/null)"}; do
+                tty=${${line%%$'\t'*}:t} line=${line#*$'\t'}
+                host=${origin[$tty]}
+                clients+=( "$tty"$'\t'"${sock:t}"$'\t'"${line/$'\t'/ }"
+                           "${host:+ ← $host}" )
+            done
+        else
+            servers+=( "${self}${sock:t}:${#sessions}${mark}" )
+        fi
     done
     (( ${#servers} )) || return 0
     banner_log "tm · ${(j: :)servers}"
+    if (( long )); then
+        # pairs: "tty<TAB>server<TAB>session window", then " ← host" or ""
+        for line host in "${clients[@]}"; do
+            tty=${line%%$'\t'*} line=${line#*$'\t'}
+            sess=${line#*$'\t'}
+            # with one server, its name on every client says nothing
+            (( ${#servers} > 1 )) && sess="${line%%$'\t'*}:$sess"
+            banner_log "tm · $tty · $sess$host"
+        done
+        return 0
+    fi
     # One line per host, naming what the "#" above can only point at, and
     # nothing at all when every client is local. Host-first because a box you
     # sshed in from usually holds several sessions, so this collapses the
@@ -591,49 +620,87 @@ log_tmux() {
     return 0    # the loop above may run zero times; don't leak its status
 }
 
-# Claude Code panes by state, in orchbus's marks and attention order, e.g.
-# "cc · [!] 2  [*] 1  [=] 9"; zero counts are left out. orchbus costs
-# ~70 ms, a whole startup budget, so it is skipped when no log is shown.
+# REPLY: "mark n  mark n", the marks given in that order, zero counts left
+# out, counting the caller's rows ("key<TAB>mark") whose key is $1, or every
+# row when $1 is empty.
+_banner_tally() {
+    local key=$1 mark
+    local -a seg
+    local -i n
+    shift
+    for mark; do
+        if [[ -n $key ]]; then
+            n=${#${(M)rows:#"$key"$'\t'"$mark"}}
+        else
+            n=${#${(M)rows:#*$'\t'"$mark"}}
+        fi
+        (( n )) && seg+=( "$mark $n" )
+    done
+    REPLY=${(j:  :)seg}
+}
+
+# Claude Code panes by state in orchbus's marks, worst first, and the tmux
+# server orchbus scans, e.g. "cc · default · [!] 2  [*] 1  [=] 9"; long adds
+# a line per session holding panes. orchbus costs ~70 ms, a whole startup
+# budget, so it is skipped when no log is shown.
 log_claude() {
     local -a mode=( ${=BANNER_MODE:-tiny nomascot nologs} )
     (( ${mode[(Ie)nologs]} || ${mode[(Ie)off]} )) && return 0
-    (( $+commands[orchbus] )) || return 0
-    local json state mark
-    local -a seg
-    json=$(command orchbus status --json 2>/dev/null)
-    for state mark in approve '[!]' input '[?]' running '[*]' \
-                      idle '[=]' rating '[o]' unknown '[.]'; do
-        [[ $json =~ "\"$state\":([0-9]+)" ]] && (( match[1] )) \
-            && seg+=( "$mark $match[1]" )
+    (( $+commands[orchbus] && $+commands[jq] )) || return 0
+    local -a marks=( '[!]' '[?]' '[*]' '[=]' '[o]' '[.]' ) rows
+    local sess REPLY
+    local -i w
+    rows=( ${(f)"$(command orchbus scan --json 2>/dev/null | command jq -r \
+        '.[] | select(.agent == "CC")
+             | "\(.window | sub(":[0-9]+$"; ""))\t\(.glyph)"')"} )
+    (( ${#rows} )) || return 0
+    _banner_tally '' $marks
+    banner_log "cc · ${${${TMUX%%,*}:t}:-default} · $REPLY"
+    (( ${mode[(Ie)long]} )) || return 0
+    for sess in ${(u)rows%%$'\t'*}; do
+        (( ${#sess} > w )) && w=${#sess}
     done
-    (( ${#seg} )) && banner_log "cc · ${(j:  :)seg}"
+    for sess in ${(u)rows%%$'\t'*}; do
+        _banner_tally "$sess" $marks
+        banner_log "cc · ${(r:w:)sess} · $REPLY"
+    done
     return 0
 }
 
 # Open PRs by state in the pr picker's marks, worst first, and the list's
-# age, e.g. "pr · [!] 2  [c] 1  [✓] 5 · 2h". Never fetched here: an
-# unfiltered pr saves the marks, so the line is as fresh as your last look.
+# age, e.g. "pr · [!] 2  [c] 1  [✓] 5 · 2h"; long gives a line per repo
+# instead, most recently updated first, the age on the first. Never fetched
+# here: an unfiltered pr saves the list, so it is as fresh as your last look.
 log_pr() {
     local -a mode=( ${=BANNER_MODE:-tiny nomascot nologs} )
     (( ${mode[(Ie)nologs]} || ${mode[(Ie)off]} )) && return 0
-    local cache=${XDG_CACHE_HOME:-$HOME/.cache}/zsh/pr mark age
-    local -a marks seg mtime
-    local -i n s
+    local cache=${XDG_CACHE_HOME:-$HOME/.cache}/zsh/pr repo age REPLY
+    local -a marks=( '[!]' '[x]' '[c]' '[d]' '[~]' '[?]' '[✓]' ) rows mtime
+    local -i s w
     [[ -s $cache ]] || return 0
     zmodload -F zsh/stat b:zstat && zmodload zsh/datetime || return 0
-    marks=( ${(f)"$(<$cache)"} )
-    for mark in '[!]' '[x]' '[c]' '[d]' '[~]' '[?]' '[✓]'; do
-        n=${#${(M)marks:#"$mark"}}
-        (( n )) && seg+=( "$mark $n" )
-    done
-    (( ${#seg} )) || return 0
+    # "owner/repo<TAB>mark" per PR, as pr sorts them
+    rows=( ${(f)"$(<$cache)"} )
+    _banner_tally '' $marks
+    [[ -n $REPLY ]] || return 0
     zstat -A mtime +mtime -- $cache || return 0
     s=$(( EPOCHSECONDS - mtime[1] ))
     if (( s < 3600 )); then age="$(( s / 60 ))m"
     elif (( s < 86400 )); then age="$(( s / 3600 ))h"
     else age="$(( s / 86400 ))d"
     fi
-    banner_log "pr · ${(j:  :)seg} · $age"
+    if (( ! ${mode[(Ie)long]} )); then
+        banner_log "pr · $REPLY · $age"
+        return 0
+    fi
+    for repo in ${(u)rows%%$'\t'*}; do
+        (( ${#repo:t} > w )) && w=${#repo:t}
+    done
+    for repo in ${(u)rows%%$'\t'*}; do
+        _banner_tally "$repo" $marks
+        banner_log "pr · ${(r:w:)repo:t} · $REPLY${age:+ · $age}"
+        age=
+    done
 }
 
 # Keys log_ssh keeps in the agent, as paths to the private halves. Empty here

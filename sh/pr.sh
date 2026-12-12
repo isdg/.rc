@@ -4,8 +4,8 @@
 # here.
 #
 #   pr.sh list [QUALIFIER...]    one row per open PR involving me; with no
-#                                qualifier, also saves each row's state cell
-#                                to ~/.cache/zsh/pr for the banner
+#                                qualifier, also saves each row's repo and state
+#                                cell to ~/.cache/zsh/pr for the banner
 #   pr.sh merge REPO NUMBER      confirm, then `gh pr merge --merge`
 #
 # A row is `repo<TAB>number<TAB>display`. The display starts with an
@@ -70,7 +70,7 @@ save() {
   local dir="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
   mkdir -p "$dir" || return 0
   printf '%s\n' "$1" \
-    | awk -F'\t' 'NF { gsub(/\033\[[0-9;]*m/, "", $3); print $3 }' \
+    | awk -F'\t' 'NF { gsub(/\033\[[0-9;]*m/, "", $3); print $1 "\t" $3 }' \
     > "$dir/pr.$$" && mv -f "$dir/pr.$$" "$dir/pr"
 }
 
