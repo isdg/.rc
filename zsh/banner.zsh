@@ -1,7 +1,7 @@
 # startup banner: mascot · status lines · quiet logs
 #
 #          v q₀        isg@zsh
-#   ┄┬─┬─┬─┬─┬─┬┄      .rc 0.11.0 · 77 ms · local
+#   ┄┬─┬─┬─┬─┬─┬┄      .rc (v0.11.0) · 77 ms · local
 #   ┄┤0│1│1│0│1├┄      Wed 11 Jun 2026 · 20:42
 #   ┄┴─┴─┴─┴─┴─┴┄
 #   δ(q₀,0)=⟨B,1,R⟩
@@ -35,21 +35,21 @@
 #   BANNER_MODE='nomascot nologs'
 #
 #     › isg@zsh
-#     › .rc 0.11.0 · 77 ms · local
+#     › .rc (v0.11.0) · 77 ms · local
 #     › Wed 11 Jun 2026 · 20:42
 #
 #   BANNER_MODE='mini nologs'
 #
 #     v q₀  δ(q₀,0)=⟨B,1,R⟩  isg@zsh
-#                            .rc 0.11.0 · 77 ms · local
+#                            .rc (v0.11.0) · 77 ms · local
 #
 #   BANNER_MODE='tiny nologs'
 #
-#   v (q₀,0)  .rc 0.11.0 · isg@zsh · 77 ms
+#   v (q₀,0)  .rc (v0.11.0) · isg@zsh · 77 ms
 #
 #   BANNER_MODE='micro nologs' (the default)
 #
-#   >_  .rc 0.11.0 · isg@zsh · 77 ms
+#   >_  .rc (v0.11.0) · isg@zsh · 77 ms
 #
 #   Without nologs, each keeps its logs below, as the banner above does.
 #
@@ -301,7 +301,8 @@ banner_render() {
             head="${(j: :)${=_banner_mascot[1]}}  ${_banner_mascot[-1]}"
             print -P -- \
                 "  %F{${BANNER_ACCENT:-244}}${head}%f  ${_banner_info_lines[1]}"
-            shell=( ${_banner_rc:+".rc $_banner_rc"}
+            info="%F{${BANNER_ACCENT:-244}}(v$_banner_rc)%f"
+            shell=( ${_banner_rc:+".rc $info"}
                     ${_banner_ms:+"$_banner_ms ms"}
                     ${_banner_session:+"$_banner_session"} )
             print -P -- "  ${(l:${#head}+2:)}${(j: · :)shell}"
@@ -368,7 +369,8 @@ BANNER_LOG_FUNCS=(
     log_ssh
 )
 
-# .rc version + startup time + session kind, e.g. ".rc 0.11.0 · 61 ms · local".
+# .rc version + startup time + session kind, e.g. ".rc (v0.11.0) · 61 ms ·
+# local"; the version in the mascot's grey.
 # _BANNER_T0 is stamped on .zshrc line 1; unset, the timing is the one rcbanner
 # kept, or dropped; the version too if VERSION is unreadable. $(<file) reads it
 # without a fork.
@@ -380,7 +382,8 @@ info_shell() {
         local -i ms=$(( (EPOCHREALTIME - _BANNER_T0) * 1000 ))
         _banner_ms=$ms
     fi
-    seg=( ${_banner_rc:+".rc $_banner_rc"} ${_banner_ms:+"$_banner_ms ms"}
+    local v="%F{${BANNER_ACCENT:-244}}(v$_banner_rc)%f"
+    seg=( ${_banner_rc:+".rc $v"} ${_banner_ms:+"$_banner_ms ms"}
           ${_banner_session:+"$_banner_session"} )
     banner_info "${(j: · :)seg}"
 }

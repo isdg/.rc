@@ -17,7 +17,7 @@ render() {
         BANNER_LOG_FUNCS=( fake_shell fake_log )
         fake_shell() {
             _banner_rc=9.9.9 _banner_ms=42
-            banner_info ".rc 9.9.9 · 42 ms · local"
+            banner_info ".rc (v9.9.9) · 42 ms · local"
         }
         fake_log() { banner_log "a log line" }
         _banner_mascot=( "      v qB" "tape" "δ(qB,0)=⟨A,1,L⟩" )
@@ -40,7 +40,7 @@ check() {
 
 user="$(id -un)"
 want=$'\n'"  v qB  δ(qB,0)=⟨A,1,L⟩  $user@box"$'\n'
-want+=$'                         .rc 9.9.9 · 42 ms · local\n'
+want+=$'                         .rc (v9.9.9) · 42 ms · local\n'
 check "mini nologs: head, δ, identity, version, time and kind" \
     "$(render 'mini nologs')"$'\n' "$want"
 
@@ -107,7 +107,7 @@ info() {
 host="$(zsh -f -c 'print -r -- ${HOST%%.*}')"
 mkdir "$tmp/rc"
 echo 9.9.9 > "$tmp/rc/VERSION"
-want="%B%n%b@$host"$'\n'".rc 9.9.9 · local"$'\n'
+want="%B%n%b@$host"$'\n'".rc %F{244}(v9.9.9)%f · local"$'\n'
 want+="%D{%a %d %b %Y · %H:%M}"
 check "local: user@host, version and kind on the shell line, the date" \
     "$(info "$tmp/rc")" "$want"
@@ -124,7 +124,7 @@ redraw="$(ISGRC="$tmp/rc" BANNER_MODE=tiny zsh -f -c '
     rcbanner nomascot nologs
     print -r -- "mode $BANNER_MODE"
 ' _ "$repo" | sed -e $'s/\e\\[[0-9;]*m//g' -e 4d)"
-want=$'\n'"    › $user@$host"$'\n'"    › .rc 9.9.9 · local"$'\n\n'"mode tiny"
+want=$'\n'"    › $user@$host"$'\n'"    › .rc (v9.9.9) · local"$'\n\n'"mode tiny"
 check "rcbanner: redraws in the modes given, leaves BANNER_MODE" \
     "$redraw" "$want"
 
