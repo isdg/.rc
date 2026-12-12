@@ -207,10 +207,10 @@ json="[$(pane CC rc/main:1 '[!]'),$(pane CC 'my box:4' '[=]'),"
 json+="$(pane CC rc/main:2 '[*]'),$(pane CX rc/main:3 '[.]'),"
 json+="$(pane CC 'my box:5' '[!]')]"
 check "claude: Claude Code panes by state, worst first, on their server" \
-    "$(claude_log tiny "$json")" "cc · default · [!] 2  [*] 1  [=] 1"
+    "$(claude_log tiny "$json")" "cc · [!] 2  [*] 1  [=] 1 · default"
 
-want=$'cc · default · [!] 2  [*] 1  [=] 1\ncc · rc/main · [!] 1  [*] 1'
-want+=$'\ncc · my box  · [!] 1  [=] 1'
+want=$'cc · [!] 2  [*] 1  [=] 1 · default\ncc · [!] 1  [*] 1        · rc/main'
+want+=$'\ncc · [!] 1  [=] 1        · my box'
 check "claude long: then a line per session" \
     "$(claude_log 'tiny long' "$json")" "$want"
 
@@ -238,7 +238,7 @@ printf 'o/%s\t%s\n' a '[✓]' long-name '[!]' a '[✓]' a '[c]' long-name '[!]' 
 check "pr: counts worst first, with the list's age" \
     "$(pr_log full)" "pr · [!] 2  [c] 1  [✓] 2 · 0m"
 
-want=$'pr · a         · [c] 1  [✓] 2 · 0m\npr · long-name · [!] 2'
+want=$'pr · [c] 1  [✓] 2 · a · 0m\npr · [!] 2        · long-name'
 check "pr long: a line per repo, as pr sorts them, the age on the first" \
     "$(pr_log 'full long')" "$want"
 

@@ -639,43 +639,50 @@ _banner_tally() {
     REPLY=${(j:  :)seg}
 }
 
-# Claude Code panes by state in orchbus's marks, worst first, and the tmux
-# server orchbus scans, e.g. "cc · default · [!] 2  [*] 1  [=] 9"; long adds
-# a line per session holding panes. orchbus costs ~70 ms, a whole startup
-# budget, so it is skipped when no log is shown.
+# Claude Code panes by state in orchbus's marks, worst first, then the tmux
+# server orchbus scans, e.g. "cc · [!] 2  [*] 1  [=] 9 · default"; long adds
+# a line per session holding panes, the marks padded so the names line up.
+# orchbus costs ~70 ms, a whole startup budget, so it is skipped when no log
+# is shown.
 log_claude() {
     local -a mode=( ${=BANNER_MODE:-tiny nomascot nologs} )
     (( ${mode[(Ie)nologs]} || ${mode[(Ie)off]} )) && return 0
     (( $+commands[orchbus] && $+commands[jq] )) || return 0
-    local -a marks=( '[!]' '[?]' '[*]' '[=]' '[o]' '[.]' ) rows
-    local sess REPLY
+    local -a marks=( '[!]' '[?]' '[*]' '[=]' '[o]' '[.]' ) rows lines
+    local sess seg REPLY
     local -i w
     rows=( ${(f)"$(command orchbus scan --json 2>/dev/null | command jq -r \
         '.[] | select(.agent == "CC")
              | "\(.window | sub(":[0-9]+$"; ""))\t\(.glyph)"')"} )
     (( ${#rows} )) || return 0
     _banner_tally '' $marks
-    banner_log "cc · ${${${TMUX%%,*}:t}:-default} · $REPLY"
-    (( ${mode[(Ie)long]} )) || return 0
-    for sess in ${(u)rows%%$'\t'*}; do
-        (( ${#sess} > w )) && w=${#sess}
+    lines=( "$REPLY" "${${${TMUX%%,*}:t}:-default}" )
+    if (( ${mode[(Ie)long]} )); then
+        for sess in ${(u)rows%%$'\t'*}; do
+            _banner_tally "$sess" $marks
+            lines+=( "$REPLY" "$sess" )
+        done
+    fi
+    for seg sess in "${lines[@]}"; do
+        (( ${#seg} > w )) && w=${#seg}
     done
-    for sess in ${(u)rows%%$'\t'*}; do
-        _banner_tally "$sess" $marks
-        banner_log "cc · ${(r:w:)sess} · $REPLY"
+    for seg sess in "${lines[@]}"; do
+        banner_log "cc · ${(r:w:)seg} · $sess"
     done
     return 0
 }
 
 # Open PRs by state in the pr picker's marks, worst first, and the list's
 # age, e.g. "pr · [!] 2  [c] 1  [✓] 5 · 2h"; long gives a line per repo
-# instead, most recently updated first, the age on the first. Never fetched
-# here: an unfiltered pr saves the list, so it is as fresh as your last look.
+# instead, marks then repo, most recently updated first, the age on the
+# first. Never fetched here: an unfiltered pr saves the list, so it is as
+# fresh as your last look.
 log_pr() {
     local -a mode=( ${=BANNER_MODE:-tiny nomascot nologs} )
     (( ${mode[(Ie)nologs]} || ${mode[(Ie)off]} )) && return 0
-    local cache=${XDG_CACHE_HOME:-$HOME/.cache}/zsh/pr repo age REPLY
-    local -a marks=( '[!]' '[x]' '[c]' '[d]' '[~]' '[?]' '[✓]' ) rows mtime
+    local cache=${XDG_CACHE_HOME:-$HOME/.cache}/zsh/pr repo seg age REPLY
+    local -a marks=( '[!]' '[x]' '[c]' '[d]' '[~]' '[?]' '[✓]' )
+    local -a rows lines mtime
     local -i s w
     [[ -s $cache ]] || return 0
     zmodload -F zsh/stat b:zstat && zmodload zsh/datetime || return 0
@@ -694,11 +701,12 @@ log_pr() {
         return 0
     fi
     for repo in ${(u)rows%%$'\t'*}; do
-        (( ${#repo:t} > w )) && w=${#repo:t}
-    done
-    for repo in ${(u)rows%%$'\t'*}; do
         _banner_tally "$repo" $marks
-        banner_log "pr · ${(r:w:)repo:t} · $REPLY${age:+ · $age}"
+        lines+=( "$REPLY" "${repo:t}" )
+        (( ${#REPLY} > w )) && w=${#REPLY}
+    done
+    for seg repo in "${lines[@]}"; do
+        banner_log "pr · ${(r:w:)seg} · $repo${age:+ · $age}"
         age=
     done
 }
