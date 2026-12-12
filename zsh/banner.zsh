@@ -12,42 +12,45 @@
 #     > ssh · delos-new · ed25519 SHA256:x2/Eb39 · loaded
 #
 # Modes
-#   BANNER_MODE holds words that combine; unset, it is 'micro nologs'. A
-#   set value replaces that default, so full, which hides nothing, draws all
-#   of the banner above. Set it in ~/.zshrc.local; `rcbanner mini` previews
-#   one.
+#   BANNER_MODE holds words from three independent choices; unset, it is
+#   'tiny nomascot nologs'. A set value replaces that default, so full,
+#   which hides nothing, draws all of the banner above. Set it in
+#   ~/.zshrc.local; `rcbanner mini` previews one.
 #
-#   full       mascot, info lines and logs: the banner above
-#   nologs     drops the logs
-#   nomascot   the info lines alone, as a list
-#   mini       two lines: the mascot's head and its δ, the identity; then
+#   size       full (when none is given), mini or tiny; the smallest wins
+#     full     the mascot beside the info lines, as above
+#     mini     two lines: the mascot's head and its δ, the identity; then
 #              the .rc version, startup time and session kind
-#   tiny       one line: the head with the symbol it reads, .rc version,
-#              identity and startup time, from the top line with no blank
-#              above it
-#   micro      tiny's line with >_ for the head, in the prompt's directory blue
+#     tiny     one line: the head with the symbol it reads, .rc version,
+#              identity and startup time, with no blank line above it
+#   nomascot   the mascot's place goes to >_, in the prompt's directory blue
+#   nologs     drops the logs
 #   off        nothing at all
 #
-#   micro beats tiny, tiny beats mini and mini beats nomascot; nologs
-#   combines with any of them. The log funcs run in every mode, off too:
-#   their side effects (ssh-agent) still matter.
+#   The log funcs run in every mode, off too: their side effects
+#   (ssh-agent) still matter.
 #
 #   BANNER_MODE='nomascot nologs'
 #
-#     › isg@zsh
-#     › .rc (v0.11.0) · 77 ms · local
-#     › Wed 11 Jun 2026 · 20:42
+#     >_  isg@zsh
+#         .rc (v0.11.0) · 77 ms · local
+#         Wed 11 Jun 2026 · 20:42
 #
 #   BANNER_MODE='mini nologs'
 #
 #     v q₀  δ(q₀,0)=⟨B,1,R⟩  isg@zsh
 #                            .rc (v0.11.0) · 77 ms · local
 #
+#   BANNER_MODE='mini nomascot nologs'
+#
+#     >_  isg@zsh
+#         .rc (v0.11.0) · 77 ms · local
+#
 #   BANNER_MODE='tiny nologs'
 #
 #   v (q₀,0)  .rc (v0.11.0) · isg@zsh · 77 ms
 #
-#   BANNER_MODE='micro nologs' (the default)
+#   BANNER_MODE='tiny nomascot nologs' (the default)
 #
 #   >_  .rc (v0.11.0) · isg@zsh · 77 ms
 #
@@ -68,8 +71,8 @@
 #                             shown
 #
 # Config
-#   BANNER_MODE=modes          what to draw (default 'micro nologs'): see
-#                              Modes
+#   BANNER_MODE=modes          what to draw (default 'tiny nomascot
+#                              nologs'): see Modes
 #   BANNER_ACCENT=color        mascot color (default: 244, a mid grey that
 #                              holds up on both the dark and light background).
 #                              Any %F{..} value: a base name, or 0-255. Note
@@ -124,7 +127,7 @@ rcbanner() {
 # function form: shells from before this still hold `alias rcs`, which
 # would turn `rcs()` into a parse error and stop the re-source here.
 function rcs {
-    local -a mode=( ${=BANNER_MODE:-micro nologs} )
+    local -a mode=( ${=BANNER_MODE:-tiny nomascot nologs} )
     rcbanner ${mode:#nologs}
 }
 
@@ -274,10 +277,12 @@ if zmodload zsh/datetime 2>/dev/null; then
 fi
 
 banner_render() {
-    local -i i rows width off=${BANNER_INFO_OFFSET:-1}
-    local fn mascot info line head label
+    local -i i rows width nomascot off=${BANNER_INFO_OFFSET:-1}
+    local fn mascot info line head label accent
+    # the prompt's directory colour (isg.zsh-theme), so it follows tt
+    local prompt='%B%F{blue}>_%f%b'
     local -a shell
-    local -a mode=( ${=BANNER_MODE:-micro nologs} )
+    local -a mode=( ${=BANNER_MODE:-tiny nomascot nologs} )
     {
         # consume the log registry — funcs run in the current shell, so
         # exports they make (e.g. SSH_AUTH_SOCK) persist in the session
@@ -285,13 +290,13 @@ banner_render() {
             (( $+functions[$fn] )) && $fn
         done
         (( ${mode[(Ie)off]} )) && return 0
-        (( ${mode[(Ie)micro]} || ${mode[(Ie)tiny]} )) || print
-        if (( ${mode[(Ie)micro]} || ${mode[(Ie)tiny]} )); then
-            head="%F{${BANNER_ACCENT:-244}}"
-            head+="${_banner_head:-${(j: :)${=_banner_mascot[1]}}}%f"
-            # the prompt's directory colour (isg.zsh-theme), so it follows tt
-            (( ${mode[(Ie)micro]} )) && head='%B%F{blue}>_%f%b'
-            info="%F{${BANNER_ACCENT:-244}}(v$_banner_rc)%f"
+        (( nomascot = ${mode[(Ie)nomascot]} ))
+        accent="%F{${BANNER_ACCENT:-244}}"
+        (( ${mode[(Ie)tiny]} )) || print
+        if (( ${mode[(Ie)tiny]} )); then
+            head="${accent}${_banner_head:-${(j: :)${=_banner_mascot[1]}}}%f"
+            (( nomascot )) && head=$prompt
+            info="${accent}(v$_banner_rc)%f"
             shell=( ${_banner_rc:+".rc $info"}
                     ${_banner_info_lines[1]:+"$_banner_info_lines[1]"}
                     ${_banner_ms:+"$_banner_ms ms"} )
@@ -299,16 +304,19 @@ banner_render() {
         elif (( ${mode[(Ie)mini]} )); then
             # the identity, then info_shell's line
             head="${(j: :)${=_banner_mascot[1]}}  ${_banner_mascot[-1]}"
-            print -P -- \
-                "  %F{${BANNER_ACCENT:-244}}${head}%f  ${_banner_info_lines[1]}"
-            info="%F{${BANNER_ACCENT:-244}}(v$_banner_rc)%f"
+            mascot="${accent}${head}%f"
+            (( nomascot )) && head='>_' mascot=$prompt
+            print -P -- "  ${mascot}  ${_banner_info_lines[1]}"
+            info="${accent}(v$_banner_rc)%f"
             shell=( ${_banner_rc:+".rc $info"}
                     ${_banner_ms:+"$_banner_ms ms"}
                     ${_banner_session:+"$_banner_session"} )
             print -P -- "  ${(l:${#head}+2:)}${(j: · :)shell}"
-        elif (( ${mode[(Ie)nomascot]} )); then
-            for info in "${_banner_info_lines[@]}"; do
-                print -P -- "    › ${info}"
+        elif (( nomascot )); then
+            for (( i = 1; i <= ${#_banner_info_lines}; i++ )); do
+                head='  '
+                (( i == 1 )) && head=$prompt
+                print -P -- "  ${head}  ${_banner_info_lines[i]}"
             done
         else
             rows=$(( ${#_banner_mascot} > ${#_banner_info_lines} + off \
@@ -587,7 +595,7 @@ log_tmux() {
 # "cc · [!] 2  [*] 1  [=] 9"; zero counts are left out. orchbus costs
 # ~70 ms, a whole startup budget, so it is skipped when no log is shown.
 log_claude() {
-    local -a mode=( ${=BANNER_MODE:-micro nologs} )
+    local -a mode=( ${=BANNER_MODE:-tiny nomascot nologs} )
     (( ${mode[(Ie)nologs]} || ${mode[(Ie)off]} )) && return 0
     (( $+commands[orchbus] )) || return 0
     local json state mark
@@ -606,7 +614,7 @@ log_claude() {
 # age, e.g. "pr · [!] 2  [c] 1  [✓] 5 · 2h". Never fetched here: an
 # unfiltered pr saves the marks, so the line is as fresh as your last look.
 log_pr() {
-    local -a mode=( ${=BANNER_MODE:-micro nologs} )
+    local -a mode=( ${=BANNER_MODE:-tiny nomascot nologs} )
     (( ${mode[(Ie)nologs]} || ${mode[(Ie)off]} )) && return 0
     local cache=${XDG_CACHE_HOME:-$HOME/.cache}/zsh/pr mark age
     local -a marks seg mtime

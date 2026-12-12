@@ -44,8 +44,7 @@ want+=$'                         .rc (v9.9.9) · 42 ms · local\n'
 check "mini nologs: head, δ, identity, version, time and kind" \
     "$(render 'mini nologs')"$'\n' "$want"
 
-check "mini beats nomascot" \
-    "$(render 'mini nologs nomascot')"$'\n' "$want"
+check "mini beats full" "$(render 'full mini nologs')"$'\n' "$want"
 
 want+=$'\n    > a log line\n'
 check "mini alone keeps the logs" "$(render mini)"$'\n' "$want"
@@ -55,8 +54,8 @@ want="v qB  .rc (v9.9.9) · $user@box · 42 ms"$'\n\n.'
 check "tiny nologs: head, version, identity, time; no blank above" \
     "$(render 'tiny nologs'; echo .)" "$want"
 
-check "tiny beats mini and nomascot" \
-    "$(render 'tiny mini nologs nomascot'; echo .)" "$want"
+check "tiny beats mini and full" \
+    "$(render 'tiny mini full nologs'; echo .)" "$want"
 
 want="v qB  .rc (v9.9.9) · $user@box · 42 ms"
 want+=$'\n\n    > a log line\n\n.'
@@ -68,16 +67,25 @@ check "tiny: the head with its symbol, when the mascot names one" \
     "$(render 'tiny nologs' 'v (qB,0)'; echo .)" "$want"
 
 want=">_  .rc (v9.9.9) · $user@box · 42 ms"$'\n\n.'
-check "micro nologs: tiny's line with >_ for the head" \
-    "$(render 'micro nologs'; echo .)" "$want"
+check "tiny nomascot: >_ for the head" \
+    "$(render 'tiny nomascot nologs'; echo .)" "$want"
 
-check "micro beats tiny" "$(render 'micro tiny nologs'; echo .)" "$want"
-
-check "unset: micro nologs" "$(render ''; echo .)" "$want"
+check "unset: tiny nomascot nologs" "$(render ''; echo .)" "$want"
 
 want=">_  .rc (v9.9.9) · $user@box · 42 ms"
 want+=$'\n\n    > a log line\n\n.'
-check "micro alone keeps the logs" "$(render micro; echo .)" "$want"
+check "tiny nomascot keeps the logs" \
+    "$(render 'tiny nomascot'; echo .)" "$want"
+
+want=$'\n'"  >_  $user@box"$'\n'
+want+=$'      .rc (v9.9.9) · 42 ms · local\n'
+check "mini nomascot: >_ for the head and its δ" \
+    "$(render 'mini nomascot nologs')"$'\n' "$want"
+
+want=$'\n'"  >_  $user@box"$'\n'"      Mon 01 Jan"$'\n'
+want+=$'      .rc (v9.9.9) · 42 ms · local\n'
+check "nomascot: >_ beside the info lines" \
+    "$(render 'nomascot nologs')"$'\n' "$want"
 
 week="$(zsh -f -c '
     source "$1/zsh/banner.zsh"
@@ -124,7 +132,7 @@ redraw="$(ISGRC="$tmp/rc" BANNER_MODE=tiny zsh -f -c '
     rcbanner nomascot nologs
     print -r -- "mode $BANNER_MODE"
 ' _ "$repo" | sed -e $'s/\e\\[[0-9;]*m//g' -e 4d)"
-want=$'\n'"    › $user@$host"$'\n'"    › .rc (v9.9.9) · local"$'\n\n'"mode tiny"
+want=$'\n'"  >_  $user@$host"$'\n'"      .rc (v9.9.9) · local"$'\n\n'"mode tiny"
 check "rcbanner: redraws in the modes given, leaves BANNER_MODE" \
     "$redraw" "$want"
 
@@ -137,7 +145,8 @@ rcs_modes() {
 }
 check "rcs: BANNER_MODE's words, nologs dropped" \
     "$(rcs_modes 'mini nologs')" "[mini]"
-check "rcs: unset BANNER_MODE redraws micro" "$(rcs_modes '')" "[micro]"
+check "rcs: unset BANNER_MODE redraws tiny nomascot" \
+    "$(rcs_modes '')" "[tiny nomascot]"
 check "rcs: nologs alone redraws the full banner" "$(rcs_modes nologs)" "[]"
 
 redraw_week() {
@@ -158,7 +167,7 @@ check "rcbanner week: a frame a day, Monday to Sunday, the startup time" \
     "$(redraw_week week tiny nologs; echo .)" "$want."
 
 # the date and weekday of each frame, from the line nomascot puts it on
-dates="$(redraw_week nomascot week | sed -n 's/^    › \(.*\) · ..:..$/\1/p')"
+dates="$(redraw_week nomascot week | sed -n 's/^      \(.*\) · ..:..$/\1/p')"
 want="$(zsh -f -c '
     zmodload zsh/datetime
     strftime -s dow %u $EPOCHSECONDS; strftime -s hour %H $EPOCHSECONDS
