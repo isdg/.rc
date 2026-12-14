@@ -7,8 +7,8 @@
 --
 -- This replaces <leader>P* and <leader>H*, which spent two shifted top-level
 -- prefixes on four keys between them. The stamps are pts / ptS, t being
--- todo's prefix as in zsh; hr's toggle and locate moved to hh / hl when r and
--- f became its recent and favorites views.
+-- todo's prefix as in zsh; hr's toggle and locate are hh / hl, leaving r, u
+-- and f to the panel's verbs and R and F to its views.
 local map = require("keymaps.leader").map
 local layer = require("keymaps.layer")
 
@@ -18,25 +18,30 @@ end
 
 -- hr.vim (lua/plugins/misc.lua). Locate reveals the current article's row,
 -- opening/refreshing the panel and showing read articles under unread-only.
--- r marks the article being read as read. R and f switch the panel to its
--- recent or favorites view from anywhere, landing on the article being read
--- (again: back to the list). Bookmarks
--- are reading places kept by `hr bookmark`: b opens their verbs, the list
--- being the panel's bookmarks view, newest first; B opens the newest.
-local function mark_read()
-    local path = vim.api.nvim_buf_get_name(0)
-    local hr = vim.g.hr_binary or "hr"
-    vim.system({ hr, "read", path }, { text = true }, vim.schedule_wrap(
-        function(r)
-            if r.code ~= 0 then
-                vim.notify("hr: " .. vim.trim(r.stderr), vim.log.levels.ERROR)
-                return
-            end
-            vim.notify("hr: read " .. vim.fn.fnamemodify(path, ":t"))
-            if vim.fn.bufwinid("hr://reading-list") ~= -1 then
-                vim.cmd.HrRefresh()
-            end
-        end))
+-- r, u and f act on the article being read, as on the panel's row: read,
+-- unread, favorite (a toggle). R and F switch the panel to its recent or
+-- favorites view from anywhere, landing on the article being read (again:
+-- back to the list). Bookmarks are reading places kept by `hr bookmark`:
+-- b opens their verbs, the list being the panel's bookmarks view, newest
+-- first; B opens the newest.
+local function act(verb, done)
+    return function()
+        local path = vim.api.nvim_buf_get_name(0)
+        local hr = vim.g.hr_binary or "hr"
+        vim.system({ hr, verb, path }, { text = true }, vim.schedule_wrap(
+            function(r)
+                if r.code ~= 0 then
+                    vim.notify("hr: " .. vim.trim(r.stderr),
+                        vim.log.levels.ERROR)
+                    return
+                end
+                vim.notify(("hr: %s %s"):format(done,
+                    vim.fn.fnamemodify(path, ":t")))
+                if vim.fn.bufwinid("hr://reading-list") ~= -1 then
+                    vim.cmd.HrRefresh()
+                end
+            end))
+    end
 end
 
 local BOOKMARKS = {
@@ -71,9 +76,11 @@ local CORRUPT = {
 local HR = {
     h = { desc = "toggle", run = "HrToggle" },
     l = { desc = "locate", run = "HrLocate" },
-    r = { desc = "read", run = mark_read },
+    r = { desc = "read", run = act("read", "read") },
+    u = { desc = "unread", run = act("unread", "unread") },
+    f = { desc = "favorite", run = act("fav", "toggled favorite on") },
     R = { desc = "recent", run = "HrView recent" },
-    f = { desc = "favorites", run = "HrView --fav" },
+    F = { desc = "favorites", run = "HrView --fav" },
     b = { desc = "bookmarks", name = "BOOKMARKS", keys = BOOKMARKS },
     B = { desc = "resume", run = "HrResume" },
     c = { desc = "corrupt", name = "CORRUPT", keys = CORRUPT },
