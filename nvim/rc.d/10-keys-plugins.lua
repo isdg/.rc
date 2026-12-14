@@ -18,10 +18,27 @@ end
 
 -- hr.vim (lua/plugins/misc.lua). Locate reveals the current article's row,
 -- opening/refreshing the panel and showing read articles under unread-only.
--- r and f switch the panel to its recent or favorites view from anywhere,
--- landing on the article being read (again: back to the list). Bookmarks
+-- r marks the article being read as read. R and f switch the panel to its
+-- recent or favorites view from anywhere, landing on the article being read
+-- (again: back to the list). Bookmarks
 -- are reading places kept by `hr bookmark`: b opens their verbs, the list
 -- being the panel's bookmarks view, newest first; B opens the newest.
+local function mark_read()
+    local path = vim.api.nvim_buf_get_name(0)
+    local hr = vim.g.hr_binary or "hr"
+    vim.system({ hr, "read", path }, { text = true }, vim.schedule_wrap(
+        function(r)
+            if r.code ~= 0 then
+                vim.notify("hr: " .. vim.trim(r.stderr), vim.log.levels.ERROR)
+                return
+            end
+            vim.notify("hr: read " .. vim.fn.fnamemodify(path, ":t"))
+            if vim.fn.bufwinid("hr://reading-list") ~= -1 then
+                vim.cmd.HrRefresh()
+            end
+        end))
+end
+
 local BOOKMARKS = {
     c = { desc = "create", run = "HrBookmark" },
     l = { desc = "list", run = "HrView bookmarks" },
@@ -54,7 +71,8 @@ local CORRUPT = {
 local HR = {
     h = { desc = "toggle", run = "HrToggle" },
     l = { desc = "locate", run = "HrLocate" },
-    r = { desc = "recent", run = "HrView recent" },
+    r = { desc = "read", run = mark_read },
+    R = { desc = "recent", run = "HrView recent" },
     f = { desc = "favorites", run = "HrView --fav" },
     b = { desc = "bookmarks", name = "BOOKMARKS", keys = BOOKMARKS },
     B = { desc = "resume", run = "HrResume" },
