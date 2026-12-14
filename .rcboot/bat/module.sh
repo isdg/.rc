@@ -8,9 +8,9 @@ link bat "$HOME/.config/bat"
 source "$RC_BOOT/bat/cache.sh"
 hook build_bat_cache ensure_bat_cache
 
-# Linux: newer bat and delta than the distro ships. After the link: it needs
+# Debian: newer bat and delta than the distro ships. After the link: it needs
 # ~/.config/bat/themes to exist before it can test and build the theme cache.
-if [ "$RC_OS" = linux ]; then
-    source "$RC_BOOT/bat/pagers_linux.sh"
-    step install_pagers_linux ensure_pagers_linux
+if [ "$RC_OS" = debian ]; then
+    source "$RC_BOOT/bat/pagers_debian.sh"
+    step install_pagers_debian ensure_pagers_debian
 fi

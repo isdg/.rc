@@ -168,7 +168,23 @@ _relink() {
 RC_BOOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RC_MODE=install
 RC_FAILURES=0
-if [ "$(uname)" = Darwin ]; then RC_OS=darwin; else RC_OS=linux; fi
+
+# darwin, or the os-release ID of a Linux this repo supports; empty for any
+# other system, which boot.sh refuses. RC_UNAME and RC_OS_RELEASE let tests
+# pose as another system.
+_rc_os() {
+    local f id=""
+    if [ "${RC_UNAME:-$(uname)}" = Darwin ]; then echo darwin; return; fi
+    for f in ${RC_OS_RELEASE:-/etc/os-release /usr/lib/os-release}; do
+        [ -r "$f" ] || continue
+        id="$(sed -n 's/^ID=//p' "$f" | tr -d "\"'")"
+        break
+    done
+    case "$id" in
+        debian) echo "$id" ;;
+    esac
+}
+RC_OS="$(_rc_os)"
 
 # Repo paths whose link changed in this run, one per line, so a hook can redo
 # expensive work (bat's cache) only when its link moved.

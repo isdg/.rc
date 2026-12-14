@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Component: pagers and pager helpers (Linux)
+# Component: pagers and pager helpers (Debian)
 #
 # The dotfiles hard-wire two pager helpers that Debian either renames or does
 # not package at all, and both failed silently:
@@ -44,7 +44,7 @@ _bat_reads_repo_themes() {
     return 0
 }
 
-ensure_pagers_linux() {
+ensure_pagers_debian() {
     echo "[STEP] Verifying pagers..."
     local failed=0
 
@@ -88,7 +88,7 @@ _bat_release_arch() {
     esac
 }
 
-_install_bat_release_linux() {
+_install_bat_release_debian() {
     local arch; arch="$(_bat_release_arch)"
     if [ -z "$arch" ]; then
         echo "[WARN] no bat release for $(uname -m) — previews keep the distro's bat"
@@ -130,7 +130,7 @@ _install_bat_release_linux() {
 
 # Debian names it batcat; bridge that to the `bat` every config here expects,
 # then make sure that bat is new enough to read the repo's own themes.
-_install_bat_linux() {
+_install_bat_debian() {
     if ! _have bat && ! _have batcat; then
         case "$(detect_package_manager)" in
             apt)    _apt_install "bat" bat ;;
@@ -162,7 +162,7 @@ _install_bat_linux() {
         echo "[OK] bat $(bat --version | cut -d' ' -f2) reads the repo themes ($(command -v bat))"
     else
         echo "[INFO] bat $(bat --version | cut -d' ' -f2) cannot parse bat/themes/vs_*.tmTheme — fetching a current release..."
-        _install_bat_release_linux || true
+        _install_bat_release_debian || true
     fi
 
     # Register vs_dark/vs_light so $BAT_THEME (zsh/isg.zsh-theme) resolves.
@@ -184,7 +184,7 @@ _delta_release_arch() {
     esac
 }
 
-_install_delta_linux() {
+_install_delta_debian() {
     if _have delta; then
         echo "[SKIP] delta already on PATH ($(command -v delta))"
         return 0
@@ -245,9 +245,9 @@ _install_delta_linux() {
     rm -rf "$unpack" "$tmp"
 }
 
-install_pagers_linux() {
+install_pagers_debian() {
     echo "[STEP] Installing pagers (bat, delta)..."
-    _install_bat_linux
-    _install_delta_linux
+    _install_bat_debian
+    _install_delta_debian
     echo "[OK] Pagers ready"
 }

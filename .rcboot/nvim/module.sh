@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Module: neovim, its fragments and plugins. On Linux, a release build when
+# Module: neovim, its fragments and plugins. On Debian, a release build when
 # the distro's is too old.
 
 link nvim "$HOME/.config/nvim"
@@ -17,9 +17,9 @@ fragment nvim/rc.d/09-keys-lsp.lua
 fragment nvim/rc.d/10-keys-plugins.lua
 fragment nvim/rc.d/11-colors.lua
 
-if [ "$RC_OS" = linux ]; then
-    source "$RC_BOOT/nvim/neovim_linux.sh"
-    step install_neovim_linux ensure_neovim_linux
+if [ "$RC_OS" = debian ]; then
+    source "$RC_BOOT/nvim/neovim_debian.sh"
+    step install_neovim_debian ensure_neovim_debian
 fi
 
 source "$RC_BOOT/nvim/plugins.sh"

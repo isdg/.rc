@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Component: argocd CLI (Linux only — Darwin takes it from the Brewfile).
+# Component: argocd CLI (Debian only — Darwin takes it from the Brewfile).
 # No distro ships it, so this pulls the official release binary. Unlike the
 # Neovim build it arrives bare rather than in a tarball, so there is nothing
 # to unpack — just mark it executable and drop it in ~/.local/bin (on PATH
@@ -13,7 +13,7 @@ _argocd_release_arch() {
     esac
 }
 
-ensure_argocd_linux() {
+ensure_argocd_debian() {
     echo "[STEP] Verifying argocd..."
     if command -v argocd > /dev/null 2>&1; then
         echo "[OK] $(argocd version --client --short 2>/dev/null || echo 'argocd installed')"
@@ -23,7 +23,7 @@ ensure_argocd_linux() {
     fi
 }
 
-install_argocd_linux() {
+install_argocd_debian() {
     echo "[STEP] Installing argocd CLI..."
 
     # No version floor, unlike nvim: nothing in this repo requires a particular

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Component: modern Neovim (Linux)
+# Component: modern Neovim (Debian)
 #
 # nvim/init.lua needs Neovim >= 0.11: the terminal-mode 'guicursor' entry in
 # 00-options.lua and the pinned mason-lspconfig and gitsigns all require it.
@@ -55,7 +55,7 @@ _nvim_release_arch() {
     esac
 }
 
-ensure_neovim_linux() {
+ensure_neovim_debian() {
     echo "[STEP] Verifying Neovim version..."
     local version
     version="$(_nvim_installed_version)"
@@ -70,7 +70,7 @@ ensure_neovim_linux() {
     echo "[OK] nvim $version ($(_nvim_bin))"
 }
 
-install_neovim_linux() {
+install_neovim_debian() {
     echo "[STEP] Checking Neovim version..."
 
     local version

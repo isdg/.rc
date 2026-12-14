@@ -11,7 +11,7 @@ ensure_fzf_darwin() {
     fi
 }
 
-ensure_fzf_linux() {
+ensure_fzf_debian() {
     echo "[STEP] Verifying fzf..."
     local failed=0
     if [ -d "$HOME/.fzf" ]; then
@@ -48,7 +48,7 @@ install_fzf_darwin() {
     fi
 }
 
-install_fzf_linux() {
+install_fzf_debian() {
     echo "[STEP] Setting up fzf keybindings..."
 
     # We install fzf from source even when the distro packages it: this config

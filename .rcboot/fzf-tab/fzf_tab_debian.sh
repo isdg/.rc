@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Component: fzf-tab (Linux only - Darwin uses homebrew)
+# Component: fzf-tab (Debian only - Darwin uses homebrew)
 
 FZF_TAB_TAG=v1.3.0
 
@@ -9,7 +9,7 @@ _fzf_tab_tag() {
     git -C "$(_fzf_tab_dir)" describe --tags --exact-match 2>/dev/null
 }
 
-ensure_fzf_tab_linux() {
+ensure_fzf_tab_debian() {
     echo "[STEP] Verifying fzf-tab..."
     local tag; tag="$(_fzf_tab_tag)"
     if [ "$tag" = "$FZF_TAB_TAG" ]; then
@@ -21,7 +21,7 @@ ensure_fzf_tab_linux() {
     fi
 }
 
-install_fzf_tab_linux() {
+install_fzf_tab_debian() {
     echo "[STEP] Installing fzf-tab..."
     local dir; dir="$(_fzf_tab_dir)"
     if [ ! -d "$dir" ]; then

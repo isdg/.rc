@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Bootstrap script for Darwin and Linux
+# Bootstrap script for Darwin and Debian
 # Assembles modular components for dotfiles setup
 #
 # Usage:
@@ -25,14 +25,18 @@ parse_args "$@"
 
 case "$RC_OS" in
     darwin) OS_NAME=Darwin ;;
-    linux)
-        OS_NAME=Linux
+    debian)
+        OS_NAME=Debian
         # Everything this script installs because the distro's own copy is too
         # old — neovim, bat, delta — lands in ~/.local/bin, which only .zshrc
         # puts on PATH. This script runs under bash, so without this line both
         # the install steps and every --ensure check measure the older /usr/bin
         # copy and report a failure on a machine that is actually fine.
         export PATH="$HOME/.local/bin:$HOME/.elan/bin:$PATH"
+        ;;
+    *)
+        echo "[FAIL] Unsupported system: boot.sh knows Darwin and Debian" >&2
+        exit 1
         ;;
 esac
 

@@ -85,9 +85,9 @@ rm -rf "$tmp/home"
 (
     HOME="$tmp/home" DOTFILES_DIR="$tmp/dots"
     source "$repo/.rcboot/lib.sh"
-    RC_OS=linux
+    RC_OS=debian
     source "$here/module.sh"
 ) > /dev/null 2>&1
-check "Linux links nothing" test ! -e "$tmp/home/Library"
+check "Debian links nothing" test ! -e "$tmp/home/Library"
 
 [ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }

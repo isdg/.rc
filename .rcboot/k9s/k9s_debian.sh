@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Component: k9s (Linux only — Darwin takes it from the Brewfile).
+# Component: k9s (Debian only — Darwin takes it from the Brewfile).
 #
 # This repo configures k9s but never installed it: the skins directory and
 # plugins.yaml are symlinked by k9s/module.sh, toggle_theme.sh flips the active
@@ -8,7 +8,7 @@
 # config verified [OK] against a command that was not there.
 #
 # No distro ships a current k9s, so this pulls the official release, same idea
-# as argocd_linux.sh. Unlike argocd's bare binary it arrives as a tarball, so
+# as argocd_debian.sh. Unlike argocd's bare binary it arrives as a tarball, so
 # there is one extraction step.
 
 _k9s_release_arch() {
@@ -22,7 +22,7 @@ _k9s_release_arch() {
     esac
 }
 
-ensure_k9s_linux() {
+ensure_k9s_debian() {
     echo "[STEP] Verifying k9s..."
     if command -v k9s > /dev/null 2>&1; then
         echo "[OK] k9s installed ($(command -v k9s))"
@@ -32,7 +32,7 @@ ensure_k9s_linux() {
     fi
 }
 
-install_k9s_linux() {
+install_k9s_debian() {
     echo "[STEP] Installing k9s..."
 
     if command -v k9s > /dev/null 2>&1; then

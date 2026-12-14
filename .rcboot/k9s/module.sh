@@ -101,8 +101,8 @@ seed_k9s_skin() {
 }
 hook seed_k9s_skin _check_k9s_skin
 
-# Linux: the official release binary; Darwin takes it from the Brewfile.
-if [ "$RC_OS" = linux ]; then
-    source "$RC_BOOT/k9s/k9s_linux.sh"
-    step install_k9s_linux ensure_k9s_linux
+# Debian: the official release binary; Darwin takes it from the Brewfile.
+if [ "$RC_OS" = debian ]; then
+    source "$RC_BOOT/k9s/k9s_debian.sh"
+    step install_k9s_debian ensure_k9s_debian
 fi
