@@ -33,14 +33,18 @@ local function extend(keys, typed, ch)
     end
 end
 
-local function hint(name, keys)
+local function sorted(keys)
     local order = vim.tbl_keys(keys)
     table.sort(order, function(a, b)
         if a:lower() ~= b:lower() then return a:lower() < b:lower() end
         return a > b -- 'T' after 't', so a pair reads as one entry
     end)
+    return order
+end
+
+local function hint(name, keys)
     local chunks = { { "-- " .. name .. " --  ", "ModeMsg" } }
-    for _, key in ipairs(order) do
+    for _, key in ipairs(sorted(keys)) do
         chunks[#chunks + 1] = { key, "Special" }
         chunks[#chunks + 1] = { " " .. keys[key].desc .. "   " }
     end
@@ -59,18 +63,62 @@ local function fit(chunks)
     return out
 end
 
+-- One key a line, with an arrow on a sub-layer: the whole layer, where the
+-- hint has to drop whatever overflows the command line.
+function M.help_lines(keys)
+    local width = 0
+    for key in pairs(keys) do width = math.max(width, #key) end
+    local lines = {}
+    for _, key in ipairs(sorted(keys)) do
+        local entry = keys[key]
+        lines[#lines + 1] = ("  %-" .. width .. "s  %s%s  "):format(key,
+            entry.desc, entry.keys and " ->" or "")
+    end
+    return lines
+end
+
+-- A borderless float above the command line, at the right edge.
+local function show_help(keys)
+    local lines = M.help_lines(keys)
+    local buf = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+    local width = math.max(unpack(vim.tbl_map(vim.fn.strdisplaywidth, lines)))
+    local height = math.min(#lines, vim.o.lines - vim.o.cmdheight - 2)
+    local win = vim.api.nvim_open_win(buf, false, {
+        relative = "editor", style = "minimal", border = "none",
+        row = vim.o.lines - vim.o.cmdheight - 1 - height,
+        col = vim.o.columns - width, width = width, height = height,
+        focusable = false, noautocmd = true,
+    })
+    vim.cmd.redraw()
+    return win
+end
+
+local function hide_help(win)
+    if win and vim.api.nvim_win_is_valid(win) then
+        vim.api.nvim_win_close(win, true)
+    end
+end
+
 -- Read chars until they spell a key: its entry, or nil when they leave.
-local function read(name, keys)
-    local typed = ""
+-- "/" toggles the help, unless the layer binds it; the help stays up for the
+-- keys typed next, and the second value says whether it was up.
+local function read(name, keys, help)
+    local typed, win = "", help and show_help(keys) or nil
     repeat
         vim.api.nvim_echo(fit(hint(name, reach(keys, typed))), false, {})
         local ok, ch = pcall(vim.fn.getcharstr)
         -- Cleared before the action draws.
         vim.api.nvim_echo({ { "" } }, false, {})
-        if not ok then return end -- <C-c>
-        typed = extend(keys, typed, ch)
+        if not ok then break end -- <C-c>
+        if ch == "/" and typed == "" and not keys["/"] then
+            if win then hide_help(win); win = nil else win = show_help(keys) end
+        else
+            typed = extend(keys, typed, ch)
+        end
     until not typed or keys[typed]
-    return typed and keys[typed]
+    hide_help(win)
+    return typed and keys[typed], win ~= nil
 end
 
 --- Open a layer and run keys until one of them ends it.
@@ -78,17 +126,19 @@ end
 ---       or { desc = ..., name = "SUB", keys = {...} } to hand off to a sub-layer
 --- A key of several chars is typed in turn, the hint narrowing as it goes; no
 --- key may be a prefix of another, since the shorter one would always win.
+--- "/" shows every key in a float, kept up through sub-layers and stays.
 --- Esc, <C-c> and any unbound key leave, matching how the tmux tables behave;
 --- `stay` is the per-key opt-in that makes a verb repeat: true, or a function
 --- asked before the verb runs, for a verb that only sometimes may keep keys.
 --- A sub-layer replaces its parent rather than nesting inside it, so leaving
 --- one leaves them all -- which is what `switch-client -T splits` does to the
 --- plugins table.
-function M.open(name, keys)
+function M.open(name, keys, help)
     while true do
-        local entry = read(name, keys)
+        local entry
+        entry, help = read(name, keys, help)
         if not entry then return end
-        if entry.keys then return M.open(entry.name, entry.keys) end
+        if entry.keys then return M.open(entry.name, entry.keys, help) end
         local stay = entry.stay
         if type(stay) == "function" then stay = stay() end
         local ok, err = pcall(function()

@@ -1,4 +1,5 @@
--- keymaps/layer.lua: single and multi-character keys, Russian twins, the hint.
+-- keymaps/layer.lua: single and multi-character keys, Russian twins, the hint
+-- and the help float.
 --   nvim --clean --headless -l nvim/tests/layer_keys.lua
 local nvim = vim.fs.dirname(vim.fs.dirname(vim.fs.abspath(arg[0])))
 vim.opt.rtp:prepend(nvim)
@@ -31,8 +32,16 @@ local KEYS = {
     tS = verb("tS"),
     ts = verb("ts"),
     n = verb("n", true),
+    x = { desc = "sub", name = "X", keys = { y = verb("y") } },
 }
+local floats
+local open_win = vim.api.nvim_open_win
+vim.api.nvim_open_win = function(...)
+    floats = floats + 1
+    return open_win(...)
+end
 local function press(...)
+    floats = 0
     queue, hints, ran = { ... }, {}, {}
     layer.open("T", KEYS)
     return ran
@@ -55,6 +64,18 @@ check("the hint narrows to what the typed keys still reach",
     hints[2] == "-- T --  ts ts   tS tS   ", hints)
 check("a pair lists lowercase first",
     vim.startswith(hints[1], "-- T --  a a   A A   dl dl   "), hints)
+
+local lines = layer.help_lines({ a = KEYS.a, x = KEYS.x, dl = KEYS.dl })
+check("help lists every key, a sub-layer marked", vim.deep_equal(lines,
+    { "  a   a  ", "  dl  dl  ", "  x   sub ->  " }), lines)
+check("/ opens the help and leaves the next key to the layer",
+    vim.deep_equal(press("/", "a"), { "a" }) and floats == 1, floats)
+check("/ again closes it",
+    vim.deep_equal(press("/", "/", "a"), { "a" }) and floats == 1, floats)
+check("the help follows into a sub-layer",
+    vim.deep_equal(press("/", "x", "y"), { "y" }) and floats == 2, floats)
+check("no float is left behind", #vim.api.nvim_list_wins() == 1,
+    vim.api.nvim_list_wins())
 
 io.stdout:write(failed == 0 and "ok\n" or ("%d failed\n"):format(failed))
 os.exit(failed == 0 and 0 or 1)
