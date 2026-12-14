@@ -132,13 +132,7 @@ _install_bat_release_debian() {
 # then make sure that bat is new enough to read the repo's own themes.
 _install_bat_debian() {
     if ! _have bat && ! _have batcat; then
-        case "$(detect_package_manager)" in
-            apt)    _apt_install "bat" bat ;;
-            dnf)    sudo dnf install -y bat || true ;;
-            yum)    sudo yum install -y bat || true ;;
-            pacman) sudo pacman -S --noconfirm bat || true ;;
-            zypper) sudo zypper install -y bat || true ;;
-        esac
+        _apt_install "bat" bat
     fi
 
     # `bat` is bacula-console-qt on Debian, so the package installs /usr/bin/
@@ -190,18 +184,11 @@ _install_delta_debian() {
         return 0
     fi
 
-    # git-delta is the correct package name where it exists (trixie+, Fedora,
-    # Arch). The bare `delta` package is a different program — never use it.
-    case "$(detect_package_manager)" in
-        apt)
-            if apt-cache show git-delta 2>/dev/null | grep -q '^Package:'; then
-                sudo apt-get install -y git-delta || true
-            fi
-            ;;
-        dnf)    sudo dnf install -y git-delta || true ;;
-        pacman) sudo pacman -S --noconfirm git-delta || true ;;
-        zypper) sudo zypper install -y git-delta || true ;;
-    esac
+    # git-delta is the correct package name where it exists (trixie+). The
+    # bare `delta` package is a different program — never use it.
+    if apt-cache show git-delta 2>/dev/null | grep -q '^Package:'; then
+        sudo apt-get install -y git-delta || true
+    fi
 
     if _have delta; then
         echo "[OK] delta installed from the package manager ($(command -v delta))"
