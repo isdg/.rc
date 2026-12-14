@@ -121,6 +121,9 @@ LAYOUT
                     home; standalone skills link into ~/.agents/skills
     lima/           Debian VM template with this repo bootstrapped inside;
                     launched by hand (lima/README.txt)
+    nixos/          flake for NixOS hosts: packages by level, the Lima VM
+                    host and its guest module; a machine's own
+                    hosts/<postfix>.nix lives on its setup/<machine> branch
     oui/            .ouirc, the typing test's defaults; linked to
                     ~/.ouirc (history goes to ~/.rcstate instead)
     plc/            palace notes system (README.txt); plcrc, linked to

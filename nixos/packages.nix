@@ -1,0 +1,35 @@
+# The package set, cut by level like darwin/Brewfile and packages/debian.sh.
+# .rcboot/packages/commands.sh lists what each level must provide; keep the
+# two in step.
+{ config, lib, pkgs, ... }:
+let
+  level = config.rc.level;
+  # rr and ltrace are x86_64 only; drop what this platform cannot build.
+  available = lib.filter
+    (p: lib.meta.availableOn pkgs.stdenv.hostPlatform p);
+in
+{
+  options.rc.level = lib.mkOption {
+    type = lib.types.ints.between 1 3;
+    default = 3;
+    description = "The bootstrap level whose packages this host carries.";
+  };
+
+  config = {
+    environment.systemPackages = available (with pkgs;
+      lib.optionals (level >= 1) [
+        zsh git curl wget tmux vim mg man-pages
+      ]
+      ++ lib.optionals (level >= 2) [
+        fzf ripgrep tig gh zoxide jq tree htop emacs-nox bat delta
+      ]
+      ++ lib.optionals (level >= 3) [
+        neovim nodejs-slim python3 w3m sd prettier glow tree-sitter
+        go cargo rustc gcc gnumake pkg-config zig
+        gdb lldb delve py-spy rr strace ltrace
+        qemu qemu-utils k9s argocd
+      ]);
+
+    fonts.packages = lib.optionals (level >= 3) [ pkgs.jetbrains-mono ];
+  };
+}
