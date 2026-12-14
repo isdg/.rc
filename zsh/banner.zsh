@@ -6,7 +6,7 @@
 #   ┄┴─┴─┴─┴─┴─┴┄
 #   δ(q₀,0)=⟨B,1,R⟩
 #
-#     > tm  · *default:9(rc*)
+#     > tm  · *default:9 (rc*)
 #     > cc  · [!] 1  [*] 2  [=] 6
 #     > pr  · [!] 1  [✓] 4 · 2h
 #     > ssh · delos-new · ed25519 SHA256:x2/Eb39 · loaded
@@ -501,17 +501,17 @@ banner_net_info() {
 }
 
 # tmux, one laconic line — the whole server picture as slug:sessions, with the
-# attached sessions named in brackets, e.g. "tm · a:1 *default:9(rc*) misc:4".
-# A server with nothing attached carries no bracket at all, so the eye lands on
-# the session actually holding a client.
+# attached sessions named in brackets, e.g.
+# "tm · a:1 *default:9 (rc*) misc:4". A server with nothing attached carries
+# no bracket at all, so the eye lands on the session actually holding a client.
 # Every socket in $TMUX_TMPDIR/tmux-$UID is one server; a stale one answers
 # nothing and is skipped, so only live servers are listed, socket order.
 # list-sessions prints a client count per session — 0 means detached, and a
-# session held by two windows scores two stars: "default:9(rc**)".
+# session held by two windows scores two stars: "default:9 (rc**)".
 # A client attached over ssh spends a "#" instead, so "misc*#" is one local
 # window plus one remote one and "work#" is a session nobody here is watching.
-# The server this very shell sits in gets a leading star — "*default:10(rc*)"
-# — so the picture says which of several servers you are actually inside.
+# The server this very shell sits in gets a leading star, "*default:10 (rc*)",
+# so the picture says which of several servers you are actually inside.
 # $TMUX is "<socket>,<pid>,<session>"; both sides go through :A because
 # /tmp is a symlink on darwin and the glob and $TMUX spell it differently.
 # Silent when tmux is absent or no server is alive.
@@ -577,7 +577,7 @@ log_tmux() {
             attached+=( "${sess}${(l:n-r::*:)}${(l:r::#:)}" )
         done
         mark=""
-        (( ${#attached} )) && mark="(${(j:,:)attached})"
+        (( ${#attached} )) && mark=" (${(j:,:)attached})"
         self=""
         [[ -n $here && ${sock:A} == $here ]] && self="*"
         if (( long )); then
