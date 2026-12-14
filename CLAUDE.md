@@ -1,6 +1,6 @@
 # .rc
 
-Dotfiles for Darwin and Linux. `README.txt` holds the layout and the
+Dotfiles for Darwin and Debian. `README.txt` holds the layout and the
 bootstrap; this file holds the rules for changing them.
 
 ## Principles
@@ -22,8 +22,9 @@ bootstrap; this file holds the rules for changing them.
 - **Screen-centric, zen.** One centred text column (`ghostty` padding, set
   by `ww`), hidden titlebar, quiet status lines. New UI adds no chrome,
   borders or colour that competes with the text.
-- **Darwin first, Linux where it can.** Modules branch on `$RC_OS`; a
-  Darwin-only tool says so instead of failing on Linux.
+- **Darwin first, then Debian.** Modules branch on `$RC_OS` (`darwin`,
+  `debian`); a Darwin-only tool says so instead of failing on Debian, and
+  boot.sh refuses any other system.
 
 ## Delivery
 
@@ -63,7 +64,7 @@ bootstrap; this file holds the rules for changing them.
 - Shell, tmux, vim and nvim behaviour goes in a numbered `rc.d/NN-name`
   fragment, enabled with `fragment` in its module.
 - Packages go in `darwin/Brewfile` under their level with a why-comment, and
-  in `.rcboot/packages/linux.sh` where Linux has them.
+  in `.rcboot/packages/debian.sh` where Debian has them.
 - Every install has an ensure function, so `boot.sh --ensure` reports drift.
 - Machine-only facts go in `~/.zshrc.local` or a `*.local` file; per-machine
   state (`*-active.*`) stays gitignored.

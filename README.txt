@@ -2,7 +2,7 @@
 RUN-COMMANDS
 ============
 
-A minimal, keyboard-driven only dev environment for Darwin and Linux.
+A minimal, keyboard-driven only dev environment for Darwin and Debian.
 Built for hardware systems programming and large codebases where heavy
 IDEs feel sluggish, overloaded.
 
@@ -51,7 +51,7 @@ Clone into ~/.rc:
     > git clone https://github.com/isdg/.rc.git "$HOME/.rc"
     > cd "$HOME/.rc"
 
-Run the bootstrap (one script for Darwin and Linux):
+Run the bootstrap (one script for Darwin and Debian):
 
     > ./.rcboot/boot.sh
 
@@ -72,7 +72,7 @@ modules by level, in run order; --level=N runs those up to N:
 
     > ./.rcboot/boot.sh --level=2
 
-Packages follow the level too: darwin/Brewfile and the Linux lists are cut
+Packages follow the level too: darwin/Brewfile and the Debian lists are cut
 by it. Going down a level switches off the fragments above it; packages
 stay installed.
 

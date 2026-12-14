@@ -22,7 +22,7 @@ already has the change: recording it is a commit, never a re-install.
   sibling module, and copy its shape:
   - Homebrew formula or cask: `darwin/Brewfile`, in the lowest level block
     whose tools need it, with a short why-comment like its neighbours;
-    Linux too where `.rcboot/packages/linux.sh` can install it.
+    Debian too where `.rcboot/packages/debian.sh` can install it.
   - A tool's config file: `<tool>/` at the repo root, put in place by
     `.rcboot/<tool>/module.sh` with `link`, or `seed` when the tool
     rewrites the file itself.
