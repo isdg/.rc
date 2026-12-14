@@ -100,9 +100,51 @@ local function hide_help(win)
     end
 end
 
+-- Every verb the layer reaches, sub-layers walked: { keys, label, run } in
+-- hint order, the label being the descs along the way.
+function M.flatten(keys, prefix, label)
+    local out = {}
+    for _, key in ipairs(sorted(keys)) do
+        local entry = keys[key]
+        local seq = (prefix or "") .. key
+        local desc = (label and label .. " > " or "") .. entry.desc
+        if entry.keys then
+            vim.list_extend(out, M.flatten(entry.keys, seq, desc))
+        else
+            out[#out + 1] = { keys = seq, label = desc, run = entry.run }
+        end
+    end
+    return out
+end
+
+-- The verbs in fzf, framed by fzf#wrap like the other fzf.vim pickers; the
+-- pick runs as if its keys were typed.
+local function pick(keys)
+    local verbs, lines, width = M.flatten(keys), {}, 0
+    for _, v in ipairs(verbs) do width = math.max(width, #v.keys) end
+    for i, v in ipairs(verbs) do
+        lines[i] = ("%-" .. width .. "s  %s"):format(v.keys, v.label)
+    end
+    vim.fn["fzf#run"](vim.fn["fzf#wrap"]("layer", {
+        source = lines,
+        options = { "+m", "--prompt", "Keys:> " },
+        sink = function(line)
+            local seq = line:match("^(%S+)")
+            for _, v in ipairs(verbs) do
+                if v.keys == seq then
+                    if type(v.run) == "function" then v.run()
+                    else vim.cmd(v.run) end
+                    return
+                end
+            end
+        end,
+    }))
+end
+
 -- Read chars until they spell a key: its entry, or nil when they leave.
 -- "/" toggles the help, unless the layer binds it; the help stays up for the
--- keys typed next, and the second value says whether it was up.
+-- keys typed next, and the second value says whether it was up. ":" leaves
+-- for a fuzzy pick of every verb below.
 local function read(name, keys, help)
     local typed, win = "", help and show_help(keys) or nil
     repeat
@@ -111,7 +153,10 @@ local function read(name, keys, help)
         -- Cleared before the action draws.
         vim.api.nvim_echo({ { "" } }, false, {})
         if not ok then break end -- <C-c>
-        if ch == "/" and typed == "" and not keys["/"] then
+        if ch == ":" and typed == "" and not keys[":"] then
+            hide_help(win)
+            return { run = function() pick(keys) end }, win ~= nil
+        elseif ch == "/" and typed == "" and not keys["/"] then
             if win then hide_help(win); win = nil else win = show_help(keys) end
         else
             typed = extend(keys, typed, ch)
@@ -126,7 +171,8 @@ end
 ---       or { desc = ..., name = "SUB", keys = {...} } to hand off to a sub-layer
 --- A key of several chars is typed in turn, the hint narrowing as it goes; no
 --- key may be a prefix of another, since the shorter one would always win.
---- "/" shows every key in a float, kept up through sub-layers and stays.
+--- "/" shows every key in a float, kept up through sub-layers and stays;
+--- ":" fuzzy-picks a verb from this layer down.
 --- Esc, <C-c> and any unbound key leave, matching how the tmux tables behave;
 --- `stay` is the per-key opt-in that makes a verb repeat: true, or a function
 --- asked before the verb runs, for a verb that only sometimes may keep keys.
