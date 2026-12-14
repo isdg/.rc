@@ -10,13 +10,16 @@ _bundle() {
 
 ensure_packages_darwin() {
     echo "[STEP] Verifying packages (Brewfile, level $RC_LEVEL)..."
+    local failed=0
     if _bundle check > /dev/null 2>&1; then
         echo "[OK] All Brewfile packages installed"
     else
         echo "[FAIL] Some Brewfile packages are missing:"
         _bundle check 2>&1 | grep -v "^Using" || true
-        return 1
+        failed=1
     fi
+    ensure_commands || failed=1
+    return $failed
 }
 
 install_packages_darwin() {
