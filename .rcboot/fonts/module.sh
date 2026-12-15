@@ -2,4 +2,9 @@
 # Module: fonts.
 
 source "$RC_BOOT/fonts/fonts.sh"
-step "install_fonts_$RC_OS" "ensure_fonts_$RC_OS"
+# Darwin's font folder, or the XDG one that fontconfig reads on Debian and
+# NixOS alike.
+case "$RC_OS" in
+    darwin) step install_fonts_darwin ensure_fonts_darwin ;;
+    *)      step install_fonts_xdg ensure_fonts_xdg ;;
+esac

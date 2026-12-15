@@ -181,7 +181,7 @@ _rc_os() {
         break
     done
     case "$id" in
-        debian) echo "$id" ;;
+        debian | nixos) echo "$id" ;;
     esac
 }
 RC_OS="$(_rc_os)"

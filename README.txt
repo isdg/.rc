@@ -2,9 +2,9 @@
 RUN-COMMANDS
 ============
 
-A minimal, keyboard-driven only dev environment for Darwin and Debian.
-Built for hardware systems programming and large codebases where heavy
-IDEs feel sluggish, overloaded.
+A minimal, keyboard-driven only dev environment for Darwin, Debian and
+NixOS. Built for hardware systems programming and large codebases where
+heavy IDEs feel sluggish, overloaded.
 
 Includes configs for:
   - zsh (plain zsh, no framework + isg theme (forked from sobole) + fzf,
@@ -51,7 +51,7 @@ Clone into ~/.rc:
     > git clone https://github.com/isdg/.rc.git "$HOME/.rc"
     > cd "$HOME/.rc"
 
-Run the bootstrap (one script for Darwin and Debian):
+Run the bootstrap (one script for Darwin, Debian and NixOS):
 
     > ./.rcboot/boot.sh
 
@@ -72,9 +72,9 @@ modules by level, in run order; --level=N runs those up to N:
 
     > ./.rcboot/boot.sh --level=2
 
-Packages follow the level too: darwin/Brewfile and the Debian lists are cut
-by it. Going down a level switches off the fragments above it; packages
-stay installed.
+Packages follow the level too: darwin/Brewfile, the Debian lists and the
+NixOS flake are cut by it. Going down a level switches off the fragments
+above it; packages stay installed.
 
 Any level can be verified without changing anything:
 
@@ -119,8 +119,8 @@ LAYOUT
                     reopening a project skips the reindex (Darwin)
     codex/          config, AGENTS.md, hooks and rules link into the Codex
                     home; standalone skills link into ~/.agents/skills
-    lima/           Debian VM template with this repo bootstrapped inside;
-                    launched by hand (lima/README.txt)
+    lima/           Debian and NixOS VM templates with this repo
+                    bootstrapped inside; launched by hand (lima/README.txt)
     nixos/          flake for NixOS hosts: packages by level, the Lima VM
                     host and its guest module; a machine's own
                     hosts/<postfix>.nix lives on its setup/<machine> branch

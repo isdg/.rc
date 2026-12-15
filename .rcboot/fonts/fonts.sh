@@ -24,7 +24,7 @@ ensure_fonts_darwin() {
     return $failed
 }
 
-ensure_fonts_debian() {
+ensure_fonts_xdg() {
     local dotfiles_dir="${DOTFILES_DIR:-$HOME/.rc}"
     echo "[STEP] Verifying fonts..."
     if [ ! -d "$dotfiles_dir/fonts" ]; then
@@ -62,7 +62,7 @@ install_fonts_darwin() {
     fi
 }
 
-install_fonts_debian() {
+install_fonts_xdg() {
     local dotfiles_dir="${DOTFILES_DIR:-$HOME/.rc}"
 
     echo "[STEP] Installing fonts..."

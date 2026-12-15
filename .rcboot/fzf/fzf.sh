@@ -86,3 +86,19 @@ install_fzf_debian() {
 
     echo "[OK] fzf ready"
 }
+
+# NixOS: fzf comes from the flake, new enough for --zsh, which is all the
+# shell integration .zshrc needs.
+install_fzf_nixos() {
+    echo "[SKIP] fzf comes from the flake (nixos/packages.nix)"
+}
+
+ensure_fzf_nixos() {
+    echo "[STEP] Verifying fzf..."
+    if fzf --zsh > /dev/null 2>&1; then
+        echo "[OK] fzf $(fzf --version | cut -d' ' -f1) with --zsh"
+    else
+        echo "[FAIL] fzf missing or too old for --zsh"
+        return 1
+    fi
+}

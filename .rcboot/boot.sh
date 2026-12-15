@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Bootstrap script for Darwin and Debian
+# Bootstrap script for Darwin, Debian and NixOS
 # Assembles modular components for dotfiles setup
 #
 # Usage:
@@ -34,8 +34,10 @@ case "$RC_OS" in
         # copy and report a failure on a machine that is actually fine.
         export PATH="$HOME/.local/bin:$HOME/.elan/bin:$PATH"
         ;;
+    nixos) OS_NAME=NixOS ;;
     *)
-        echo "[FAIL] Unsupported system: boot.sh knows Darwin and Debian" >&2
+        echo "[FAIL] Unsupported system:" \
+            "boot.sh knows Darwin, Debian and NixOS" >&2
         exit 1
         ;;
 esac

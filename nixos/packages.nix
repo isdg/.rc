@@ -25,7 +25,7 @@ in
       ]
       ++ lib.optionals (level >= 3) [
         neovim nodejs-slim python3 w3m sd prettier glow tree-sitter
-        go cargo rustc gcc gnumake pkg-config zig
+        go cargo rustc gcc gnumake pkg-config zig elan
         gdb lldb delve py-spy rr strace ltrace
         qemu qemu-utils k9s argocd
       ]);

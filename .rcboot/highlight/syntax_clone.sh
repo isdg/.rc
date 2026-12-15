@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Component: zsh-syntax-highlighting (Debian only - Darwin uses homebrew)
+# Component: zsh-syntax-highlighting (Debian and NixOS - Darwin uses homebrew)
 # Installs into ~/.local/share/zsh. It used to be cloned into the oh-my-zsh
 # tree, which .zshrc never sourced — only the Homebrew path was checked — so
 # highlighting was silently absent on Linux. .zshrc now checks both.
 
 _zsh_syntax_dir() { echo "$HOME/.local/share/zsh/zsh-syntax-highlighting"; }
 
-ensure_zsh_syntax_debian() {
+ensure_zsh_syntax_clone() {
     local zsh_syntax_dir; zsh_syntax_dir="$(_zsh_syntax_dir)"
     echo "[STEP] Verifying zsh-syntax-highlighting..."
     if [ -f "$zsh_syntax_dir/zsh-syntax-highlighting.zsh" ]; then
@@ -17,7 +17,7 @@ ensure_zsh_syntax_debian() {
     fi
 }
 
-install_zsh_syntax_debian() {
+install_zsh_syntax_clone() {
     echo "[STEP] Installing zsh-syntax-highlighting..."
 
     local zsh_syntax_dir; zsh_syntax_dir="$(_zsh_syntax_dir)"

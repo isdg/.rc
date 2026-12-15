@@ -30,6 +30,7 @@ check "Debian" debian "$(os Linux 'ID=debian')"
 check "quoted ID" debian "$(os Linux 'ID="debian"')"
 check "ID_LIKE is not ID" "" "$(os Linux 'ID_LIKE=debian')"
 check "Ubuntu is unsupported" "" "$(os Linux 'ID=ubuntu')"
+check "NixOS" nixos "$(os Linux 'ID=nixos')"
 check "Fedora is unsupported" "" "$(os Linux 'ID=fedora')"
 check "no os-release" "" \
     "$(RC_UNAME=Linux RC_OS_RELEASE="$tmp/missing" _rc_os)"
