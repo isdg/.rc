@@ -86,3 +86,51 @@ START FROM SCRATCH
 
 then create it again. Work you keep inside the VM goes with it, so keep it
 in git.
+
+
+NIXOS VM (LIMA)
+===============
+
+A persistent NixOS VM beside the Debian one. Its disk is installed the way
+a real machine is: lima/nixos_install.sh boots the official minimal ISO in
+QEMU and types the install on its serial console (partition, then
+nixos-install from the flake in nixos/). Lima then boots a copy of that
+disk; nixos/lima.nix is the guest side Lima needs, without cloud-init.
+
+-------------------------------------------------------------------------------
+INSTALL THE BASE DISK (ONCE)
+-------------------------------------------------------------------------------
+
+    > ~/.rc/lima/nixos_install.sh
+
+  - Writes ~/.cache/rc/nixos/base-<arch>.qcow2; the ISO is cached and
+    checked there too. About 15 minutes, most of it the download.
+  - Installs GitHub's main. Another branch, pushed:
+        RC_FLAKE='github:isdg/.rc/<branch>?dir=nixos' lima/nixos_install.sh
+  - To install again, delete the disk first. Instances already made from it
+    keep their own copy.
+
+-------------------------------------------------------------------------------
+CREATE, START, USE
+-------------------------------------------------------------------------------
+
+    > limactl start --name=nixos --timeout=40m \
+        --param Postfix="$(cat ~/.config/isg/postfix)" \
+        ~/.rc/lima/nixos.yaml
+    > limactl shell nixos
+
+The parameters are the Debian VM's. The first boot clones .rc and runs
+boot.sh, which switches the system to the flake's vm host at HEAD
+(nixos-rebuild) before linking, so the disk may be older than main.
+
+-------------------------------------------------------------------------------
+SAME SETUP
+-------------------------------------------------------------------------------
+
+The system is a function of the commit. boot.sh --ensure fails when the
+running system is not the one HEAD builds, when it was built from a dirty
+tree, or when packages were installed beside the flake (nix profile).
+After a git pull, run boot.sh to switch. Two VMs on one commit report the
+same path:
+
+    > readlink /run/current-system
