@@ -80,6 +80,9 @@ in
     ];
   };
 
+  # Lima's host runs its readiness checks through /bin/bash.
+  systemd.tmpfiles.rules = [ "L+ /bin/bash - - - - ${pkgs.bash}/bin/bash" ];
+
   # lima-init adds the user at boot, so rebuilds must keep users they did
   # not declare.
   users.mutableUsers = true;

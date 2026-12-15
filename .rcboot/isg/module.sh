@@ -89,6 +89,15 @@ set_hostname() {
                 { echo "[FAIL] Could not set $key to $want"; return 1; }
             echo "[OK] $key = $want"
         done
+    elif [ "$RC_OS" = nixos ]; then
+        # hostnamed's sandbox cannot write /etc on NixOS. A host that leaves
+        # networking.hostName empty leaves /etc/hostname to us, and systemd
+        # reads it at boot; one that sets it owns the name, read-only.
+        [ "$(cat /etc/hostname 2>/dev/null)" != "$want" ] || return 0
+        { echo "$want" | sudo tee /etc/hostname > /dev/null &&
+            sudo hostname "$want"; } ||
+            { echo "[FAIL] Could not set the hostname to $want"; return 1; }
+        echo "[OK] Hostname = $want"
     elif [ "$(hostname)" != "$want" ]; then
         if ! command -v hostnamectl >/dev/null; then
             echo "[WARN] No hostnamectl; set the hostname to $want by hand"
@@ -116,6 +125,11 @@ ensure_hostname() {
         cur="$(hostname)"
         [ "$cur" = "$want" ] ||
             { echo "[FAIL] Hostname is '$cur', expected $want"; rc=1; }
+        if [ "$RC_OS" = nixos ] &&
+            [ "$(cat /etc/hostname 2>/dev/null)" != "$want" ]; then
+            echo "[FAIL] /etc/hostname is not $want: lost on reboot"
+            rc=1
+        fi
     fi
     [ "$rc" -ne 0 ] || echo "[OK] Hostname: $want"
     return "$rc"
