@@ -24,21 +24,23 @@
 "   <leader>J        Jump list (fzf)
 "   <leader>:        Ex commands (fzf)
 "   <leader>y        Yank to system clipboard
-"   <leader>v        Reselect last visual selection
+"   <leader>p        Paste from system clipboard
+"   <leader>yf/yp/yP Copy file name / absolute / relative path
 "   <leader>F        Format buffer (on demand; nothing formats on save)
 "   .                Redo last command 
 "   u                Undo last command
 "   U                Undo all changes on current line
 "   :source          Load any session or config file
+"   <leader>R        Reload vimrc
 
 " SPLITS
-"   <leader>e        Vertical split
-"   <leader>r        Horizontal split
+"   <C-w>sv / sh     Split side by side / stacked
 "   <C-h/j/k/l>      Move between splits
-"   <leader>+/-         Resize split vertically
-"   <leader>< / >       Resize split horizontally
-"   <leader>=           Equalize all split sizes
-"   <C-w>H/J/K/L     Move split to left/bottom/top/right
+"   <C-w><C-h/j/k/l> Move the split itself (swaps with its neighbour)
+"   <C-w>H/J/K/L     Resize: border left/down/up/right (count = cells)
+"   <C-w>E           Equalize all split sizes
+"   <C-w>;  /  o     Last split / cycle splits
+"   <C-w>1-9         Go to split by number
 
 " SESSIONS
 "   <leader><Tab>    Save session
@@ -47,8 +49,7 @@
 "   :source ~/.vim/session.vim  Restore manually
 
 " NERDTREE
-"   <leader>t        Toggle NERDTree
-"   <C-f>            Find current file in NERDTree
+"   <leader>t        Find current file in NERDTree
 "   I                Show/hide hidden files
 "   m                File management menu
 "   o/i/s/t/go       Open file (normal/split/tab)
@@ -57,7 +58,7 @@
 
 " FUZZY FIND
 "   <leader>f        Search files
-"   <C-b>            Search buffers
+"   <leader>b        Search buffers
 "   :History         Open file history
 "   :BLines          Search inside current buffer
 
@@ -89,7 +90,12 @@
 " ============================================================
 " BASIC MOVEMENT
 "   h / j / k / l     Move cursor left / down / up / right
-"   Insert mode:      <C-h/j/k/l> → Move cursor left/down/up/right
+"   <C-b> / <C-f>     Move cursor back / forward a char (also insert, cmdline)
+"   <C-a> / <C-e>     Move to line start / end (insert)
+"   <C-k> / <C-d>     Kill to line end / delete a char (insert)
+"   <C-y>             Yank the last kill (insert)
+"   <M-b> / <M-f>     Move back / forward a word (insert)
+"   <M-BS> / <M-d>    Kill a word back / forward (insert)
 "   w / W             Jump forward to start of next word / WORD
 "   e / E             Jump forward to end of current word / WORD
 "   b / B             Jump backward to start of previous word / WORD
@@ -103,7 +109,6 @@
 "   H / M / L         Move cursor to top / middle / bottom of screen
 "   zz / zt / zb      Center / top / bottom current line on screen
 "   <C-u> / <C-d>     Scroll half-page up / down
-"   <C-b> / <C-f>     Scroll full-page up / down
 "   <C-e> / <C-y>     Scroll screen down / up (without moving cursor)
 "   gg=G              Re-indent whole file
 
@@ -168,9 +173,8 @@
 " FUZZY & SYMBOL SEARCH (via plugins)
 "   <leader>f         Fuzzy find files (:Files)
 "   <leader>e / E     LSP symbols: this file / workspace
-"   <leader>c / C     Lines: this buffer / all open buffers
-"   <C-b>             Fuzzy find buffers (:Buffers)
-"   <C-e>             Fuzzy search inside current buffer
+"   <leader>l / L     Lines: this buffer / all open buffers
+"   <leader>b         Fuzzy find buffers (:Buffers)
 "   :Rg <text>        Ripgrep search across project (requires ripgrep)
 
 " NOTES
@@ -189,7 +193,6 @@
 "   <C-v>            Block visual mode
 "   o                Jump to other end of current selection
 "   gv               Reselect last visual selection
-"   <leader>v        Reselect last visual selection (custom)
 
 " CHARACTER MOTION SELECTION
 "   vf<char>         Visual select forward *to* next occurrence of <char>
@@ -219,12 +222,9 @@
 " ============================================================
 "                    ADVANCED (POWER) HOTKEYS (NOT IMPLEMENTED YET) #TODO
 " ============================================================
-"   <leader>R        Reload vimrc (source ~/.vimrc)
 "   <leader>o        Close all other buffers
 "   <leader>n        Open new empty buffer
 "   <leader><leader> Switch between last two buffers
-"   <leader>cp       Copy full file path to clipboard
-"   <leader>cf       Copy file name to clipboard
 
 " ============================================================
 

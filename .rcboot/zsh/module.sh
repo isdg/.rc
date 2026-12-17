@@ -23,8 +23,13 @@ fragment zsh/rc.d/14-dirs.zsh
 fragment zsh/rc.d/15-aliases.zsh
 fragment zsh/rc.d/17-vimode.zsh
 fragment zsh/rc.d/19-keys.zsh
-fragment zsh/rc.d/21-startup.zsh
-fragment zsh/rc.d/22-banner.zsh
+fragment zsh/rc.d/23-osc133.zsh
+fragment zsh/rc.d/24-russian.zsh
 
 source "$RC_BOOT/zsh/shell.sh"
-step "set_default_shell_$RC_OS" "ensure_default_shell_$RC_OS"
+# Homebrew's zsh on Darwin; elsewhere the zsh on PATH, set in /etc/passwd
+# (NixOS's Lima user is mutable, so chsh holds there too).
+case "$RC_OS" in
+    darwin) step set_default_shell_darwin ensure_default_shell_darwin ;;
+    *)      step set_default_shell_passwd ensure_default_shell_passwd ;;
+esac

@@ -39,27 +39,29 @@ lmap("n", "dL", function()
     require("lsp_picker").diagnostics({ root = root })
 end, { desc = "List diagnostics (repo)" })
 
--- Global toggle: the auto-popping completion menu on/off.
---
--- This flips completion.autocomplete rather than cmp's `enabled`, because
--- `enabled = false` also makes CursorMovedI reset the view: a manually
--- triggered menu would then vanish on the next keystroke. With autocomplete
--- off cmp stays live, so <C-l> still opens the menu and it still filters as
--- you type — the popup just stops appearing unasked.
---
--- cmp.setup() re-merges into the global config and bumps its revision, which
--- is what invalidates cmp's config cache; mutating cmp.get_config() would not.
-local autosuggest = true
+-- Global toggle: the auto-popping completion menu on/off. Read by blink.cmp's
+-- menu.auto_show (lua/plugins/lsp.lua); completion stays live, so <C-l> still
+-- opens the menu and it filters as you type — it just stops appearing unasked.
 lmap("n", "S", function()
-    local cmp = require("cmp")
-    autosuggest = not autosuggest
-    cmp.setup({
-        completion = {
-            autocomplete = autosuggest and { cmp.TriggerEvent.TextChanged } or false,
-        },
-    })
-    vim.notify("Suggestions " .. (autosuggest and "on (auto)" or "off (<C-l> to invoke)"))
+    local on = vim.g.completion_autoshow == false
+    vim.g.completion_autoshow = on
+    vim.notify("Suggestions " .. (on and "on (auto)" or "off (<C-l> to invoke)"))
 end, { desc = "Toggle auto-suggestions" })
+
+-- <leader>r refactors. rn asks the language server and falls back to a
+-- whole-word text rename in this buffer; rN renames by text across the repo,
+-- after listing every match. Both work in any filetype (lua/text_rename.lua).
+lmap("n", "rn", function()
+    local servers = vim.lsp.get_clients({ bufnr = 0,
+        method = "textDocument/rename" })
+    if #servers > 0 then
+        vim.lsp.buf.rename()
+    else
+        require("text_rename").buffer()
+    end
+end, { desc = "Rename symbol (LSP, else text)" })
+lmap("n", "rN", function() require("text_rename").project() end,
+    { desc = "Rename word across the repo (text)" })
 
 vim.api.nvim_create_autocmd("LspAttach", {
     callback = function(ev)
@@ -68,10 +70,17 @@ vim.api.nvim_create_autocmd("LspAttach", {
         map("n", "gd", picker.locations("definition", "Definitions"), opts)
         map("n", "gy", picker.locations("type_definition", "Type Definitions"), opts)
         map("n", "gi", picker.locations("implementation", "Implementations"), opts)
-        map("n", "gr", picker.locations("references", "References"), opts)
+        -- nowait: Nvim's own grr/gra/gri/grn/grt are global, so a plain gr
+        -- would sit out 'timeoutlen' to see if one of them was meant.
+        map("n", "gr", picker.locations("references", "References"),
+            vim.tbl_extend("force", opts, { nowait = true }))
         map("n", "K", vim.lsp.buf.hover, opts)
-        map("n", "]d", vim.diagnostic.goto_next, opts)
-        map("n", "[d", vim.diagnostic.goto_prev, opts)
+        map("n", "]d", function()
+            vim.diagnostic.jump({ count = 1, float = true })
+        end, opts)
+        map("n", "[d", function()
+            vim.diagnostic.jump({ count = -1, float = true })
+        end, opts)
 
         -- <leader>df: act on what dk just read. It completes the <leader>d verb
         -- set — k reads the diagnostic, l/L list them, f fixes it — so the
@@ -92,5 +101,14 @@ vim.api.nvim_create_autocmd("LspAttach", {
         -- not choose is worse than one extra keypress.
         lmap("n", "df", "<cmd>FzfLua lsp_code_actions<CR>",
             vim.tbl_extend("force", opts, { desc = "Fix diagnostic (code action)" }))
+
+        -- Only refactor.* actions, on the selection in visual mode. With
+        -- <leader>rn it stands in for Nvim's gra/grn, which the nowait gr
+        -- above makes unreachable; buffer-local for the reason df is.
+        lmap({ "n", "x" }, "rr", function()
+            require("fzf-lua").lsp_code_actions({
+                context = { only = { "refactor" } },
+            })
+        end, vim.tbl_extend("force", opts, { desc = "Refactor (code action)" }))
     end,
 })

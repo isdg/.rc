@@ -43,8 +43,9 @@ map("n", "<C-l>", "<C-w>l", { desc = "Move to right split" })
 --
 -- On <C-w><C-hjkl>, which costs nothing: those are builtin synonyms for
 -- <C-w>hjkl, and navigation already lives on bare <C-hjkl> above, so the
--- synonyms are dead weight here. Spending them makes nvim read exactly like the
--- tmux layer — hjkl goes to a split, C-hjkl drags it there — so the two editors
+-- synonyms are dead weight here. Spending them makes nvim read like the
+-- tmux layer — hjkl goes to a split, the letter held with a modifier drags it
+-- there (M-hjkl in tmux, whose C-hjkl pick windows) — so the two editors
 -- keep one set of muscle memory between them.
 --
 -- Swapping buffers rather than windows is what vim gives us, and it needs the
@@ -165,9 +166,7 @@ map("n", "<C-w>E", "<C-w>=", { desc = "Equalize splits" })
 -- key alone: the second is a thing to maintain, a thing to read past, and a
 -- coin flip for the fingers at the moment of use. The <C-w> set is the one
 -- kept because it is the one that matches tmux.
--- The identical maps in vim/rc.d/04-splits.vim stay — that config has no
--- <C-w> parity layer, so there they are not a duplicate but the only way to
--- resize.
+-- vim/rc.d/04-splits.vim has the same <C-w> layer and dropped them too.
 
 
 -- ─── History & clipboard ────────────────────────────────────────
@@ -203,7 +202,6 @@ local function command_history()
 end
 
 lmap("n", ";", command_history, { desc = "Command history → cmdline (fzf)" })
-lmap("n", "r", command_history, { desc = "Command history → cmdline (fzf)" })
 lmap("n", "/", "<cmd>History/<CR>", { desc = "Search history (fzf)" })
 -- Jumplist as a list instead of stepping through it with <C-i>/<C-o>
 lmap("n", "J", "<cmd>Jumps<CR>", { desc = "Jump list (fzf)" })
@@ -260,8 +258,127 @@ vim.api.nvim_create_autocmd("FileType", {
 })
 
 -- Swap jump list navigation (Ctrl+I = back, Ctrl+O = forward)
-map("n", "<C-i>", "<C-o>", { noremap = true, desc = "Jump back" })
-map("n", "<C-o>", "<C-i>", { noremap = true, desc = "Jump forward" })
+map("n", "<C-i>", "<C-o>", { desc = "Jump back" })
+map("n", "<C-o>", "<C-i>", { desc = "Jump forward" })
+
+-- Emacs char motion, as in every readline prompt. <C-g>U keeps the undo step
+-- and dot-repeat whole.
+map("n", "<C-f>", "l", { desc = "Forward a char" })
+map("n", "<C-b>", "h", { desc = "Back a char" })
+map("i", "<C-f>", "<C-g>U<Right>", { desc = "Forward a char" })
+map("i", "<C-b>", "<C-g>U<Left>", { desc = "Back a char" })
+map("c", "<C-f>", "<Right>", { desc = "Forward a char" })
+map("c", "<C-b>", "<Left>", { desc = "Back a char" })
+
+map("i", "<C-n>", "<Down>", { desc = "Next line" })
+map("i", "<C-p>", "<Up>", { desc = "Previous line" })
+
+-- Emacs line keys in insert mode, from <C-g>U moves and <Del> so undo and
+-- dot-repeat stay whole. Fed when the key runs: an expr map is read too early
+-- under queued keys (macros). blink's menu claims E/K/D/Y while it is open.
+local function feed(keys)
+    vim.api.nvim_feedkeys(vim.keycode(keys), "ni", false)
+end
+map("i", "<C-a>", function()
+    feed(("<C-g>U<Left>"):rep(vim.fn.charcol(".") - 1))
+end, { desc = "Start of line" })
+map("i", "<C-e>", function()
+    local len = vim.fn.strcharlen(vim.fn.getline("."))
+    feed(("<C-g>U<Right>"):rep(len - vim.fn.charcol(".") + 1))
+end, { desc = "End of line" })
+map("i", "<C-k>", function()
+    local rest = vim.fn.getline("."):sub(vim.fn.col("."))
+    if rest == "" then return feed("<Del>") end
+    vim.fn.setreg('"', rest, "c")
+    feed(("<Del>"):rep(vim.fn.strcharlen(rest)))
+end, { desc = "Kill to end of line" })
+map("i", "<C-d>", "<Del>", { desc = "Delete a char" })
+map("i", "<C-y>", '<C-r><C-o>"', { desc = "Yank the last kill" })
+
+-- Emacs words are runs of 'iskeyword', as for w and i_CTRL-W. Positions are
+-- {row, byte col} insert-cursor slots: just past a word's end, or at its start.
+local function word_end()
+    local row, col = unpack(vim.fn.searchpos([[\k\>]], "cnW"))
+    if row == 0 then return nil end
+    local char = vim.fn.strcharpart(vim.fn.getline(row):sub(col), 0, 1)
+    return { row, col - 1 + #char }
+end
+local function word_start()
+    local row, col = unpack(vim.fn.searchpos([[\<\k]], "bnW"))
+    if row == 0 then return nil end
+    return { row, col - 1 }
+end
+-- Keys that walk the cursor to pos in <C-g>U steps. Across lines it is set
+-- directly instead: no insert-mode move keeps the undo step there anyway.
+local function walk(pos)
+    local row, col = unpack(vim.api.nvim_win_get_cursor(0))
+    if pos[1] ~= row then
+        vim.api.nvim_win_set_cursor(0, pos)
+        return ""
+    end
+    local lo, hi = math.min(col, pos[2]), math.max(col, pos[2])
+    local n = vim.fn.strchars(vim.api.nvim_get_current_line():sub(lo + 1, hi))
+    return (pos[2] > col and "<C-g>U<Right>" or "<C-g>U<Left>"):rep(n)
+end
+-- Kills always delete forward with <Del>: <BS> would eat a whole indent
+-- level under 'softtabstop', so a backward kill walks to its start first.
+local function kill_to(pos)
+    if not pos then return end
+    local here = vim.api.nvim_win_get_cursor(0)
+    local fwd = pos[1] > here[1] or (pos[1] == here[1] and pos[2] > here[2])
+    local from, to = fwd and here or pos, fwd and pos or here
+    local text = table.concat(vim.api.nvim_buf_get_text(
+        0, from[1] - 1, from[2], to[1] - 1, to[2], {}), "\n")
+    if text == "" then return end
+    vim.fn.setreg('"', text, "c")
+    feed((fwd and "" or walk(from)) .. ("<Del>"):rep(vim.fn.strchars(text)))
+end
+local function move_to(pos)
+    if pos then feed(walk(pos)) end
+end
+map("i", "<M-f>", function() move_to(word_end()) end,
+    { desc = "Forward a word" })
+map("i", "<M-b>", function() move_to(word_start()) end,
+    { desc = "Back a word" })
+map("i", "<M-d>", function() kill_to(word_end()) end,
+    { desc = "Kill a word forward" })
+map("i", "<M-BS>", function() kill_to(word_start()) end,
+    { desc = "Kill a word back" })
+
+-- The rest of readline's line editing, on the command line, with the same
+-- words and kills as insert mode. Costs <C-a>'s insert-all-matches, <C-k>'s
+-- digraphs and <C-d>'s completion list there.
+local cmd_word_end = [[^\%(\k\@!.\)*\k*]]
+local cmd_word_start = [[\k*\%(\k\@!.\)*$]]
+local function cmd_pos() return vim.fn.getcmdpos() - 1 end
+local function cmd_end_of_word()
+    local pos = cmd_pos()
+    return pos + vim.fn.matchend(vim.fn.getcmdline():sub(pos + 1), cmd_word_end)
+end
+local function cmd_start_of_word()
+    return vim.fn.match(vim.fn.getcmdline():sub(1, cmd_pos()), cmd_word_start)
+end
+-- setcmdpos() is ignored from a Lua mapping; setcmdline() places the cursor.
+local function cmd_goto(pos) vim.fn.setcmdline(vim.fn.getcmdline(), pos + 1) end
+local function cmd_kill(from, to)
+    if from == to then return end
+    local line = vim.fn.getcmdline()
+    vim.fn.setreg('"', line:sub(from + 1, to), "c")
+    vim.fn.setcmdline(line:sub(1, from) .. line:sub(to + 1), from + 1)
+end
+map("c", "<C-a>", "<Home>", { desc = "Start of line" })
+map("c", "<C-d>", "<Del>", { desc = "Delete a char" })
+map("c", "<C-y>", '<C-r><C-o>"', { desc = "Yank the last kill" })
+map("c", "<C-k>", function() cmd_kill(cmd_pos(), #vim.fn.getcmdline()) end,
+    { desc = "Kill to end of line" })
+map("c", "<M-f>", function() cmd_goto(cmd_end_of_word()) end,
+    { desc = "Forward a word" })
+map("c", "<M-b>", function() cmd_goto(cmd_start_of_word()) end,
+    { desc = "Back a word" })
+map("c", "<M-d>", function() cmd_kill(cmd_pos(), cmd_end_of_word()) end,
+    { desc = "Kill a word forward" })
+map("c", "<M-BS>", function() cmd_kill(cmd_start_of_word(), cmd_pos()) end,
+    { desc = "Kill a word back" })
 
 -- Yank to system clipboard (visual mode)
 lmap("v", "y", '"+y', { desc = "Yank to clipboard" })
@@ -273,19 +390,23 @@ lmap("v", "y", '"+y', { desc = "Yank to clipboard" })
 -- 00-options.lua).
 lmap("n", "p", '"+p', { desc = "Paste from clipboard" })
 lmap("v", "p", '"+P', { desc = "Paste from clipboard" })
+lmap("n", "P", '"+P', { desc = "Paste from clipboard before" })
+lmap("v", "P", '"+P', { desc = "Paste from clipboard" })
+
+-- Registers through fzf, showing their contents: <leader>" picks the named
+-- register to yank into, <leader>' the register to paste (lua/register_picker).
+lmap({ "n", "v" }, '"', function() require("register_picker").yank() end,
+    { desc = "Yank into a register (fzf)" })
+lmap({ "n", "v" }, "'", function() require("register_picker").paste() end,
+    { desc = "Paste a register (fzf)" })
 
 -- <leader>y{f,p,P}: put this buffer's name, absolute path or cwd-relative path
--- on the clipboard. Same "+ as the yank above, so it reaches pbcopy locally and
--- the local terminal over SSH; :. falls back to the full path outside cwd.
+-- on the clipboard; :. falls back to the full path outside cwd. The file tree
+-- maps the same keys to the entry under the cursor (lua/plugins/nav.lua).
 local function yank_path(modifier)
     return function()
-        local path = vim.fn.expand("%" .. modifier)
-        if path == "" then
-            vim.notify("Buffer has no file name", vim.log.levels.WARN)
-            return
-        end
-        vim.fn.setreg("+", path)
-        vim.notify("Copied " .. path)
+        require("keymaps.util").yank_path(
+            vim.api.nvim_buf_get_name(0), modifier)
     end
 end
 
@@ -293,9 +414,10 @@ lmap("n", "yf", yank_path(":t"), { desc = "Yank file name to clipboard" })
 lmap("n", "yp", yank_path(":p"), { desc = "Yank absolute path to clipboard" })
 lmap("n", "yP", yank_path(":."), { desc = "Yank relative path to clipboard" })
 
--- Reselect last visual selection
-lmap("n", "v", "gv", { desc = "Reselect visual" })
-
+-- Lines for pasting into an agent: path:range, enclosing symbol and
+-- diagnostics around the code (lua/agentic_yank.lua).
+lmap({ "n", "v" }, "Y", function() require("agentic_yank").yank() end,
+    { desc = "Yank lines with context for an agent" })
 
 -- ─── Sessions ───────────────────────────────────────────────────
 local session_path = vim.fn.stdpath("data") .. "/session.vim"

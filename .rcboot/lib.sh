@@ -168,7 +168,23 @@ _relink() {
 RC_BOOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RC_MODE=install
 RC_FAILURES=0
-if [ "$(uname)" = Darwin ]; then RC_OS=darwin; else RC_OS=linux; fi
+
+# darwin, or the os-release ID of a Linux this repo supports; empty for any
+# other system, which boot.sh refuses. RC_UNAME and RC_OS_RELEASE let tests
+# pose as another system.
+_rc_os() {
+    local f id=""
+    if [ "${RC_UNAME:-$(uname)}" = Darwin ]; then echo darwin; return; fi
+    for f in ${RC_OS_RELEASE:-/etc/os-release /usr/lib/os-release}; do
+        [ -r "$f" ] || continue
+        id="$(sed -n 's/^ID=//p' "$f" | tr -d "\"'")"
+        break
+    done
+    case "$id" in
+        debian | nixos) echo "$id" ;;
+    esac
+}
+RC_OS="$(_rc_os)"
 
 # Repo paths whose link changed in this run, one per line, so a hook can redo
 # expensive work (bat's cache) only when its link moved.
@@ -258,8 +274,9 @@ _sync_fragments() {
 # (set -e), since later modules build on earlier ones. Either name may be -.
 step() {
     if [ "$RC_MODE" = ensure ]; then
-        [ -n "${2:-}" ] && [ "$2" != - ] || return 0
-        "$2" || RC_FAILURES=$((RC_FAILURES + 1))
+        if [ -n "${2:-}" ] && [ "$2" != - ]; then
+            "$2" || RC_FAILURES=$((RC_FAILURES + 1))
+        fi
     elif [ "$1" != - ]; then
         "$1"
     fi
@@ -269,7 +286,9 @@ step() {
 # whose failure is reported but does not stop the run.
 hook() {
     if [ "$RC_MODE" = ensure ]; then
-        step - "${2:-}"
+        if [ -n "${2:-}" ] && [ "$2" != - ]; then
+            "$2" || RC_FAILURES=$((RC_FAILURES + 1))
+        fi
     elif [ "$1" != - ]; then
         "$1" || true
     fi
@@ -328,7 +347,7 @@ run_modules() {
     _sync_fragments "$1"
     echo ""
     local fn
-    for fn in ${RC_FINALLY[@]+"${RC_FINALLY[@]}"}; do
+    for fn in "${RC_FINALLY[@]}"; do
         "$fn" || true
     done
 }

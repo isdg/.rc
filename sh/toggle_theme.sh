@@ -1,6 +1,6 @@
 #!/bin/bash
 # Toggle light/dark for Vim/Neovim, Zsh, Ghostty, and tmux (Darwin)
-# Usage: toggle_theme.sh [--details]   --details lists each app's switch
+# Usage: toggle_theme.sh   lists each app's switch under the new mode
 
 GHOSTTY="$HOME/.config/ghostty/config"
 TMUX_CONF="$HOME/.tmux.conf"
@@ -67,6 +67,17 @@ if [ -d "$DELTA_DIR" ]; then
     DLTA="next diff"
 fi
 
+CODEX_THEMES="${CODEX_HOME:-$HOME/.codex}/themes"
+CODEX_ACTIVE="$CODEX_THEMES/vs-active.tmTheme"
+CODEX_WHEN=""
+if [ -d "$CODEX_THEMES" ]; then
+    CODEX_WHEN="link error"
+    if { [ -L "$CODEX_ACTIVE" ] || [ ! -e "$CODEX_ACTIVE" ]; } &&
+        ln -sfn "$RC_DIR/codex/themes/vs-$MODE.tmTheme" "$CODEX_ACTIVE"; then
+        CODEX_WHEN="next start"
+    fi
+fi
+
 # --- Tmux: re-source so the if-shell re-reads the mode file and repaints ---
 # The styles live in tmux/theme-{dark,light}.conf; nothing is sed'd here.
 if tmux source-file "$TMUX_CONF" 2>/dev/null; then
@@ -87,12 +98,9 @@ source "$SCRIPT_DIR/mascots.sh"
 STATUS=""
 for line in "tmux:$TMUX_WHEN" "gtty:$GTTY" "nvim:next start" \
     "vim:next start" "zsh:new shell" "bat:new shell" "k9s:$K9S" \
-    "tig:$TIG" "fzf:$FZF" "dlta:$DLTA"; do
+    "tig:$TIG" "fzf:$FZF" "dlta:$DLTA" "oui:next run" \
+    "cdx:$CODEX_WHEN"; do
     [ -n "${line#*:}" ] && STATUS+="$(printf '%-4s  %s' "${line%%:*}" \
         "${line#*:}")\n"
 done
-if [ "$1" = --details ]; then
-    splash_render "$MODE" "$cur → $MODE" "$STATUS"
-else
-    splash_render "$MODE"
-fi
+splash_render "$MODE" "$cur → $MODE" "$STATUS"

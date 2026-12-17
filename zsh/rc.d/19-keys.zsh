@@ -12,6 +12,8 @@ for _km in viins vicmd; do
     bindkey -M $_km '^[OB' down-line-or-beginning-search
 done
 unset _km
+bindkey -M viins '^P' up-line-or-beginning-search
+bindkey -M viins '^N' down-line-or-beginning-search
 
 # Shift-Tab steps back through the completion menu (cd <Tab>, then Shift-Tab to
 # go back one). The second oh-my-zsh binding worth keeping: its key-bindings.zsh
@@ -26,5 +28,13 @@ unset _km
 # so this one binding serves both the open menu and plain cycling.
 for _km in viins vicmd; do
     bindkey -M $_km '^[[Z' reverse-menu-complete
+done
+unset _km
+
+# Ctrl+Caps Lock is tmux's prefix2, sent by Ghostty as CSI u. Unbound, zsh reads
+# its ESC as vi-cmd-mode and the rest as commands, wiping the line. redisplay is
+# the no-op: zsh treats a key bound to undefined-key as unbound.
+for _km in viins vicmd; do
+    bindkey -M $_km '^[[127;5u' redisplay
 done
 unset _km

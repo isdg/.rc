@@ -1,0 +1,7 @@
+# lldb reads this at startup.
+
+# q and quit end a live debuggee without the y/n prompt.
+settings set interpreter.prompt-on-quit false
+settings set stop-line-count-before 5
+settings set stop-line-count-after 5
+settings set target.x86-disassembly-flavor intel

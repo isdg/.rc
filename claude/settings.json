@@ -7,9 +7,63 @@
     "pr": ""
   },
   "permissions": {
-    "defaultMode": "default"
+    "defaultMode": "default",
+    "deny": [
+      "Read(~/palace/**)",
+      "Edit(~/palace/**)"
+    ]
   },
   "hooks": {
+    "WorktreeCreate": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/worktree.sh create"
+          }
+        ]
+      }
+    ],
+    "WorktreeRemove": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/worktree.sh remove"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/worktree.sh gc",
+            "async": true
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/resume.sh tag"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/resume.sh untag"
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Bash",
@@ -17,15 +71,39 @@
           {
             "type": "command",
             "command": "jq -r '\": \\(now|floor):0;\\(.tool_input.command | gsub(\"\\n\"; \"\\\\\\n\"))\"' >> ~/.claude/agents.zsh_history 2>/dev/null || true"
+          },
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/worktree.sh guard"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/plan-grill.sh"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "EnterPlanMode",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/plan-grill.sh"
           }
         ]
       }
     ]
   },
   "worktree": {
-    "bgIsolation": "none"
+    "bgIsolation": "worktree"
   },
-  "disableAgentView": true,
   "statusLine": {
     "type": "command",
     "command": "bash ~/.claude/statusline-command.sh"
@@ -34,9 +112,10 @@
     "pyright-lsp@claude-plugins-official": true,
     "rust-analyzer-lsp@claude-plugins-official": true,
     "gopls-lsp@claude-plugins-official": true,
-    "mattpocock-skills@mattpocock": true,
+    "mattpocock-skills@mattpocock": false,
     "isg-skills@isg": true,
-    "clangd-lsp@claude-plugins-official": true
+    "clangd-lsp@claude-plugins-official": true,
+    "orchbus-probe@orchbus": true
   },
   "extraKnownMarketplaces": {
     "mattpocock": {
@@ -50,13 +129,22 @@
         "source": "directory",
         "path": "/Users/isg/.rc"
       }
+    },
+    "orchbus": {
+      "source": {
+        "source": "github",
+        "repo": "isdg/orchbus"
+      }
     }
   },
   "syntaxHighlightingDisabled": false,
   "alwaysThinkingEnabled": true,
-  "effortLevel": "auto",
+  "idleCompaction": false,
+  "autoCompactWindow": 600000,
+  "effortLevel": "high",
   "autoUpdatesChannel": "stable",
   "tui": "fullscreen",
+  "maxProseWidth": 80,
   "voice": {
     "enabled": true,
     "mode": "hold"

@@ -2,14 +2,6 @@
 --                  EDITING / FORMATTING
 -- ============================================================
 return {
-    -- Commenting (replaces NERDCommenter)
-    {
-        "numToStr/Comment.nvim",
-        config = function()
-            require("Comment").setup()
-        end,
-    },
-
     -- Zen mode (Goyo — commented out)
     -- {
     --    "junegunn/goyo.vim",
@@ -29,7 +21,7 @@ return {
             -- decides the height — it is named once anyway so the height
             -- function and :ZenHeight's readout cannot report different
             -- numbers.
-            local DEFAULT_HEIGHT = 0.9
+            local DEFAULT_HEIGHT = 0.95
 
             -- The window options the zen float is opened with. Hoisted out of the
             -- setup table because the width function below has to size the gutters

@@ -44,7 +44,7 @@ rg as vim's :grep (search without leaving the editor) — in init.lua/.vimrc:
   :grep pattern                      Populates quickfix directly; then :copen
   (Telescope live_grep is the fuzzy, incremental variant of the same idea.)
 
-Interactive — rg → fzf → open at line (fits fzf / your `np`):
+Interactive — rg → fzf → open at line (zsh's `fA`; `fa` is the live one):
   rg --line-number --no-heading --color=always pattern \
     | fzf --ansi --delimiter : \
           --preview 'bat --color=always {1} --highlight-line {2}' \

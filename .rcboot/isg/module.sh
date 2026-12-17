@@ -22,21 +22,8 @@ _isg_pick_postfix() {
     printf '%s\n' "$pool" | sed -n "$((i % n + 1))p"
 }
 
-# darwin, or the distribution's os-release ID (ubuntu, fedora, arch), with
-# the . and _ it may hold made hostname-safe; linux when there is none.
-_isg_os_word() {
-    local f id=""
-    if [ "$RC_OS" = darwin ]; then echo darwin; return; fi
-    for f in ${RC_OS_RELEASE:-/etc/os-release /usr/lib/os-release}; do
-        [ -r "$f" ] || continue
-        id="$(sed -n 's/^ID=//p' "$f" | tr -d "\"'" | tr '._' '--')"
-        break
-    done
-    echo "${id:-linux}"
-}
-
 _isg_hostname() {
-    echo "$(id -un)-$(_isg_os_word)-$(cat "$RC_ISG_DIR/postfix")"
+    echo "$(id -un)-$RC_OS-$(cat "$RC_ISG_DIR/postfix")"
 }
 
 install_isg_state() {
@@ -102,6 +89,15 @@ set_hostname() {
                 { echo "[FAIL] Could not set $key to $want"; return 1; }
             echo "[OK] $key = $want"
         done
+    elif [ "$RC_OS" = nixos ]; then
+        # hostnamed's sandbox cannot write /etc on NixOS. A host that leaves
+        # networking.hostName empty leaves /etc/hostname to us, and systemd
+        # reads it at boot; one that sets it owns the name, read-only.
+        [ "$(cat /etc/hostname 2>/dev/null)" != "$want" ] || return 0
+        { echo "$want" | sudo tee /etc/hostname > /dev/null &&
+            sudo hostname "$want"; } ||
+            { echo "[FAIL] Could not set the hostname to $want"; return 1; }
+        echo "[OK] Hostname = $want"
     elif [ "$(hostname)" != "$want" ]; then
         if ! command -v hostnamectl >/dev/null; then
             echo "[WARN] No hostnamectl; set the hostname to $want by hand"
@@ -129,6 +125,11 @@ ensure_hostname() {
         cur="$(hostname)"
         [ "$cur" = "$want" ] ||
             { echo "[FAIL] Hostname is '$cur', expected $want"; rc=1; }
+        if [ "$RC_OS" = nixos ] &&
+            [ "$(cat /etc/hostname 2>/dev/null)" != "$want" ]; then
+            echo "[FAIL] /etc/hostname is not $want: lost on reboot"
+            rc=1
+        fi
     fi
     [ "$rc" -ne 0 ] || echo "[OK] Hostname: $want"
     return "$rc"

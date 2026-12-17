@@ -12,10 +12,13 @@
 -- (by physical keycode, so Shift doesn't change matching) and a single ~60fps
 -- ticker posts the scroll. Two pacings, because the two kinds of target measure
 -- scrolling in different units — lines in a terminal, pixels everywhere else;
--- see the tunables. A colored border around the screen under the pointer is the
--- mode indicator (like Homerow), click/scroll-through so it never eats events.
+-- see the tunables. A colored border around the screen under the pointer, or
+-- around the window in a splits layout, is the mode indicator (like Homerow),
+-- click/scroll-through so it never eats events.
 
 local M = {}
+
+local splits = require("splits")
 
 -- Tunables -----------------------------------------------------------------
 -- Pixel apps: a per-frame offset, and SHIFT posts the frame's scroll several
@@ -114,14 +117,16 @@ local function repoDir()
 end
 
 -- Ghostty insets its grid by window-padding-{x,y}, so the window frame is NOT
--- the terminal grid. That inset is not a rounding detail here: width.sh writes
--- window-padding-x for the `ww` alias and it runs to hundreds of points — a
--- quarter of the window on each side — so treating the frame as the grid would
--- aim the pointer outside the terminal entirely.
+-- the terminal grid. That inset is not a rounding detail here: padding.sh
+-- writes window-padding-x for the `ww` alias and it runs to hundreds of
+-- points — a quarter of the window on each side — so treating the frame as
+-- the grid would aim the pointer outside the terminal entirely. `wh` writes
+-- window-padding-y the same way.
 local function ghosttyPadding()
     local dir = repoDir() .. "ghostty/"
     local px, py = 0, 0
-    for _, name in ipairs({ "config", "width-active.conf" }) do
+    local files = { "config", "width-active.conf", "height-active.conf" }
+    for _, name in ipairs(files) do
         local f = io.open(dir .. name)
         if f then
             for line in f:lines() do
@@ -159,6 +164,13 @@ local function tmuxPaneCells()
     return tonumber(l), tonumber(t), tonumber(w), tonumber(h), tonumber(gw), rows
 end
 
+-- A posted mouseMoved, not a bare warp: the warp moves the cursor silently, and
+-- Ghostty reports a wheel at the last position it saw MOVE to, so tmux scrolled
+-- whichever pane the pointer had been over before the jump.
+local function moveTo(p)
+    hs.eventtap.event.newMouseEvent(hs.eventtap.event.types.mouseMoved, p):post()
+end
+
 local function warpToFocus()
     local win = hs.window.frontmostWindow()
     if not win then return end
@@ -181,11 +193,11 @@ local function warpToFocus()
     end
 
     savedPos = hs.mouse.absolutePosition()
-    hs.mouse.absolutePosition({ x = x, y = y })
+    moveTo({ x = x, y = y })
 end
 
 local function restorePointer()
-    if savedPos then hs.mouse.absolutePosition(savedPos) savedPos = nil end
+    if savedPos then moveTo(savedPos) savedPos = nil end
 end
 
 local function scroll(dx, dy)
@@ -217,11 +229,14 @@ local function tick()
     end
 end
 
--- Border indicator on the screen under the pointer; no mouse callbacks, so it's
--- transparent to hit-testing and lets scroll events fall through to the app.
+-- Border indicator on the screen under the pointer, or on a splits member's
+-- own frame, since the screen's would not say which tile scrolls. No mouse
+-- callbacks, so it lets scroll events fall through to the app.
 local function showBorder()
     local screen = hs.mouse.getCurrentScreen() or hs.screen.mainScreen()
     local f = screen:fullFrame()
+    local win = hs.window.frontmostWindow()
+    if win and splits.member(win:id()) then f = win:frame() end
     border = hs.canvas.new(f)
     border[1] = {
         type = "rectangle",

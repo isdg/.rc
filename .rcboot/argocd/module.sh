@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Module: argocd CLI (Linux only — Darwin takes it from the Brewfile).
+# Module: argocd CLI (Debian only — Darwin takes it from the Brewfile).
 
-[ "$RC_OS" = linux ] || return 0
+[ "$RC_OS" = debian ] || return 0
 
-source "$RC_BOOT/argocd/argocd_linux.sh"
-step install_argocd_linux ensure_argocd_linux
+source "$RC_BOOT/argocd/argocd_debian.sh"
+step install_argocd_debian ensure_argocd_debian

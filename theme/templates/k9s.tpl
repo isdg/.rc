@@ -30,7 +30,7 @@ k9s:
     fieldFgColor: "${ISG_FG}"
   frame:
     border:
-      fgColor: "${ISG_BORDER_UI}"
+      fgColor: "${ISG_BORDER}"
       focusColor: "${ISG_ACCENT}"
     menu:
       fgColor: "${ISG_FG}"
@@ -80,7 +80,7 @@ k9s:
       graphicColor: "${ISG_ACCENT_DEEP}"
       showIcons: false
     yaml:
-      keyColor: "${ISG_ACCENT}"
+      keyColor: "${ISG_TAG}"
       colonColor: "${ISG_FG_DIM}"
       valueColor: "${ISG_STRING}"
     logs:

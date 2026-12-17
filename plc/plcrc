@@ -1,2 +1,12 @@
-# Seeded to ~/.plcrc by .rcboot once; plc config --set rewrites it there.
-PALACE_DIR = ~/backup/palace
+# Linked to ~/.plc/.plcrc; plc only reads it. $PALACE_DIR overrides the
+# vault below for one process.
+
+# The palace plc, plc-lsp and the zsh wrappers use.
+vault = ~/palace
+
+# Where `note` (plc add) puts notes: under the vault when relative.
+# notes = notes/triage
+
+# The day weekly and todo notes start a week on.
+# week_start = monday
+week_start = saturday

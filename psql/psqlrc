@@ -1,0 +1,22 @@
+-- psql startup file. Linked to ~/.psqlrc by bootstrap.
+
+\set QUIET 1
+
+\x auto
+\pset null '<null>'
+\timing on
+
+-- Interactive only: a typo inside a transaction no longer aborts it.
+\set ON_ERROR_ROLLBACK interactive
+\set COMP_KEYWORD_CASE upper
+
+-- One history per database, so a remote session never recalls local DDL.
+\set HISTFILE ~/.psql_history-:DBNAME
+\set HISTCONTROL ignoredups
+\set HISTSIZE 10000
+
+-- Host in the prompt: local and remote sessions look different at a glance.
+\set PROMPT1 '%n@%M/%/%R%x%# '
+\set PROMPT2 '%R%x%# '
+
+\unset QUIET

@@ -65,15 +65,15 @@ ensure_default_shell_darwin() {
 # The login shell recorded in /etc/passwd. $SHELL is inherited from whatever
 # started the script and stays stale until the next login, so it cannot answer
 # "did chsh work?" — this can.
-_login_shell_linux() {
+_login_shell_passwd() {
     getent passwd "$USER" 2>/dev/null | cut -d: -f7
 }
 
-ensure_default_shell_linux() {
+ensure_default_shell_passwd() {
     echo "[STEP] Verifying default shell..."
     local zsh_path login_shell
     zsh_path="$(which zsh 2>/dev/null)"
-    login_shell="$(_login_shell_linux)"
+    login_shell="$(_login_shell_passwd)"
     if [ -n "$zsh_path" ] && [ "$login_shell" = "$zsh_path" ]; then
         echo "[OK] Default shell is zsh ($zsh_path)"
     else
@@ -118,12 +118,12 @@ set_default_shell_darwin() {
     return 0
 }
 
-set_default_shell_linux() {
+set_default_shell_passwd() {
     echo "[STEP] Setting Zsh as default shell..."
 
     local zsh_path login_shell
     zsh_path=$(which zsh 2>/dev/null)
-    login_shell="$(_login_shell_linux)"
+    login_shell="$(_login_shell_passwd)"
 
     if [ -z "$zsh_path" ]; then
         echo "[WARN] zsh is not installed — skipping"

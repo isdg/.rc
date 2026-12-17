@@ -45,12 +45,29 @@ return {
 
                     local function map(lhs, fn, desc)
                         vim.keymap.set("n", lhs, fn,
-                            { buffer = bufnr, noremap = true, silent = true, desc = desc })
+                            { buffer = bufnr, silent = true, desc = desc })
                     end
                     map("C", to_node, "nvim-tree: change root to node (+history)")
                     map("<C-]>", to_node, "nvim-tree: change root to node (+history)")
                     map("-", to_parent, "nvim-tree: root to parent (+history)")
                     map("<C-o>", back, "nvim-tree: previous root (back)")
+
+                    -- <leader>y{f,p,P} as in a buffer, on the entry under the
+                    -- cursor: name, absolute path, cwd-relative path.
+                    local function yank(modifier)
+                        return function()
+                            local node = api.tree.get_node_under_cursor()
+                            require("keymaps.util").yank_path(
+                                node and node.absolute_path, modifier)
+                        end
+                    end
+                    local function lmap(key, fn, desc)
+                        require("keymaps.leader").lmap("n", key, fn,
+                            { buffer = bufnr, silent = true, desc = desc })
+                    end
+                    lmap("yf", yank(":t"), "nvim-tree: yank name")
+                    lmap("yp", yank(":p"), "nvim-tree: yank absolute path")
+                    lmap("yP", yank(":."), "nvim-tree: yank relative path")
                 end,
             })
         end,
@@ -88,8 +105,19 @@ return {
                 keymap = {
                     fzf = {},
                     -- The builtin previewer is an nvim window fzf can't see, so
-                    -- fzf.vim's ctrl-/ toggle has to be an nvim map here.
-                    builtin = { true, ["<C-/>"] = "toggle-preview", ["<C-_>"] = "toggle-preview" },
+                    -- fzf.vim's ctrl-/ toggle and the opts file's preview
+                    -- scroll keys have to be nvim maps here.
+                    builtin = {
+                        true,
+                        ["<C-/>"] = "toggle-preview",
+                        ["<C-_>"] = "toggle-preview",
+                        -- fzf-lua lowercases these keys, so <M-D> would
+                        -- steal fzf's M-d; <M-S-d> survives and is <M-D>.
+                        ["<M-S-j>"] = "preview-down",
+                        ["<M-S-k>"] = "preview-up",
+                        ["<M-S-d>"] = "preview-half-page-down",
+                        ["<M-S-u>"] = "preview-half-page-up",
+                    },
                 },
             })
             fzf_lua.register_ui_select()
@@ -111,19 +139,6 @@ return {
         opts = {
             modes = { search = { enabled = true } },
         },
-        config = function(_, opts)
-            require("flash").setup(opts)
-            -- FlashBackdrop (the dimmed non-matched text while flash/char mode is
-            -- active) links to Comment, which is gui=italic in the vs_* themes, so
-            -- triggering flash italicizes the whole screen. Keep the dim colour but
-            -- drop the italic; re-apply on ColorScheme so it survives the toggle.
-            local function fix_backdrop()
-                local c = vim.api.nvim_get_hl(0, { name = "Comment" })
-                vim.api.nvim_set_hl(0, "FlashBackdrop", { fg = c.fg, italic = false })
-            end
-            fix_backdrop()
-            vim.api.nvim_create_autocmd("ColorScheme", { callback = fix_backdrop })
-        end,
         keys = {
             { "<leader>j", mode = { "n", "x", "o" }, function() require("flash").jump() end, desc = "Flash jump" },
             { "<c-s>", mode = { "c" }, function() require("flash").toggle() end, desc = "Toggle Flash Search" },

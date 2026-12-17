@@ -38,6 +38,7 @@ function M.toggle()
         if screen:frame() == before and hs.timer.secondsSinceEpoch() < deadline then return end
         pending:stop()
         for _, w in ipairs(wins) do w:maximize() end
+        require("splits").refit()
     end)
 end
 

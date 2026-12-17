@@ -5,6 +5,12 @@ description: Use when opening a pull request, deciding how to size or split a ch
 
 # PR conventions
 
+Land each change on its own branch, then open a pull request (ready for
+review, not draft) with the `gh` CLI, and use `gh` for all PR management —
+creating, updating, checking status. A branch may hold several commits;
+follow-up work doesn't need to be amended into one. Reviewing a PR (comments,
+a summary) is fine; merging it is the user's.
+
 Keep pull requests small and type-focused so they stay reviewable. Size
 expectations depend on the PR *type*:
 
@@ -17,11 +23,19 @@ expectations depend on the PR *type*:
 - **Refactor** — roughly equal adds/deletes (net ≈ 0).
 - **Pure rename/move** — large diff but trivial; call it out in the description.
 
-When implementing multi-part work, land it as a sequence of small PRs
-(e.g. foundation → UI → cleanup) and let the user merge each before continuing.
-That consecutive ordering is for **dependent** PRs (each builds on the last);
-**independent** PRs are the exception — open them in parallel, with no need to
-wait for a merge between them.
+When implementing multi-part work, plan it up front as small PRs and sort
+the parts by dependency:
+
+- **Dependent parts stack.** Each PR branches from the one before it and
+  targets that branch (e.g. foundation → UI → cleanup), so the whole stack is
+  open for review at once — don't wait for a merge to start the next PR.
+- **Independent parts go in parallel.** Branch them from `main` and open them
+  side by side; never thread them into a stack they don't depend on.
+- **Merge from the head of the stack.** The user merges the first PR (the one
+  targeting `main`) first, then the next — never the last PR first, which
+  would fold the stack into its parent branch instead of `main`. After each
+  merge, retarget the next PR (`gh pr edit --base main`), merge `main`
+  into it and push normally. Never rebase or force-push a pushed branch.
 
 If a feature (or any change) can't fit in one reasonably-sized PR, **propose a
 split up front** — break it into a sequence of PRs and include **tests at each

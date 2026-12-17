@@ -36,7 +36,7 @@ hi LineNr       guifg=#c0c0c0 guibg=#fafafa
 hi CursorLineNr guifg=#999999 guibg=#fafafa
 hi StatusLine   guifg=#ffffff guibg=#16825d
 hi StatusLineNC guifg=#919191 guibg=#f3f3f3
-hi VertSplit    guifg=#d4d4d4 guibg=#ffffff
+hi VertSplit    guifg=#cccccc guibg=#ffffff
 hi Pmenu        guifg=#000000 guibg=#f3f3f3
 hi PmenuSel     guifg=#ffffff guibg=#007acc
 hi Search       guifg=#000000 guibg=#90c2f9
@@ -45,7 +45,7 @@ hi IncSearch    guifg=#000000 guibg=#add6ff
 " =====================
 " Comments
 " =====================
-hi Comment      guifg=#999999 gui=italic
+hi Comment      guifg=#999999
 
 " =====================
 " Constants / Numbers / Booleans
@@ -93,14 +93,33 @@ hi Underlined   guifg=#0451a5 gui=underline
 hi Todo         guifg=#a31515 guibg=NONE gui=bold
 
 " =====================
+" YAML
+" =====================
+" As bat colours it: keys as tags, every scalar a string, quoted or not
+" (yaml.vim leaves plain ones unlinked), structure quiet. An anchor and its
+" aliases share one colour, so a reference visibly pairs with its source.
+hi link yamlMappingKey               Tag
+hi link yamlKeyValueDelimiter        Delimiter
+hi link yamlMappingKeyStart          Delimiter
+hi link yamlBlockCollectionItemStart Delimiter
+hi link yamlFlowIndicator            Delimiter
+hi link yamlBlockScalarHeader        Delimiter
+hi link yamlFlowStringDelimiter      Delimiter
+hi link yamlPlainScalar              String
+hi link yamlBlockString              String
+hi link yamlNodeTag                  Keyword
+hi yamlAnchor   guifg=#267f99
+hi link yamlAlias                    yamlAnchor
+
+" =====================
 " Diff / Git
 " =====================
-" Foreground-tinted over a pale wash, unlike Neovim's background-based diffs.
-" The four washes are used once each, so they stay literal.
-hi DiffAdd      guifg=#098658 guibg=#E8F8F5
-hi DiffChange   guifg=#0451a5 guibg=#F0F0FF
-hi DiffDelete   guifg=#a31515 guibg=#FFECEC
-hi DiffText     guifg=#000000 guibg=#FFD700
+" Foreground-tinted, unlike Neovim's background-only diffs, but over the same
+" washes as Neovim and delta.
+hi DiffAdd      guifg=#098658 guibg=#e6ffec
+hi DiffChange   guifg=#0451a5 guibg=#e6ffec
+hi DiffDelete   guifg=#a31515 guibg=#ffebe9
+hi DiffText     guifg=#000000 guibg=#abf2bc
 
 " =====================
 " CursorLine and Search

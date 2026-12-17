@@ -28,9 +28,10 @@ local scroll = require("scroll")
 scroll.bind({ "ctrl", "shift" }, "j")
 
 -- Window slots: ⌥1-8 focus (again = cycle that app), ⌥⇧1-8 pin focused window,
--- ⌥9 jumps to the previously focused window (again = back), ⌥- maximizes the
--- focused one (out of native fullscreen too).
--- Unpinned, 1-6 start as Ghostty · Safari · Telegram · Spotify · Finder · Slack.
+-- ⌥9 or ⌥; jumps to the previously focused window (again = back), ⌥- maximizes
+-- the focused one (out of native fullscreen too).
+-- Unpinned, 1-7 start as Ghostty · Safari · Telegram · Spotify · Finder ·
+-- Slack · Preview.
 require("slots").bind({ "alt" }, { "alt", "shift" }, {
     ["1"] = "com.mitchellh.ghostty",
     ["2"] = "com.apple.Safari",
@@ -38,11 +39,43 @@ require("slots").bind({ "alt" }, { "alt", "shift" }, {
     ["4"] = "com.spotify.client",
     ["5"] = "com.apple.finder",
     ["6"] = "com.tinyspeck.slackmacgap",
+    ["7"] = "com.apple.Preview",
 })
+
+-- Window layouts in tmux's grammar on Alt+W: s v puts a picked window beside
+-- the focused one, s h below it; hjkl go, o cycles, ; goes back, HJKL move a
+-- border, E evens, Alt+hjkl swap, x sends one out behind, F takes one out
+-- maximized, f zooms one and f puts it back. Focusing a member raises the
+-- whole layout; Alt+- zooms one, and moving to any member restores it.
+require("splits").bind({ "alt" }, "w")
+
+-- Alt+Tab lists every window on this Space, most recent first: type to filter
+-- by title or app, Enter focuses, Alt+Tab again or Escape closes. Windows in
+-- the splits layout carry a dot in the Alt+W border's colour. Alt+Shift+Tab
+-- is the same list for the front app's windows only.
+local picker = require("picker")
+local mark = require("splits").mark
+picker.bind({ "alt" }, "tab", mark)
+picker.bind({ "alt", "shift" }, "tab", mark, picker.frontApp)
+
+-- Alt+J labels every clickable element of the window, Homerow-style: type a
+-- label to press it; any other key leaves. Off in Ghostty, whose fzf and
+-- tmux take Alt+J.
+require("hints").bind({ "alt" }, "j", { "com.mitchellh.ghostty" })
 
 -- ⌥0 toggles the menu bar between pinned and auto-hidden. Synthetic ⌃F2 can't do
 -- it (Darwin ignores posted events for its shortcuts), so flip the setting.
 require("menubar").bind({ "alt" }, "0")
+
+-- Alt+S sends every window to the other display, and again sends them back;
+-- with three or more they rotate left to right. Alt+Shift+S gathers every
+-- window on the focused one's display. The Alt+W layout goes along.
+require("displays").bind({ "alt" }, { "alt", "shift" }, "s")
+
+-- Ctrl+Cmd+L locks behind a screen saver that shows the screen as it was
+-- left, so locked and unlocked look the same until a key is pressed. The
+-- exposure cancels the saver's dimming, tuned by eye on an LG HDR 4K.
+require("lockmirror").bind({ "ctrl", "cmd" }, "l", { exposure = 0.3 })
 
 -- Auto-reload this config when any file in it changes (so editing is live).
 hs.pathwatcher
@@ -56,4 +89,7 @@ hs.pathwatcher
     end)
     :start()
 
-hs.alert.show("Hammerspoon: config loaded (⌘⌃T translate · ⌃⇧J scroll · ⌥1-8 slots · ⌥9 last · ⌥- max · ⌥0 menu bar · 📋 screenshots)")
+hs.alert.show("Hammerspoon: config loaded (⌘⌃T translate · ⌃⇧J scroll"
+    .. " · ⌥1-8 slots · ⌥9 ⌥; last · ⌥- max · ⌥W splits · ⌥Tab windows"
+    .. " · ⌥⇧Tab app windows · ⌥J hints · ⌥0 menu bar · ⌥S ⌥⇧S displays"
+    .. " · ⌃⌘L lock · 📋 screenshots)")

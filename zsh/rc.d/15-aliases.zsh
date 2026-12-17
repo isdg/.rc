@@ -1,17 +1,33 @@
 # After 13-git and 14-dirs, so the aliases here win over theirs.
 alias n='nvim'
 alias n.='nvim .'
-np() { local f; f=$(fzf) && nvim "$f"; }
+# nvim on its <leader>f picker, as :Files calls it; cancelling quits nvim.
+nf() {
+  local quit='{"exit": {code -> code ? execute("cquit " . code) : 0}}'
+  nvim -c "call fzf#vim#files('', fzf#vim#with_preview($quit))"
+}
 alias t='tig'
 alias ts='tig status'
 alias v='vim'
 alias v.='vim .'
 alias c='claude'
+alias cx='codex'
 alias tm='tmux'
 alias os='orchbus'   # cockpit for triaging Claude Code sessions
-alias tt='bash "${ISGRC:-$HOME/.rc}/sh/toggle_theme.sh"'  # toggle light/dark
-alias ttd='tt --details'  # ...and list each app's switch
-alias ww='bash "${ISGRC:-$HOME/.rc}/sh/width.sh"'  # cycle ghostty padding-x
+# oui tints its heatmaps for the terminal's background. The mode file is
+# read at each run, not at startup, so tt needs no new shell.
+oui() {
+  local mode=light file="${XDG_CONFIG_HOME:-$HOME/.config}/isg/theme"
+  [[ -r $file ]] && mode="$(<$file)"
+  OUI_THEME=$mode command oui "$@"
+}
+ost() { oui stat "$@"; }  # oui's recorded tests, as pst is plc stat
+# toggle light/dark, and list each app's switch
+alias tt='bash "${ISGRC:-$HOME/.rc}/sh/toggle_theme.sh"'
+alias ttd='tt'  # its old name, when tt alone kept the list back
+alias ww='bash "${ISGRC:-$HOME/.rc}/sh/padding.sh" x'  # ghostty padding-x
+alias wh='bash "${ISGRC:-$HOME/.rc}/sh/padding.sh" y'  # ghostty padding-y
+alias rcversion='bash "${ISGRC:-$HOME/.rc}/sh/rcversion.sh"'
 
 # gjobs — cross-terminal "jobs". The `jobs` builtin only sees the current
 # shell's job table, so this shows every terminal-attached process grouped by
@@ -36,13 +52,15 @@ gjobs() {
 # passes non-diff output through untouched and pages with .gitconfig's less -RFX.
 export GH_PAGER=delta
 
+alias gps='gh pr status'
+
 # gh/glamour markdown theme. Inside tmux the OSC 11 background-colour query is
 # answered by tmux itself (with its dark default) rather than reaching the outer
 # terminal, so glamour's `auto` style renders dark in a light terminal even with
 # allow-passthrough on. Pin the style to our light/dark marker instead — its
-# values (`light`/`dark`) are glamour's own style names. Re-source (or open a new
-# shell) after toggle_theme.sh flips the marker to follow it.
-export GLAMOUR_STYLE="$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/isg/theme" 2>/dev/null || echo light)"
+# values (`light`/`dark`) are glamour's own style names. Open a new shell after
+# toggle_theme.sh flips the marker to follow it.
+export GLAMOUR_STYLE=$ISG_THEME_MODE
 
 # k9s: force a terminfo entry its TUI library can actually use, but only inside
 # tmux. Outside tmux k9s renders the skin exactly; inside it, everything came out
@@ -75,20 +93,7 @@ k9s() {
   fi
 }
 
-# Palace notes — thin `plc` wrappers now ship with the dotfiles. The vault path
-# is persisted in ~/.plcrc; ask `plc config` for it instead of hardcoding here,
-# so there is exactly one source of truth.
-#
-# `env -u PALACE_DIR` matters: `plc config` echoes back $PALACE_DIR when it is
-# already set and only falls back to ~/.plcrc when it is not. Without it this
-# line re-affirms whatever it inherited instead of re-deriving, so one stale
-# value (a tmux global env snapshot, a long-lived parent process) launders
-# itself through every new shell indefinitely. The answer is cached (.zshrc's
-# _zsh_cached) until plc or ~/.plcrc changes.
-PALACE_DIR=
-_zsh_cached palace-dir "$commands[plc]" ~/.plcrc -- env -u PALACE_DIR plc config \
-    && PALACE_DIR="$(<$REPLY)"
-export PALACE_DIR
+# Palace notes: thin `plc` wrappers; the vault is in ~/.plc/.plcrc.
 source "${ISGRC:-$HOME/.rc}/zsh/palace.zsh"
 
 # Machine-local, gitignored aliases/functions (work-specific helpers, private

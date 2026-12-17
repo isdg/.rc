@@ -10,13 +10,16 @@ _bundle() {
 
 ensure_packages_darwin() {
     echo "[STEP] Verifying packages (Brewfile, level $RC_LEVEL)..."
+    local failed=0
     if _bundle check > /dev/null 2>&1; then
         echo "[OK] All Brewfile packages installed"
     else
         echo "[FAIL] Some Brewfile packages are missing:"
         _bundle check 2>&1 | grep -v "^Using" || true
-        return 1
+        failed=1
     fi
+    ensure_commands || failed=1
+    return $failed
 }
 
 install_packages_darwin() {
@@ -25,8 +28,11 @@ install_packages_darwin() {
     # Update Homebrew (ignore errors from broken casks)
     brew update || echo "[WARN] brew update had warnings, continuing..."
 
-    # || true so link/cask failures (e.g. MacVim conflicts) don't abort bootstrap
-    _bundle || true
-
-    echo "[OK] Packages installed"
+    # Link/cask failures (e.g. MacVim conflicts) don't abort bootstrap; the
+    # ensure pass at the end of boot.sh counts what is still missing.
+    if _bundle; then
+        echo "[OK] Packages installed"
+    else
+        echo "[WARN] brew bundle failed; the ensure pass lists what is missing"
+    fi
 }

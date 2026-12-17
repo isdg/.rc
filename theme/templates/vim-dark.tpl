@@ -10,7 +10,7 @@
 " simply follows the same palette. It also targets CoC and NERDTree rather than
 " native LSP and nvim-tree.
 "
-" Colours with a single use stay literal hex.
+" Every colour comes from theme/palette.sh; generate.sh rejects literal hex.
 
 if exists('syntax_on')
   syntax reset
@@ -32,17 +32,17 @@ hi Cursor       guifg=${ISG_BG} guibg=${ISG_CURSOR}
 hi CursorLine   guibg=${ISG_LINE_HL}
 hi Visual       guibg=${ISG_VISUAL_BG}
 hi LineNr       guifg=${ISG_GUTTER_FG} guibg=${ISG_BG}
-hi CursorLineNr guifg=#888888 guibg=${ISG_BG}
+hi CursorLineNr guifg=${ISG_GUTTER_FG_CUR} guibg=${ISG_BG}
 hi StatusLine   guifg=${ISG_FG} guibg=${ISG_VIM_STATUS_BG}
 hi StatusLineNC guifg=${ISG_VIM_STATUS_NC_FG} guibg=${ISG_BG_DEEP}
-hi VertSplit    guifg=${ISG_BORDER_UI} guibg=${ISG_BG_DEEP}
-hi Pmenu        guifg=#CCCCCC guibg=${ISG_BG_ALT}
+hi VertSplit    guifg=${ISG_BORDER} guibg=${ISG_BG_DEEP}
+hi Pmenu        guifg=${ISG_FG} guibg=${ISG_BG_ALT}
 hi PmenuSel     guifg=${ISG_ON_ACCENT} guibg=${ISG_BUTTON_BG}
-hi PmenuSbar    guibg=${ISG_BORDER_UI}
+hi PmenuSbar    guibg=${ISG_BORDER}
 hi PmenuThumb   guibg=${ISG_BUTTON_FOCUS_BG}
 
 " Comments
-hi Comment      guifg=${ISG_COMMENT} gui=italic
+hi Comment      guifg=${ISG_COMMENT}
 
 " Constants
 hi Constant     guifg=${ISG_ACCENT}
@@ -86,6 +86,22 @@ hi Underlined   gui=underline
 hi Error        guifg=${ISG_ERROR} guibg=${ISG_BG_DEEP} gui=bold
 hi Todo         guifg=${ISG_NUMBER} guibg=NONE gui=bold
 
+" YAML as bat colours it: keys as tags, every scalar a string, quoted or not
+" (yaml.vim leaves plain ones unlinked), structure quiet. An anchor and its
+" aliases share one colour, so a reference visibly pairs with its source.
+hi link yamlMappingKey               Tag
+hi link yamlKeyValueDelimiter        Delimiter
+hi link yamlMappingKeyStart          Delimiter
+hi link yamlBlockCollectionItemStart Delimiter
+hi link yamlFlowIndicator            Delimiter
+hi link yamlBlockScalarHeader        Delimiter
+hi link yamlFlowStringDelimiter      Delimiter
+hi link yamlPlainScalar              String
+hi link yamlBlockString              String
+hi link yamlNodeTag                  Keyword
+hi yamlAnchor   guifg=${ISG_TYPE}
+hi link yamlAlias                    yamlAnchor
+
 " Diff — foreground-tinted, unlike Neovim's background-based diffs
 hi DiffAdd      guifg=${ISG_NUMBER} guibg=${ISG_BG_DEEP}
 hi DiffChange   guifg=${ISG_ACCENT} guibg=${ISG_BG_DEEP}
@@ -103,7 +119,7 @@ hi IncSearch    guifg=${ISG_FG} guibg=${ISG_BUTTON_BG}
 hi Terminal     guifg=${ISG_FG} guibg=${ISG_BG_DEEP}
 
 " Popup and floating windows
-hi FloatBorder  guifg=#303031
+hi FloatBorder  guifg=${ISG_BG}
 hi NormalFloat  guifg=${ISG_FG} guibg=${ISG_BG_DEEP}
 
 " Set folder color (optional)

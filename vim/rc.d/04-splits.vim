@@ -30,10 +30,55 @@ nnoremap <C-l> <C-w>l
 " jJ leaves insert mode, as in nvim, zsh and Claude Code.
 inoremap jJ <Esc>
 
-" Resize splits
-" Height, width, and equalize all
-nnoremap <leader>+ :resize +5<CR>
-nnoremap <leader>- :resize -5<CR>
-nnoremap <leader>< :vertical resize -5<CR>
-nnoremap <leader>> :vertical resize +5<CR>
-nnoremap <leader>= <C-w>=
+" <C-w> bent to match nvim's split layer, and through it tmux's, verb for
+" verb. The reasoning behind each key is in nvim/rc.d/04-keys-editor.lua.
+"   C-hjkl move  HJKL resize  sv/sh split  ; last  o cycle  1-9 jump
+"
+" Moving swaps buffers, carrying each window's view across by hand.
+function! s:MoveSplit(dir) abort
+  let l:from = win_getid()
+  execute 'wincmd' a:dir
+  let l:to = win_getid()
+  if l:to == l:from
+    return
+  endif
+  let l:to_buf = bufnr()
+  let l:to_view = winsaveview()
+  call win_gotoid(l:from)
+  let l:from_buf = bufnr()
+  let l:from_view = winsaveview()
+  execute 'buffer' l:to_buf
+  call winrestview(l:to_view)
+  call win_gotoid(l:to)
+  execute 'buffer' l:from_buf
+  call winrestview(l:from_view)
+endfunction
+
+nnoremap <silent> <C-w><C-h> :<C-u>call <SID>MoveSplit('h')<CR>
+nnoremap <silent> <C-w><C-j> :<C-u>call <SID>MoveSplit('j')<CR>
+nnoremap <silent> <C-w><C-k> :<C-u>call <SID>MoveSplit('k')<CR>
+nnoremap <silent> <C-w><C-l> :<C-u>call <SID>MoveSplit('l')<CR>
+
+" HJKL name where the border travels, as tmux's resize-pane does; a count is
+" that many cells.
+nnoremap <silent> <C-w>H
+      \ :<C-u>execute 'vertical resize -' . (v:count ? v:count : 5)<CR>
+nnoremap <silent> <C-w>L
+      \ :<C-u>execute 'vertical resize +' . (v:count ? v:count : 5)<CR>
+nnoremap <silent> <C-w>J
+      \ :<C-u>execute 'resize +' . (v:count ? v:count : 5)<CR>
+nnoremap <silent> <C-w>K
+      \ :<C-u>execute 'resize -' . (v:count ? v:count : 5)<CR>
+
+nnoremap <C-w>sv :vsplit<CR>
+nnoremap <C-w>sh :split<CR>
+nnoremap <C-w>; <C-w>p
+nnoremap <C-w>o <C-w>w
+nnoremap <C-w>E <C-w>=
+
+" Clamped: :9wincmd w with four open is an E16.
+for s:i in range(1, 9)
+  execute printf('nnoremap <silent> <C-w>%d '
+        \ . ':<C-u>execute min([%d, winnr("$")]) . "wincmd w"<CR>', s:i, s:i)
+endfor
+unlet s:i

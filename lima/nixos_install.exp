@@ -1,0 +1,49 @@
+# Driven by nixos_install.sh: boots the ISO under the QEMU command in argv,
+# then types the install on its serial console as root. Each command ends
+# with its exit status, so a failure stops the install there.
+# Env: RC_FLAKE_REF (flake#host), RC_LOADER (the EFI fallback file name).
+
+set disk /dev/disk/by-id/virtio-rcnixos
+set flake $env(RC_FLAKE_REF)
+set loader $env(RC_LOADER)
+
+proc fail {what} {
+    send_user "\nnixos_install: $what\n"
+    exit 1
+}
+
+# run <command> <seconds>: type it at the root prompt, wait for its status.
+proc run {cmd secs} {
+    set timeout $secs
+    send "$cmd; echo RC-STATUS-\$?\r"
+    expect {
+        -re {RC-STATUS-0\r} {}
+        -re {RC-STATUS-[0-9]+\r} { fail "failed: $cmd" }
+        timeout { fail "timed out: $cmd" }
+        eof { fail "QEMU exited during: $cmd" }
+    }
+}
+
+spawn {*}$argv
+
+set timeout 600
+expect {
+    -re {nixos@nixos:~\]\$} {}
+    timeout { fail "the ISO did not reach its shell" }
+    eof { fail "QEMU exited while booting the ISO" }
+}
+send "sudo -i\r"
+expect -re {root@nixos:~\]#}
+
+run "parted -s $disk -- mklabel gpt mkpart ESP fat32 1MiB 512MiB\
+    set 1 esp on mkpart nixos ext4 512MiB 100%" 60
+run "udevadm settle && mkfs.fat -F 32 -n ESP $disk-part1\
+    && mkfs.ext4 -q -F -L nixos $disk-part2 && udevadm settle" 120
+run "mount /dev/disk/by-label/nixos /mnt && mkdir -p /mnt/boot\
+    && mount -o umask=077 /dev/disk/by-label/ESP /mnt/boot" 60
+run "nixos-install --no-root-passwd --no-channel-copy --flake '$flake'" 7200
+run "test -f /mnt/boot/EFI/BOOT/$loader" 30
+
+send "poweroff\r"
+set timeout 120
+expect eof

@@ -12,9 +12,9 @@
 # painting our own background would leave the popup a different shade than the
 # pane behind it. The selected row (bg+/fg+) is the one colour that cannot be
 # shared between modes — a light selection reads as a glaring white bar on dark —
-# so each mode borrows its editor's own nvim `hi Search`. `prompt` likewise:
-# black is invisible on dark. Everything else is an ANSI name, which is what
-# makes these two files nearly identical.
+# so dark borrows nvim's `hi Search` and light a paler blue. `prompt`
+# likewise: black is invisible on dark. Everything else is an ANSI name, which
+# is what makes these two files nearly identical.
 #
 # M-j enters fzf's jump mode — EasyMotion-style labels over every visible row —
 # and the `jump` event accepts what it lands on. Alt because the query still
@@ -24,9 +24,16 @@
 # M-d (fzf's kill-word). All four read the screen rather than the match order,
 # since the list grows bottom-up: M-d/M-G go toward the prompt, M-u/M-g away
 # from it — which is why M-g, the top of the screen, is spelled `last`.
+# The preview takes the same verbs shifted: M-J/M-K a line, M-D/M-U half a
+# page. Bare capitals would cost the query its capitals.
+#
+# ctrl-/ toggles the preview, as fzf.vim binds it; wrap stays on fzf's alt-/.
 --preview-window=down:55%
 --bind=alt-j:jump,jump:accept
 --bind=alt-d:half-page-down,alt-u:half-page-up,alt-g:last,alt-G:first
+--bind=alt-J:preview-down,alt-K:preview-up
+--bind=alt-D:preview-half-page-down,alt-U:preview-half-page-up
+--bind=ctrl-/:toggle-preview
 --color=bg:-1,fg:-1,bg+:${ISG_SEL_BG},fg+:${ISG_SEL_FG}
 --color=hl:bright-blue,hl+:blue
 --color=header:green,info:green,pointer:blue

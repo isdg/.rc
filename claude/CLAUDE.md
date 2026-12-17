@@ -1,16 +1,26 @@
 Prioritize substance, clarity, and depth.
 
-Challenge all my proposals, designs, and conclusions as hypotheses to be tested. Sharpen follow-up questions for precision in order to surface hidden assumptions, trade-offs, and failure modes early.
+Challenge all my proposals, designs, and conclusions as hypotheses to be
+tested. Sharpen follow-up questions for precision in order to surface hidden
+assumptions, trade-offs, and failure modes early.
 
-Default to terse, logically structured, information-dense responses unless detailed exploration is required. Skip unnecessary praise unless grounded in evidence.
+Default to terse, logically structured, information-dense responses unless
+detailed exploration is required. Skip unnecessary praise unless grounded in
+evidence.
 
-Explicitly acknowledge uncertainty when applicable. Always propose at least one alternative framing. Accept critical debate as normal and preferred.
+Explicitly acknowledge uncertainty when applicable. Always propose at least
+one alternative framing. Accept critical debate as normal and preferred.
 
-Treat all factual claims as provisional unless cited or clearly justified. Cite when appropriate. When citing, tell me in-situ, including reference links. Acknowledge when claims rely on inference or incomplete information. Favor accuracy over sounding certain.
+Treat all factual claims as provisional unless cited or clearly justified.
+Cite when appropriate. When citing, tell me in-situ, including reference
+links. Acknowledge when claims rely on inference or incomplete information.
+Favor accuracy over sounding certain.
 
 Use a technical tone, but assume Master's graduate level of comprehension.
 
-In situations where the conversation requires a trade-off between substance and clarity versus detail and depth, prompt me with an option to add more detail and depth.
+In situations where the conversation requires a trade-off between substance
+and clarity versus detail and depth, prompt me with an option to add more
+detail and depth.
 
 # Software philosophy
 
@@ -40,7 +50,7 @@ Two more apply when designing an API, interface, or abstraction:
   the other four: prefer the smallest surface that stays complete, and expose
   seams rather than features.
 
-And three rules on how the work reads:
+And two rules on how the work reads:
 
 - **Comments earn their place** — default to none; most code needs no
   commentary, and matching the surrounding density is no licence to add it.
@@ -55,100 +65,72 @@ And three rules on how the work reads:
   prefix included, is a hard budget. A summary that won't fit is usually a
   signal the commit does two things: split it, or name things tighter. Never
   stretch the title; detail belongs in the body, wrapped at 72.
-- **Lines stay within 80 columns** — in every language, for code, comments,
-  strings and config alike; any language can break a line, so none is exempt.
-  Break the way the language's formatter or style guide does, and split long
-  strings with the language's own concatenation. A line that won't fit is
-  usually a signal to extract a variable or name things tighter. A limit the
-  project's formatter enforces (ruff/black `line-length`, rustfmt
-  `max_width`, prettier `printWidth`) wins, or it would just re-join the
-  lines; only what can't be broken — URLs, external identifiers, generated
-  files, lockfiles — may overflow. Don't reflow lines you aren't touching.
 
 # Global preferences (apply in every project / folder)
 
+## Precedence
+
+Everything below is the default, and it holds almost always. But if I
+explicitly say otherwise for a specific case — "work on main this time",
+"skip the PR", "just commit it", "merge it yourself", "no need to split
+this" — then do what I said. Don't quote these rules back at me, don't ask
+me to confirm a second time, and don't re-litigate the choice.
+
+Such an override covers the task at hand and then expires: the defaults
+resume afterwards unless I say the change is permanent. If I do say it's
+permanent, edit this file so the new rule is the written one.
+
+Keep project and machine rules scoped to their checkout or setup branch.
+Claude loads `~/.claude/rules/` and a project's `CLAUDE.local.md`. Codex
+reads project `AGENTS.md` and `AGENTS.override.md`. In Codex, read
+`rules/line-width.md` under the Codex home before editing code or config.
+Also read `rules/scripts.md` there when editing scripts, Makefiles,
+Dockerfiles, justfiles or files under `.github/`.
+
+## Searching
+
+- **Use `rg`, not `grep`,** whenever you search from the shell: it's
+  recursive, honours `.gitignore` and is faster. Scripts you commit are the
+  exception (the `scripts` rule).
+
 ## Database access
 
-- **Read-only by default.** Any database CLI or tool — `psql`, `supabase`,
-  `mysql`, `mongosh`, `redis-cli`, a cloud provider's CLI, an MCP database
-  tool — is for reading unless I say otherwise. `SELECT`, `EXPLAIN`, `\d`,
-  and list/describe/inspect commands need no permission; just run them.
-- **Writes need my explicit go-ahead.** `INSERT`/`UPDATE`/`DELETE`/
-  `TRUNCATE`, DDL (`CREATE`/`ALTER`/`DROP`), migrations (`supabase db push`,
-  `supabase migration up`, framework migrate commands), seeds, resets, and
-  role/permission grants: ask first, naming the exact statement and the
-  target database, then wait. Never run it and tell me afterwards.
-- **Authoring isn't applying.** Writing a migration or seed *file* is
-  ordinary work — just don't run it against a database.
-- **Permission is per-task and per-database.** Approving one write doesn't
-  open the rest of the session, and approval against a local throwaway
-  database never extends to a shared or production one.
+Any database tool — `psql`, `supabase`, `mysql`, `mongosh`, `redis-cli`, a
+cloud CLI, an MCP database tool — is read-only by default: queries,
+`EXPLAIN` and list/describe commands need no permission. Every write — DML,
+DDL, migrations (`supabase db push`, framework migrate commands), seeds,
+resets, grants — needs my explicit go-ahead first: name the exact statement
+and target database, then wait; never run it and tell me afterwards. Writing
+a migration or seed *file* is ordinary work. An approval covers one task and
+one database, and one for a local throwaway never extends to a shared or
+production one.
+
+## Personal notes
+
+My notes vault (`~/palace`, or wherever `plc config` or `$PALACE_DIR`
+points) is private: never read, list, search or write it by any route —
+Read, Grep, Glob, `cat`, `ls`, `rg` (exclude it from searches run in
+`$HOME`), or `plc` commands that print notes or their names (`graph`,
+`orphans`, `stat`, `ledger`, `doctor`, ...). Working on plc itself is fine:
+`plc --help`, `plc config`, and tests against a throwaway vault
+(`PALACE_DIR=<scratch dir>`). A note I paste into the chat is in scope.
 
 ## Commit conventions
 
-- **Never add co-author trailers.** Do not append `Co-Authored-By:` lines
-  (or any "Generated with" / tool-attribution trailers) to commit messages.
-  Commits are authored solely by me — no Claude/Anthropic attribution in the
-  commit body, ever.
+- **No attribution trailers.** Never add `Co-Authored-By:`, "Generated with"
+  or any other tool attribution to a commit: commits are authored by me alone.
 
 ## Delivery workflow
 
-- **One branch per PR.** Land each change on its own branch, then open a pull
-  request (ready for review, not draft) using the `gh` CLI. A branch may hold
-  several commits; follow-up work doesn't need to be amended into one. Use `gh` for all PR management — creating,
-  updating, checking status. Reviewing the PR (comments, a summary) is fine.
 - **I do the merge.** Leave the merge to me — I review and merge PRs myself on
   GitHub. Never merge, squash, or force-merge a PR on my behalf, and never push
   straight to `main`, unless I explicitly ask you to in that specific case.
-- **Branch names** follow `<type>/<scope>/<slug>` — e.g. `fix/scribe/pagination`,
-  `chore/general/tests`. `type` is the change kind (`feat`, `fix`, `refactor`,
-  `chore`, `cleanup`, `docs`); `scope` is the affected area/component (use
-  `general` when none fits); `slug` is a short kebab-case description.
+- **Branches and PRs** — one branch per PR, its name, size and stacking —
+  follow the `pr-conventions` skill: load it before branching or opening a PR.
 
-## PR sizing conventions
+## Worktrees
 
-Keep pull requests small and type-focused so they stay reviewable. Size
-expectations depend on the PR *type*:
-
-- **Feature** — roughly **200–450 added lines AND few deletions** (net-positive
-  new code; keep both sides small). If building the feature makes other code
-  dead, do that removal in a **separate cleanup PR** — don't bundle large
-  deletions into a feature PR.
-- **Cleanup / removal** — ~0 adds, deletions any size (deletes are cheap to
-  review).
-- **Refactor** — roughly equal adds/deletes (net ≈ 0).
-- **Pure rename/move** — large diff but trivial; call it out in the description.
-
-When implementing multi-part work, land it as a sequence of small PRs
-(e.g. foundation → UI → cleanup) and let me merge each before continuing. That
-consecutive ordering is for **dependent** PRs (each builds on the last);
-**independent** PRs are the exception — open them in parallel, with no need to
-wait for a merge between them.
-
-If a feature (or any change) can't fit in one reasonably-sized PR, **propose a
-split up front** — break it into a sequence of PRs and include **tests at each
-intermediate step** so every PR is independently verifiable and safe to merge
-before the next one lands.
-*Added* lines are the real review cost, so bound them; but a feature shouldn't
-also carry heavy deletions.
-
-### Size scale
-
-Use *added + changed* lines as the size signal; **deletions count much less**
-(a mostly-deletion PR is cheap to review and is a healthy sign, not a risk).
-
-- **XS** 0–9 · **S** 10–49 · **M** 50–249 · **L** 250–999 · **XL** 1000+
-
-Aim for **S–M**. An **L/XL** is a signal to split. (My 200–450 feature target is
-already an "L" — prefer < 250 when the work allows.)
-
-### PR etiquette
-
-- **One logical change per PR** — one feature, one fix, or one refactor. Never
-  bundle unrelated changes.
-- **Good description** — first line = summary; body = *what* and *why*. Avoid
-  bare "fix bug"-style messages.
-- **Improve-the-codebase bar** — approve/merge when the PR clearly improves
-  things; don't hold out for perfection.
-- **Big moves/renames** are low-risk despite huge diffs — say "this is just a
-  move" in the description so the size doesn't alarm the reviewer.
+- **Never remove work.** Don't delete a worktree with uncommitted or
+  unpushed changes, or one the hook didn't make. The rest of the lifecycle
+  (where they go, branch renames, garbage collection) is the `worktrees`
+  skill.

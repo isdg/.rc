@@ -11,7 +11,7 @@ ensure_fzf_darwin() {
     fi
 }
 
-ensure_fzf_linux() {
+ensure_fzf_debian() {
     echo "[STEP] Verifying fzf..."
     local failed=0
     if [ -d "$HOME/.fzf" ]; then
@@ -48,7 +48,7 @@ install_fzf_darwin() {
     fi
 }
 
-install_fzf_linux() {
+install_fzf_debian() {
     echo "[STEP] Setting up fzf keybindings..."
 
     # We install fzf from source even when the distro packages it: this config
@@ -85,4 +85,20 @@ install_fzf_linux() {
     fi
 
     echo "[OK] fzf ready"
+}
+
+# NixOS: fzf comes from the flake, new enough for --zsh, which is all the
+# shell integration .zshrc needs.
+install_fzf_nixos() {
+    echo "[SKIP] fzf comes from the flake (nixos/packages.nix)"
+}
+
+ensure_fzf_nixos() {
+    echo "[STEP] Verifying fzf..."
+    if fzf --zsh > /dev/null 2>&1; then
+        echo "[OK] fzf $(fzf --version | cut -d' ' -f1) with --zsh"
+    else
+        echo "[FAIL] fzf missing or too old for --zsh"
+        return 1
+    fi
 }

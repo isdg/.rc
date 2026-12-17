@@ -1,22 +1,31 @@
 
-DOTFILES
-========
+RUN-COMMANDS
+============
 
-A minimal, keyboard-driven only dev environment for Darwin and Linux.
-Built for older hardware and large codebases (~1M lines) where heavy
-IDEs feel sluggish.
+A minimal, keyboard-driven only dev environment for Darwin, Debian and
+NixOS. Built for hardware systems programming and large codebases where
+heavy IDEs feel sluggish, overloaded.
 
 Includes configs for:
-  - zsh (plain zsh, no framework + isg theme (forked from sobole) + fzf)
+  - zsh (plain zsh, no framework + isg theme (forked from sobole) + fzf,
+    fzf-tab)
   - vim and neovim
   - tmux (with tpm, tmux-resurrect, omni and orchbus)
   - ghostty
   - git (with delta as the pager), tig
+  - lldb
+  - psql (.psqlrc and libpq connection services)
+  - readline/libedit keys (~/.inputrc, ~/.editrc)
+  - mg and emacs, both near stock, for the terminal
   - fzf, bat
   - k9s (skins + log plugins)
   - ssh client and gpg-agent
-  - hammerspoon (window slots, keyboard scrolling, translate popup)
-  - claude code (settings, status line, skills plugin)
+  - hammerspoon (window slots and splits, keyboard scrolling, click hints,
+    translate popup)
+  - lockmirror (a lock that leaves the screen looking as it was)
+  - bt (bluetooth power and connections, built from source)
+  - claude code (settings, keybindings, status line, skills plugin)
+  - codex cli (config, instructions, rules, hooks, standalone skills)
   - light/dark theme across the terminal tools, generated from one palette
   - jetbrains mono + computer modern fonts
   - darwin defaults & key remapping
@@ -30,6 +39,8 @@ of working? Also, here we use only the keyboard, because I feel the mouse is
 only for learning how to use a computer first and for poor user-centric OS
 context switch designs.
 
+Let us find our own way to compress the information we flow which is not guided 
+by any other instruments.
 
 -------------------------------------------------------------------------------
 QUICK START
@@ -40,7 +51,7 @@ Clone into ~/.rc:
     > git clone https://github.com/isdg/.rc.git "$HOME/.rc"
     > cd "$HOME/.rc"
 
-Run the bootstrap (one script for Darwin and Linux):
+Run the bootstrap (one script for Darwin, Debian and NixOS):
 
     > ./.rcboot/boot.sh
 
@@ -53,22 +64,28 @@ rc.d/ fragments (links in ~/.config/rc/<tool>/). .rcboot/modules lists the
 modules by level, in run order; --level=N runs those up to N:
 
     0  bare   nothing yet (reserved for a POSIX sh/vi setup)
-    1  core   zsh, tmux, vim without plugins, git, ssh, gpg
-    2  tools  + fzf, zoxide, syntax highlighting, delta, bat, tig
+    1  core   zsh, tmux, vim without plugins, git, ssh, gpg, mg
+    2  tools  + fzf, fzf-tab, zoxide, syntax highlighting, delta, bat, tig,
+              emacs
     3  full   + nvim and lazy.nvim, vim-plug + coc, tpm with omni/orchbus,
               Ghostty, fonts, Claude, k9s, GUI apps, toolchains (default)
 
     > ./.rcboot/boot.sh --level=2
 
-Packages follow the level too: darwin/Brewfile and the Linux lists are cut
-by it. Going down a level switches off the fragments above it; packages
-stay installed.
+Packages follow the level too: darwin/Brewfile, the Debian lists and the
+NixOS flake are cut by it. Going down a level switches off the fragments
+above it; packages stay installed.
 
 Any level can be verified without changing anything:
 
     > ./.rcboot/boot.sh --ensure [--level=N]
 
+An install ends with the same checks, and exits non-zero if one fails.
+
 Restart your terminal (or `exec zsh`) when it finishes.
+
+Some Darwin settings cannot be scripted. lockmirror/README.txt lists the
+steps its lock needs once per Mac.
 
 -------------------------------------------------------------------------------
 LAYOUT
@@ -84,16 +101,37 @@ LAYOUT
     ghostty/        terminal config
     git/            .gitconfig
     tig/            git TUI config
+    lldb/           .lldbinit
+    readline/       .inputrc + .editrc: line keys for psql, lldb, sqlite3...
+    psql/           .psqlrc + pg_service.conf; setup/<machine> appends its
+                    remote services, ~/.pgpass stays out of the repo
     fonts/          JetBrains Mono + Computer Modern
-    darwin/         Darwin system defaults + Brewfile
+    darwin/         Darwin system defaults + Brewfile; launchd/ holds
+                    hr and ~/.rcstate sync jobs run at login and every 12 h,
+                    loaded at level 3, driven by hand with
+                    launchd/agents.sh (logs in ~/Library/Logs/rc)
     prompt/         shell prompt definitions
-    hr/             hrrc, seeded once to ~/.hrrc (hr's reading vault)
-    plc/            palace notes system (README.md); plcrc, seeded
-                    once to ~/.plcrc
+    hr/             hrrc, linked to ~/.hr/.hrrc: hr's default vault and
+                    settings
+    colima/         template new Colima profiles are created from (4 CPU,
+                    8 GiB); seeded once to ~/.colima/_templates/
+    lspmux/         lspmux config: idle rust-analyzers live 8 hours, so
+                    reopening a project skips the reindex (Darwin)
+    codex/          config, AGENTS.md, hooks and rules link into the Codex
+                    home; standalone skills link into ~/.agents/skills
+    lima/           Debian and NixOS VM templates with this repo
+                    bootstrapped inside; launched by hand (lima/README.txt)
+    nixos/          flake for NixOS hosts: packages by level, the Lima VM
+                    host and its guest module; a machine's own
+                    hosts/<postfix>.nix lives on its setup/<machine> branch
+    oui/            .ouirc, the typing test's defaults; linked to
+                    ~/.ouirc (history goes to ~/.rcstate instead)
+    plc/            palace notes system (README.txt); plcrc, linked to
+                    ~/.plc/.plcrc: the default vault
     postfix/        name pools: machine/ for hostnames (isg-<os>-<name>,
                     picked once into ~/.config/isg/postfix), git/ for
                     worktrees; the other lists are candidates
-    sh/             standalone scripts (theme toggle, ghostty width)
+    sh/             standalone scripts (theme toggle, ghostty padding)
     manuals/        command and tool reference sheets (*.txt)
     misc/           task log, worktree manifest, inventories
 
@@ -116,7 +154,8 @@ MANUAL SETUP (if you'd rather not run bootstrap)
     > ln -fs "$HOME"/.rc/tmux/rc.d/*.conf "$HOME/.config/rc/tmux/"
 
    There is no framework to install and no theme link to make — .zshrc is
-   plain zsh and sources zsh/isg.zsh-theme from the repo directly.
+   plain zsh and sources zsh/isg.zsh-theme and zsh/banner.zsh from the
+   repo directly.
 
    Anything true of this machine rather than of the config — the ssh keys
    log_ssh loads into the agent, paths only this box has — goes in
@@ -150,10 +189,11 @@ NOTES
 
   - tmux prefix bindings: see tmux/rc.d/ (new windows open to the
     right of current; & kills window and moves focus left).
-  - manuals/splits.txt is the split/pane reference: nvim's <C-w> layer and
-    tmux's C-b C-b layer share one set of keys, and it says where they differ.
+  - manuals/splits.txt is the split/pane reference: nvim's <C-w> layer,
+    tmux's second layer and Hammerspoon's Alt+W windows share one set of
+    keys, and it says where they differ.
   - zsh/keys.txt is the command-line key reference: vi mode and the
     nvim-style <Space> leader.
-  - sh/toggle_theme.sh switches Darwin light/dark mode and adjacent terminal
-    themes in one shot.
+  - sh/toggle_theme.sh (tt) switches the terminal tools between light and
+    dark in one shot; the macOS appearance stays as it is.
   - misc/manifest.txt lists the git worktrees used alongside main.

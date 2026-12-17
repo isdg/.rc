@@ -37,6 +37,9 @@ if level >= 2
   brew "gh"
   brew "zoxide"   # frecency dir jump (z / zi)
   brew "zsh-syntax-highlighting"
+  brew "fzf-tab"   # Tab completion through fzf
+  brew "emacs"   # terminal-only build: `emacs -nw -Q` is the stock keymap the
+                 # emacs-style insert and cmdline keys are checked against
 end
 
 # 3 full: everything else.
@@ -68,7 +71,13 @@ if level >= 3
   brew "zig"
   brew "zls"   # Zig language server
   brew "rust"  # cargo — builds the plc, omni and orchbus binaries
+  brew "lspmux"  # keeps rust-analyzer alive between nvim sessions
   brew "go"    # builds the hr binary
+  brew "delve"   # dlv, the Go debugger; rust-lldb ships with rust
+  brew "gopls"   # Claude Code's gopls-lsp; nvim's Mason copy is off PATH
+  brew "py-spy"  # stacks of a live Python process, no restart
+  brew "pyright" # pyright-langserver for Claude Code's pyright-lsp
+  brew "lldb"    # lldb-dap for nvim-dap; the Xcode tools copy can fail
   brew "elan-init"  # Lean 4 toolchain manager; links lean/lake proxies
 
   # Graphics / media libs
@@ -101,10 +110,19 @@ if level >= 3
   brew "argocd"   # GitOps CD for k8s; Linux gets it from .rcboot/argocd
   brew "grafanactl"  # Grafana resources (dashboards, folders) as code
   brew "logcli"      # Loki log queries (LogQL) from the shell
+  brew "prometheus"  # for promtool: PromQL queries from the shell
+  cask "sentry-cli"  # Sentry from the shell; ships only as a cask
+  tap "datadog-labs/pack"
+  brew "datadog-labs/pack/pup"  # Datadog from the shell; still Preview
+  brew "livekit-cli"  # `lk`: rooms, SIP, agents on LiveKit Cloud
   brew "mysql"
   brew "postgresql@17"   # psql + a local server. Every postgresql formula is
                          # versioned and therefore keg-only, so unlike mysql it
                          # links nothing into /opt/homebrew/bin — zsh/.zshrc puts
                          # its bin on PATH. `brew services start postgresql@17`
                          # runs the server; the client works without it.
+  brew "redis"   # redis-cli + a local server; `brew services start redis`
+                 # runs it, the client works without it.
+  brew "cloudflared"   # quick https tunnels to a local server, e.g.
+                       # `cloudflared tunnel --url http://localhost:8000`
 end

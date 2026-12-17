@@ -4,4 +4,4 @@
 source "$RC_BOOT/plc/plc.sh"
 step install_plc ensure_plc
 
-seed plc/plcrc "$HOME/.plcrc"
+link plc/plcrc "$HOME/.plc/.plcrc"

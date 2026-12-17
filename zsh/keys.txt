@@ -15,8 +15,8 @@ viins` list every binding, `bindkey -M vicmd ' '` shows one.
 The line editor runs in vi mode (`bindkey -v`). A new line starts in insert
 mode; Esc goes to normal mode. The prompt caret and cursor show which:
 
-    ›  bar cursor      insert mode   (root: @)
-    »  block cursor    normal mode   (root: #)
+    :  bar cursor      insert mode   (root: @)
+    >  block cursor    normal mode   (root: #)
 
 KEYTIMEOUT is 100 ms: Esc lands fast, and multi-byte sequences (arrows,
 bracketed paste) still have time to arrive whole.
@@ -29,11 +29,37 @@ bracketed paste) still have time to arrive whole.
     Backspace / C-h   delete any character on the line (stock vi mode stops
                       at the point where insert mode was last entered)
 
-Plus fzf's own widgets, from its key-bindings.zsh:
+Emacs line editing, as in readline and the nvim command line:
+
+    C-a / C-e         start / end of line
+    C-b / C-f         back / forward a character
+    M-b / M-f         back / forward a word
+    C-d               delete the character under the cursor; EOF when empty
+    C-k / C-u         kill to the end / start of the line
+    C-w / M-Backspace kill the previous word
+    M-d               kill the next word
+    C-y               yank the last kill
+    C-_               undo
+    C-p / C-n         history by the prefix already typed, as Up / Down
+    C-s               forward history search
+    M-.               insert the last word of the previous command
+
+Plus fzf's own widgets, from its key-bindings.zsh and completion.zsh:
 
     C-r      history picker, replaces the line
     C-t      file picker, inserts the paths
     Alt-c    cd into a picked subdirectory
+    **, Tab  path picker under the typed directory (`vim src/**` then Tab)
+
+Tab lists every completion in fzf (fzf-tab, rc.d/09-fzf-tab.zsh). A shared
+prefix is inserted first and a single match goes in directly; otherwise:
+
+    type            filter the list
+    Tab / S-Tab     next / previous candidate
+    C-Space         mark several, inserted together
+    Enter           insert the candidate
+    /               insert the candidate and complete on (into a directory)
+    F1 / F2         previous / next group (options, commands, files...)
 
 
 -------------------------------------------------------------------------------
@@ -45,7 +71,8 @@ Plus fzf's own widgets, from its key-bindings.zsh:
     p        put the last yank (zsh's own buffer, not the clipboard)
     v        visual mode: select with motions, then y / Space y / d / c
     n        open the command line in $EDITOR; save and quit to run it
-    K        unbound (run-help could leave the line editor garbled)
+    K        help for the command under the cursor: zsh's manual for a
+             builtin, git-commit's page for `git commit`, else its man page
     Space    unbound on its own: it is the leader (section 4)
 
 
@@ -64,7 +91,7 @@ off from the word before. Esc in a picker inserts nothing.
 
     Space f    files under the cwd (fzf's C-t picker)
     Space ;    command history (fzf's C-r picker; replaces the line)
-    Space r    the same, as in nvim
+    Space r    the same
     Space a    live ripgrep, re-run on each keystroke -> inserts file:line
     Space A    ripgrep once, then fuzzy-filter        -> inserts file:line
     Space gd   changed + untracked files -> paths relative to the cwd
@@ -99,4 +126,18 @@ the pick in nvim instead of inserting it.
 -------------
 
     Up / Down    history search by what is already typed
-    Shift-Tab    step back through the completion menu
+    Shift-Tab    step back through zsh's own completion menu, which Tab
+                 opens only where fzf-tab is not installed
+
+
+-------------------------------------------------------------------------------
+6. Russian layout
+-----------------
+
+Normal and visual mode work without switching layout (rc.d/24-russian.zsh):
+the first Esc gives every binding a twin on the same physical keys, so вц is
+dw, вшц is diw, Space нн is Space yy. In insert mode оО leaves it, like jJ.
+
+ASCII that the layout moves has no twin, since it is a vi command already:
+on Apple's Russian layout Shift-4 types % (not $) and Shift-6 types , (not
+^). Switch to the Latin layout for those.
