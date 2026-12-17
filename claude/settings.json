@@ -7,11 +7,11 @@
     "pr": ""
   },
   "permissions": {
-    "defaultMode": "default",
     "deny": [
       "Read(~/palace/**)",
       "Edit(~/palace/**)"
-    ]
+    ],
+    "defaultMode": "default"
   },
   "hooks": {
     "WorktreeCreate": [
@@ -139,20 +139,23 @@
   },
   "syntaxHighlightingDisabled": false,
   "alwaysThinkingEnabled": true,
-  "idleCompaction": false,
-  "autoCompactWindow": 600000,
   "effortLevel": "high",
+  "autoCompactWindow": 600000,
   "autoUpdatesChannel": "stable",
   "tui": "fullscreen",
-  "maxProseWidth": 80,
   "voice": {
     "enabled": true,
     "mode": "hold"
   },
   "theme": "auto",
   "editorMode": "vim",
-  "vimInsertModeRemaps": { "jJ": "<Esc>" },
+  "vimInsertModeRemaps": {
+    "jJ": "<Esc>"
+  },
   "verbose": true,
   "skipAutoPermissionPrompt": true,
-  "voiceEnabled": true
+  "voiceEnabled": true,
+  "idleCompaction": false,
+  "maxProseWidth": 80,
+  "model": "opus"
 }
