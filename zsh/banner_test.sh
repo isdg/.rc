@@ -185,6 +185,18 @@ kind="$(SUDO_USER=root zsh -f -c '
 ' _ "$repo")"
 check "sudo on a local box: via, no kind" "$kind" "via root"
 
+net() {
+    SSH_CONNECTION="$1" zsh -f -c '
+        source "$1/zsh/banner.zsh"
+        banner_net_info; banner_session_info
+    ' _ "$repo"
+}
+check "ssh over vsock: no addresses, kind ssh" \
+    "$(net 'UNKNOWN 65535 UNKNOWN 65535')" "ssh"
+check "ssh over tcp: both addresses" \
+    "$(net '10.0.0.2 51000 10.0.0.1 22' | head -1)" \
+    "10.0.0.1 · ssh from 10.0.0.2"
+
 mkdir -p "$tmp/bin"
 cat > "$tmp/bin/orchbus" <<'EOF'
 #!/bin/sh

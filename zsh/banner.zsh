@@ -493,6 +493,9 @@ banner_net_info() {
     if [[ -n $SSH_CONNECTION ]]; then
         local -a conn=( ${=SSH_CONNECTION} )
         here=$conn[3] there=$conn[1]
+        # sshd's word for a socket without addresses, e.g. Lima's vsock.
+        [[ $here == UNKNOWN ]] && here=
+        [[ $there == UNKNOWN ]] && there=
     elif [[ -n $SUDO_USER ]]; then
         there=$(_banner_sudo_origin)
     fi
