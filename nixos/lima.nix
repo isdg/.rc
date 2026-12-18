@@ -100,6 +100,9 @@ in
     wants = [ "network-online.target" ];
     before = [ "sshd.service" ];
     unitConfig.ConditionPathExists = "${mnt}/lima.env";
+    # Its provisioning runs boot.sh, whose switch would otherwise restart
+    # this very unit mid-run; a changed unit waits for the next boot.
+    restartIfChanged = false;
     path = with pkgs; [
       shadow gawk gnugrep coreutils util-linux
     ];
