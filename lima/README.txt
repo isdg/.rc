@@ -66,9 +66,7 @@ automatically. The Mac home is mounted read-only at its usual path
 (/Users/isg).
 
 boot.sh --ensure inside reports what the VM lacks on purpose: no Go or
-Rust, so no hr, plc, omni or orchbus, and no ewl, a private repo the first
-boot clones without your ssh agent. Run boot.sh again from a limactl shell
-session, where the agent is forwarded, to fetch ewl.
+Rust, so no hr, plc, oui, omni or orchbus.
 
 -------------------------------------------------------------------------------
 UPDATING THE SETUP INSIDE
