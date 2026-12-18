@@ -26,6 +26,8 @@ in
       ++ lib.optionals (level >= 3) [
         neovim nodejs-slim python3 w3m sd prettier glow tree-sitter
         go cargo rustc gcc gnumake pkg-config zig elan
+        # nvim's servers: mason's prebuilt ones cannot run on NixOS.
+        clang-tools rust-analyzer gopls typescript-language-server zls
         gdb lldb delve py-spy rr strace ltrace
         qemu qemu-utils k9s argocd
       ]);

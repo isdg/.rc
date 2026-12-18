@@ -30,8 +30,11 @@ return {
         "williamboman/mason-lspconfig.nvim",
         dependencies = { "williamboman/mason.nvim" },
         config = function()
+            -- NixOS runs no prebuilt binaries; nixos/packages.nix
+            -- carries these servers there instead.
+            local nixos = vim.uv.fs_stat("/etc/NIXOS") ~= nil
             require("mason-lspconfig").setup({
-                ensure_installed = {
+                ensure_installed = nixos and {} or {
                     "clangd", "rust_analyzer", "gopls", "ts_ls", "zls",
                 },
                 -- The loop below is the one place that enables servers.

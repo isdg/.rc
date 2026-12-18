@@ -45,6 +45,9 @@ Mason will auto-install configured language servers on first load:
     ts_ls           TypeScript/JavaScript
     zls             Zig
 
+On NixOS mason installs nothing: these come from nixos/packages.nix,
+since NixOS cannot run mason's prebuilt binaries.
+
 Python uses ty, found on $PATH rather than installed by mason. A server
 whose binary is missing is skipped, not an error.
 
