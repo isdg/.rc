@@ -44,6 +44,11 @@ let
         echo "lima-init: could not mount $tag on $point" >&2
     done
 
+    # The Mac's zone; time.timeZone stays unset so timedatectl may set it.
+    tz="$(sed -n 's/^timezone: *//p' ${mnt}/user-data)"
+    [ -z "$tz" ] || timedatectl set-timezone "$tz" ||
+      echo "lima-init: could not set the timezone to $tz" >&2
+
     mkdir -p -m 700 /run/host-services
     chown "$user" /run/host-services
 
