@@ -25,6 +25,11 @@ containerd:
 ssh:
   forwardAgent: true
 
+# limactl shell execs this shell itself, whatever /etc/passwd says, and
+# lima.nix creates the user with it. The base disk already has zsh.
+user:
+  shell: /run/current-system/sw/bin/zsh
+
 param:
   Level: "3"
   Postfix: ""

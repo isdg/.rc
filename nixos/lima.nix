@@ -17,7 +17,7 @@ let
 
     id -u "$user" > /dev/null 2>&1 ||
       useradd --create-home --home-dir "$home" --uid "$LIMA_CIDATA_UID" \
-        --groups wheel,users --shell /run/current-system/sw/bin/zsh "$user"
+        --groups wheel,users --shell "$LIMA_CIDATA_SHELL" "$user"
 
     # The keys are the ssh-authorized-keys list of user-data, one quoted
     # key per item; sshd also reads /etc/ssh/authorized_keys.d/<user>.
