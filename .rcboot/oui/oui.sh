@@ -5,8 +5,7 @@
 # ~/.cargo/bin. Its config is oui/.ouirc, linked by module.sh; its history
 # lives in ~/.oui and is snapshotted by ~/.rcstate/sync.sh, not tracked here.
 
-# SSH, not HTTPS: the repo is private, and gh is set up for ssh.
-OUI_REPO="git@github.com:isdg/oui.git"
+OUI_REPO="https://github.com/isdg/oui.git"
 OUI_SRC="$HOME/oui"
 
 ensure_oui() {
