@@ -116,8 +116,8 @@ install_neovim_debian() {
     ln -sf "$prefix/bin/nvim" "$HOME/.local/bin/nvim"
     echo "[OK] Installed nvim $("$prefix/bin/nvim" --version | head -1 | sed 's/^NVIM v//') -> ~/.local/bin/nvim"
 
-    # The rest of the bootstrap (vim.sh's Lazy sync) shells out to `nvim`, and
-    # this script's PATH still has the old one in front.
+    # The rest of the bootstrap (plugins.sh's Lazy restore) shells out to
+    # `nvim`, and this script's PATH still has the old one in front.
     export PATH="$HOME/.local/bin:$PATH"
     hash -r 2>/dev/null || true
 }

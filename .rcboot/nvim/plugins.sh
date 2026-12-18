@@ -45,19 +45,26 @@ install_nvim_plugins() {
         return 0
     fi
     if [ ! -d "$(_lazy_path)" ]; then
-        git clone --filter=blob:none --branch=stable \
+        git clone --filter=blob:none \
             https://github.com/folke/lazy.nvim.git "$(_lazy_path)"
     fi
-    # nvim exits 0 even when init.lua throws (and then syncs nothing), so its
-    # own error banner is what tells failure apart.
+    # lazy cannot restore itself while it runs, so check out the commit the
+    # lock pins; otherwise restore records whatever was cloned.
+    local lock="$DOTFILES_DIR/nvim/lazy-lock.json" rev
+    rev="$(sed -n 's/.*"lazy\.nvim":.*"commit": "\([0-9a-f]*\)".*/\1/p' \
+        "$lock" 2>/dev/null)"
+    [ -z "$rev" ] || git -C "$(_lazy_path)" checkout -q "$rev"
+    # restore, not sync: the versions in lazy-lock.json, which stays clean.
+    # nvim exits 0 even when init.lua throws (and then installs nothing), so
+    # its own error banner is what tells failure apart.
     local out
-    if out="$(nvim --headless "+Lazy! sync" +qa 2>&1)" &&
+    if out="$(nvim --headless "+Lazy! restore" +qa 2>&1)" &&
         ! printf '%s' "$out" | grep -q 'Error detected while processing'; then
         echo "[OK] Neovim plugins installed"
     else
         printf '%s\n' "$out" | grep -A3 'Error detected' | sed 's/^/       /'
         echo "[WARN] Neovim plugin install failed — run" \
-            "'nvim --headless \"+Lazy! sync\" +qa' to see why"
+            "'nvim --headless \"+Lazy! restore\" +qa' to see why"
     fi
     # Built by the tree-sitter CLI, so that and a C compiler must be present.
     echo "[STEP] Installing Treesitter parsers..."
