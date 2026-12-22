@@ -133,6 +133,11 @@ Read, Grep, Glob, `cat`, `ls`, `rg` (exclude it from searches run in
 
 ## Worktrees
 
+- **One name pattern, every repo.** A new worktree is
+  `~/<repo>-<word>-<hex>`, whether a hook makes it or you do: `<repo>` is
+  the main checkout's name without `-main`, `<word>` a random line of
+  `~/.rc/postfix/git/literatura.txt`, never one outside it, and `<hex>`
+  comes from `openssl rand -hex 2`. If the directory exists, draw again.
 - **Never remove work.** Don't delete a worktree with uncommitted or
   unpushed changes, or one the hook didn't make. The rest of the lifecycle
   (where they go, branch renames, garbage collection) is the `worktrees`

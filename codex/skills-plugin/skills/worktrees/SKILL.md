@@ -14,9 +14,7 @@ description: Use when opening, working in, or finishing a Git worktree in Codex,
 - **Preserve the base.** Start from the branch or commit the task depends
   on. A follow-up to local work may require the local branch. If you
   create a checkout manually, use `git worktree add` with that explicit
-  base at `~/<repo>-<word>-<hex>`: a random line of
-  `~/.rc/postfix/git/literatura.txt` and `openssl rand -hex 2`, unless the
-  repository has its own naming rules. Rename a temporary
+  base, at a path named per the global instructions. Rename a temporary
   `wt/<word>-<hex>` branch to `<type>/<scope>/<slug>` before its first
   push.
 - **Keep work safe.** Check status, including untracked files, and verify
