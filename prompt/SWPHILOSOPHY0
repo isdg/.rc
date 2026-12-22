@@ -1,17 +1,19 @@
 # Software philosophy
 
 These principles come first when designing and building anything. Delivery
-concerns (small, focused PRs) never trim them: a feature designed under these
-principles gets *divided* into several PRs for delivery, not simplified to fit.
+concerns (small, focused PRs — see PRCONVENTIONS0) never trim them:
+a feature designed under these principles gets *divided* into several PRs for
+delivery, not simplified to fit.
 
 Three properties apply to every change (features, fixes, refactors):
 
 - **Complete** — implement every relevant case and conform to the full
   semantics of what you're touching. No quiet edge-case breakage; a fix that
   only covers the reported input isn't done.
-- **Idiomatic** — model the work with the language and its standard library,
-  and repeat the idioms of the surrounding code and similar domains rather than
-  inventing new ones.
+- **Best practices** — follow the settled practice of the language, its
+  standard library, and the surrounding code: its idioms, structure, and
+  tooling defaults, rather than inventing a local variant. Where the ecosystem
+  has a known answer, use it instead of a hand-rolled one.
 - **Robust** — the code must be well tested and reliable, and must keep the
   things that depend on it easy to test.
 
@@ -23,3 +25,15 @@ Two more apply when designing an API, interface, or abstraction:
   middleware, or hooks instead of baking in every use case. Minimalism serves
   the other four: prefer the smallest surface that stays complete, and expose
   seams rather than features.
+
+And one rule on how the code reads; commit messages follow TEXT0:
+
+- **Comments earn their place** — default to none; most code needs no
+  commentary, and matching the surrounding density is no licence to add it.
+  Write one only for what the code can't say itself: a non-obvious *why*, an
+  invariant, a workaround, a deliberate deviation. Never restate the line,
+  narrate the change, or mark sections. Where one is warranted, 3 lines is the
+  ceiling and one the norm, whether inline, block, or docstring-style — an
+  explanation that won't fit is usually a signal to restructure the code or
+  name things better, not to write more prose. Don't strip existing comments
+  unless I ask.

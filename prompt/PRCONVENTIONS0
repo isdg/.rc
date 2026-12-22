@@ -1,5 +1,17 @@
 # PR conventions
 
+Land each change on its own branch, then open a pull request (ready for
+review, not draft) with the `gh` CLI, and use `gh` for all PR management —
+creating, updating, checking status. Reviewing a PR (comments, a summary) is
+fine; merging it is the user's.
+
+A PR keeps its commits: the user merges with a merge commit, never a squash.
+So each commit is one step a human can review on its own, with a title of at
+most 50 characters (`type(scope):` included) and a body saying why. A review
+correction is a new commit on top, titled for what it corrects: one
+correction per commit, never a catch-all "review fixes" commit. Once pushed,
+never amend or force-push. The PR as a whole must pass the repo's checks.
+
 Keep pull requests small and type-focused so they stay reviewable. Size
 expectations depend on the PR *type*:
 
@@ -12,11 +24,19 @@ expectations depend on the PR *type*:
 - **Refactor** — roughly equal adds/deletes (net ≈ 0).
 - **Pure rename/move** — large diff but trivial; call it out in the description.
 
-When implementing multi-part work, land it as a sequence of small PRs
-(e.g. foundation → UI → cleanup) and let me merge each before continuing. That
-consecutive ordering is for **dependent** PRs (each builds on the last);
-**independent** PRs are the exception — open them in parallel, with no need to
-wait for a merge between them.
+When implementing multi-part work, plan it up front as small PRs and sort
+the parts by dependency:
+
+- **Dependent parts stack.** Each PR branches from the one before it and
+  targets that branch (e.g. foundation → UI → cleanup), so the whole stack is
+  open for review at once — don't wait for a merge to start the next PR.
+- **Independent parts go in parallel.** Branch them from `main` and open them
+  side by side; never thread them into a stack they don't depend on.
+- **Merge from the head of the stack.** The user merges the first PR (the one
+  targeting `main`) first, then the next — never the last PR first, which
+  would fold the stack into its parent branch instead of `main`. After each
+  merge, retarget the next PR (`gh pr edit --base main`), merge `main`
+  into it and push normally. Never rebase or force-push a pushed branch.
 
 If a feature (or any change) can't fit in one reasonably-sized PR, **propose a
 split up front** — break it into a sequence of PRs and include **tests at each
@@ -44,15 +64,16 @@ Use *added + changed* lines as the size signal; **deletions count much less**
 
 - **XS** 0–9 · **S** 10–49 · **M** 50–249 · **L** 250–999 · **XL** 1000+
 
-Aim for **S–M**. An **L/XL** is a signal to split. (My 200–450 feature target is
-already an "L" — prefer < 250 when the work allows.)
+Aim for **S–M**. An **L/XL** is a signal to split. (The 200–450 feature target
+is already an "L" — prefer < 250 when the work allows.)
 
 ## PR etiquette
 
 - **One logical change per PR** — one feature, one fix, or one refactor. Never
   bundle unrelated changes.
-- **Good description** — first line = summary; body = *what* and *why*. Avoid
-  bare "fix bug"-style messages.
+- **Good description** — first line = summary; the body follows the commit
+  body rule (plain text, backticks around code), since it becomes the merge
+  commit's message. Avoid bare "fix bug"-style messages.
 - **Improve-the-codebase bar** — approve/merge when the PR clearly improves
   things; don't hold out for perfection.
 - **Big moves/renames** are low-risk despite huge diffs — say "this is just a
