@@ -10,7 +10,7 @@ struct Tone: Equatable {
 
     var isIdentity: Bool { self == Tone() }
 
-    // Written by hammerspoon/lockmirror.lua; a missing key keeps its default.
+    // Written by Hammerspoon's lockmirror.lua; a missing key keeps its default.
     init(exposure: Double = 0, gamma: Double = 1) {
         self.exposure = exposure
         self.gamma = gamma

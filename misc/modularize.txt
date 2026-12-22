@@ -18,7 +18,7 @@ Real tools hiding in here, not just config:
    - nvim <leader>Pt/PT  ISO datestamp insertion
    The most significant thing in the repo; invisible unless you know the cmds.
 
-2. HAMMERSPOON TRANSLATE POPUP  (hammerspoon/translate.lua)
+2. HAMMERSPOON TRANSLATE POPUP  (darwin/hammerspoon/translate.lua)
    Spotlight-style translate/dictionary chooser. Auto-detects Cyrillic<->English
    direction, copies highlighted entry to clipboard. Backend-swappable (fetch()).
 

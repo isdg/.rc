@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Module: lockmirror — a screen saver that shows the screen as it was left,
-# started locked by a Hammerspoon hotkey (hammerspoon/lockmirror.lua).
+# started locked by a Hammerspoon hotkey (darwin/hammerspoon/lockmirror.lua).
 
 [ "$RC_OS" = darwin ] || return 0
 

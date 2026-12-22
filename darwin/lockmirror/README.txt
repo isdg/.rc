@@ -2,7 +2,7 @@ LOCKMIRROR
 ==========
 
 A lock that leaves the screen looking as it was. Ctrl+Cmd+L (Hammerspoon,
-hammerspoon/lockmirror.lua) snapshots every display and starts the
+darwin/hammerspoon/lockmirror.lua) snapshots every display and starts the
 LockMirror screen saver, which draws those snapshots; with the lock set to
 immediate, that screen saver is a real loginwindow lock. The normal lock
 screen appears at the first key press.
@@ -60,8 +60,8 @@ Set the lock delay to a few seconds while tuning, then loop:
     > hs -c 'require("lockmirror").tone = { exposure = 0.3, gamma = 1 }'
 
 Press Ctrl+Cmd+L and watch the fade-in: when it is invisible, the tone is
-right. Write the value into the bind call in hammerspoon/init.lua and set
-the delay back to Immediately.
+right. Write the value into the bind call in darwin/hammerspoon/init.lua and
+set the delay back to Immediately.
 
 -------------------------------------------------------------------------------
 LIMITS

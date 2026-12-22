@@ -113,7 +113,7 @@ end
 -- wrong answer that reads like a right one is worth the four extra lines.
 local function repoDir()
     local link = hs.fs.symlinkAttributes(hs.configdir, "target") or hs.configdir
-    return (link:gsub("/[^/]+/?$", "")) .. "/"
+    return (link:gsub("/darwin/hammerspoon/?$", "")) .. "/"
 end
 
 -- Ghostty insets its grid by window-padding-{x,y}, so the window frame is NOT

@@ -7,7 +7,7 @@ final class LockMirrorView: ScreenSaverView {
     private var image: NSImage?
 
     // Sandboxed, so home is legacyScreenSaver's container, where
-    // hammerspoon/lockmirror.lua writes lockmirror-<display UUID>.png and
+    // Hammerspoon's lockmirror.lua writes lockmirror-<display UUID>.png and
     // lockmirror-tone.plist.
     private let home = URL(fileURLWithPath: NSHomeDirectory())
 

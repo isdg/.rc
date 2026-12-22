@@ -84,8 +84,8 @@ An install ends with the same checks, and exits non-zero if one fails.
 
 Restart your terminal (or `exec zsh`) when it finishes.
 
-Some Darwin settings cannot be scripted. darwin/lockmirror/README.txt lists the
-steps its lock needs once per Mac.
+Some Darwin settings cannot be scripted. darwin/lockmirror/README.txt lists
+the steps its lock needs once per Mac.
 
 -------------------------------------------------------------------------------
 LAYOUT
@@ -109,7 +109,9 @@ LAYOUT
     darwin/         Darwin system defaults + Brewfile; launchd/ holds
                     hr and ~/.rcstate sync jobs run at login and every 12 h,
                     loaded at level 3, driven by hand with
-                    launchd/agents.sh (logs in ~/Library/Logs/rc)
+                    launchd/agents.sh (logs in ~/Library/Logs/rc). Tools
+                    that only exist on Darwin nest here: hammerspoon/,
+                    lockmirror/ and bluetooth/ (bt)
     prompt/         shell prompt definitions
     hr/             hrrc, linked to ~/.hr/.hrrc: hr's default vault and
                     settings

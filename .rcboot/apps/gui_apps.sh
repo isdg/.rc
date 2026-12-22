@@ -14,7 +14,7 @@
 _gui_apps_darwin() {
     echo "Ghostty|ghostty|"
 
-    # Hammerspoon runs hammerspoon/init.lua -- the ⌘⌃T translate popup, the
+    # Hammerspoon runs its init.lua -- the ⌘⌃T translate popup, the
     # screenshot-to-clipboard watcher, and the ⌘⇧J scroll mode. bootstrap has
     # always symlinked ~/.hammerspoon to that config, but nothing ever installed
     # the app that reads it, so the link verified [OK] while every feature in it
@@ -37,7 +37,7 @@ _gui_apps_darwin() {
     echo "Google Chrome|google-chrome|Install the extension from" \
         "https://claude.ai/chrome, then run /chrome in Claude Code"
 
-    # Deliberately not here: Homerow. hammerspoon/scroll.lua does the scrolling
+    # Deliberately not here: Homerow. Hammerspoon's scroll.lua does the scrolling
     # it was installed for, in Lua we control and with no licence -- see the
     # header there.
 }

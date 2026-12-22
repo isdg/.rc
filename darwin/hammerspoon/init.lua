@@ -2,7 +2,7 @@
 --                 HAMMERSPOON CONFIGURATION (isg)
 -- ============================================================
 -- Open source (MIT) Darwin automation in Lua. Config is tracked in
--- ~/.rc/hammerspoon and symlinked to ~/.hammerspoon (see bootstrap).
+-- ~/.rc/darwin/hammerspoon and symlinked to ~/.hammerspoon (see bootstrap).
 --
 -- Feature: a Spotlight-style translation / dictionary popup on a hotkey.
 
