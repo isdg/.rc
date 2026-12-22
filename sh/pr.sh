@@ -6,7 +6,8 @@
 #   pr.sh list [QUALIFIER...]    one row per open PR involving me; with no
 #                                qualifier, also saves each row's repo and state
 #                                cell to ~/.cache/zsh/pr for the banner
-#   pr.sh merge REPO NUMBER      confirm, then `gh pr merge --merge`
+#   pr.sh merge REPO NUMBER      confirm, then `gh pr merge --merge`, with the
+#                                PR's title and description as the message
 #
 # A row is `repo<TAB>number<TAB>display`. The display starts with an
 # orchbus-style state cell, worst state first:
@@ -75,10 +76,12 @@ save() {
 }
 
 merge() {
-  local repo=$1 number=$2 answer
+  local repo=$1 number=$2 answer message
   read -r -p "merge ${repo}#${number} with --merge? [y/N] " answer
   [[ $answer == [yY] ]] || return 0
-  gh pr merge --merge "$number" -R "$repo"
+  message=$(gh pr view "$number" -R "$repo" --json title,body \
+    --jq '"\(.title)\n\n\(.body)" | gsub("\r"; "")') \
+    && gh pr merge --merge "$number" -R "$repo" --body "$message"
   read -r -p "press enter to go back "
 }
 

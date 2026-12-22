@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Runs pr.sh list against a stub gh, and checks which lists it saves for the
-# banner's pr line.
+# Runs pr.sh against a stub gh: which lists it saves for the banner's pr line,
+# and the message it merges with.
 set -euo pipefail
 
 tmp="$(mktemp -d)"
@@ -12,7 +12,16 @@ export XDG_CACHE_HOME="$tmp/cache" PATH="$tmp/bin:$PATH"
 mkdir -p "$tmp/bin"
 cat > "$tmp/bin/gh" <<'EOF'
 #!/bin/sh
+if [ "$1 $2" = "pr merge" ]; then
+    printf '%s\n' "$@" > "$GH_MERGED"
+    exit
+fi
 [ -n "${GH_FAIL:-}" ] && exit 1
+if [ "$1 $2" = "pr view" ]; then
+    for filter; do :; done
+    printf '%s' "$GH_PR" | jq -r "$filter"
+    exit
+fi
 printf '%s' "$GH_ROWS"
 EOF
 chmod +x "$tmp/bin/gh"
@@ -48,5 +57,20 @@ check "failed fetch: leaves the saved one alone" \
 
 out="$(GH_ROWS= bash "$pr" list)"
 check "no open PRs: no rows, an empty save" "$out|$(cat "$cache")" "|"
+
+export GH_MERGED="$tmp/merged"
+export GH_PR='{"title":"fix: a","body":"Why `a`.\r\n\r\nHow."}'
+
+bash "$pr" merge o/a 1 <<< n
+check "merge declined: nothing merged" \
+    "$([[ -e $GH_MERGED ]] && echo merged)" ""
+
+GH_FAIL=1 bash "$pr" merge o/a 1 <<< $'y\n' || true
+check "description not fetched: nothing merged" \
+    "$([[ -e $GH_MERGED ]] && echo merged)" ""
+
+bash "$pr" merge o/a 1 <<< $'y\n'
+check "merge: title and description are the message" "$(cat "$GH_MERGED")" \
+    $'pr\nmerge\n--merge\n1\n-R\no/a\n--body\nfix: a\n\nWhy `a`.\n\nHow.'
 
 exit "$fail"
