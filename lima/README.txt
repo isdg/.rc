@@ -132,3 +132,40 @@ After a git pull, run boot.sh to switch. Two VMs on one commit report the
 same path:
 
     > readlink /run/current-system
+
+-------------------------------------------------------------------------------
+NIXOS VM PROFILES (PROPOSED)
+-------------------------------------------------------------------------------
+
+Only nixos-persistent-integrated exists today. Its Lima instance name
+stays nixos, so the commands above still apply.
+
+The first proposed addition, nixos-persistent-isolated, keeps the same
+isg account and persistent guest disk but drops the Mac home mount and
+SSH agent forwarding.
+
+Profile names follow nixos-<lifecycle>-<integration>. The choice of VM
+manager (Lima or microvm.nix) is independent of the name.
+
+    Lifecycle      Integrated                      Isolated
+    persistent     nixos-persistent-integrated     nixos-persistent-isolated
+    impermanent    nixos-impermanent-integrated    nixos-impermanent-isolated
+    image          nixos-image-integrated          nixos-image-isolated
+
+The lifecycle determines where you update NixOS and what survives.
+
+    persistent     Rebuild inside the guest. The entire guest disk survives
+                   a reboot.
+    impermanent    Rebuild inside the guest. Each boot starts with a fresh
+                   root filesystem. Only designated paths persist.
+    image          Build the system image on the host. Replace it to update
+                   NixOS and reattach the same data volumes.
+
+Host integration determines what the guest shares with the Mac.
+
+    integrated     Mount the Mac home read-only and forward the SSH agent.
+    isolated       Keep files and credentials in the guest. Clone .rc from
+                   Git instead of passing Repo=$HOME/.rc.
+
+Here, isolated describes file and credential sharing only. It makes no
+guarantee about network isolation or whether remote access is detectable.
