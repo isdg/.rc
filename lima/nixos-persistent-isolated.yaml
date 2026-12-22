@@ -50,3 +50,16 @@ provision:
     fi
     ~/.rc/.rcboot/boot.sh --level="${PARAM_Level:-3}"
     touch "$marker"
+
+# Lima 2.2 retries its final boot check for only ten minutes, even with
+# --timeout=60m. Wait for the NixOS unit here, before that check starts.
+probes:
+- mode: readiness
+  description: NixOS dotfiles bootstrap
+  script: |
+    #!/bin/sh
+    while [ ! -s /run/lima-boot-done ] && systemctl is-active -q lima-init; do
+      sleep 3
+    done
+    test -f "$HOME/.config/isg/.lima-bootstrapped"
+  hint: Run sudo journalctl -u lima-init -b inside the VM.
