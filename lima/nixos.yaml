@@ -1,54 +1,9 @@
-# NixOS VM booted from the base disk lima/nixos_install.sh installs, with
-# this repo bootstrapped inside (boot.sh --level=3 by default). The guest
-# side of Lima is nixos/lima.nix. How to launch it: lima/README.txt.
-minimumLimaVersion: 2.0.0
-
-# Lima copies the disk into the instance; the base stays as it is.
-images:
-- location: "~/.cache/rc/nixos/base-aarch64.qcow2"
-  arch: aarch64
-- location: "~/.cache/rc/nixos/base-x86_64.qcow2"
-  arch: x86_64
-
-cpus: 4
-memory: 8GiB
-disk: 60GiB
+# The integrated VM adds the Mac home and agent to the isolated profile.
+base: ./nixos-persistent-isolated.yaml
 
 # The Mac home, read-only, as in debian.yaml.
 mounts:
 - location: "~"
 
-containerd:
-  system: false
-  user: false
-
 ssh:
   forwardAgent: true
-
-# limactl shell execs this shell itself, whatever /etc/passwd says, and
-# lima.nix creates the user with it. The base disk already has zsh.
-user:
-  shell: /run/current-system/sw/bin/zsh
-
-param:
-  Level: "3"
-  Postfix: ""
-  Repo: https://github.com/isdg/.rc.git
-
-# Runs on every boot, guarded by a marker; nixos/lima.nix runs it as the
-# user once Lima has logged in. boot.sh switches the system to the flake's
-# vm host at HEAD before linking.
-provision:
-- mode: user
-  script: |
-    #!/bin/sh
-    set -eux
-    marker=~/.config/isg/.lima-bootstrapped
-    [ ! -e "$marker" ] || exit 0
-    [ -d ~/.rc ] || git clone "$PARAM_Repo" ~/.rc
-    mkdir -p ~/.config/isg
-    if [ -n "${PARAM_Postfix:-}" ] && [ ! -f ~/.config/isg/postfix ]; then
-      echo "$PARAM_Postfix" > ~/.config/isg/postfix
-    fi
-    ~/.rc/.rcboot/boot.sh --level="${PARAM_Level:-3}"
-    touch "$marker"
