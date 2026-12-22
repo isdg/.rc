@@ -65,6 +65,29 @@ And two rules on how the work reads:
   prefix included, is a hard budget. A summary that won't fit is usually a
   signal the commit does two things: split it, or name things tighter. Never
   stretch the title; detail belongs in the body, wrapped at 72.
+- **Commit bodies read like plain-text docs** — wrapped at 72, no Markdown
+  but backticks around code. Prose first, present tense: what was wrong or
+  missing, then what happens now, the why after a colon, names and numbers
+  over adjectives. A list, a command or code only when the change needs
+  one: a command indented four behind `> `, code longer than a few lines or
+  inside a list fenced in ``` with its language. Never restate the title,
+  the diff or "this commit"; a title that says it all needs no body. Like:
+
+      lima-init runs boot.sh, whose nixos-rebuild switch restarted
+      lima-init whenever lima.nix had changed: two bootstraps raced and
+      both switches failed. A changed unit now waits for the next boot:
+
+        - lima.nix: `lima-init` opts out of restarts
+
+          ```nix
+          systemd.services.lima-init = {
+            restartIfChanged = false;
+          };
+          ```
+
+      To apply it sooner:
+
+          > sudo systemctl restart lima-init
 
 # Global preferences (apply in every project / folder)
 
