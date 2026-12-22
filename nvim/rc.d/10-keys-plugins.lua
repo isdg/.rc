@@ -115,6 +115,7 @@ local PALACE = {
     td = { desc = "todo", run = plc("td") },
     mm = { desc = "murmur", run = plc("mm") },
     ig = { desc = "isg", run = plc("ig") },
+    rr = { desc = "recent", run = plc("rr") },
     -- The same clock as tS without the isg prefix; its desc in the old
     -- <leader>PT said UTC, which the format string never was.
     ts = { desc = "stamp bare", run = stamp("%Y-%m-%d %H:%M:%S %z") },

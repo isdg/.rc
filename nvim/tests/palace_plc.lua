@@ -94,7 +94,8 @@ local ok, err = pcall(function()
         name() == "" and (notes[#notes] or ""):find("no isg notes"), notes)
     Plc({ "xx" })
     check("an unknown alias says so",
-        (notes[#notes] or ""):find("xx is none of dl ig mm nt pt sd sw td wk"),
+        (notes[#notes] or ""):find(
+            "xx is none of dl ig mm nt pt rr sd sw td wk"),
         notes)
 
     local refusals = { nt = "<NAME>", mm = "a note name is required" }
@@ -142,6 +143,21 @@ local ok, err = pcall(function()
     Plc({ "ig", "-l" })
     picked.opts.actions.enter({ "isg1.md" })
     check("ig -l: opens the pick", base() == "isg1.md", name())
+
+    plc("shot", "-i", "find me")
+    Plc({ "rr" })
+    local row = vim.iter(picked.names):find(function(r)
+        return r:find("\tsd\t.*\tfind me$")
+    end)
+    check("rr: lists a shot with its text", row ~= nil, picked.names)
+    vim.cmd.enew()
+    picked.opts.actions.enter({ row })
+    check("rr: opens the pick at the shot", same(name(), plc("daily"))
+        and vim.fn.getline("."):find("^isg %d")
+        and vim.fn.getline(vim.fn.line(".") + 2) == "find me",
+        vim.fn.getline("."))
+    Plc({ "rr", "-n", "1" })
+    check("rr -n: as many as asked", #picked.names == 1, picked.names)
 end)
 if not ok then
     failed = failed + 1

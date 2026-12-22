@@ -4,7 +4,7 @@
 # Sourced by ~/.rc/zsh/rc.d/15-aliases.zsh. The heavy lifting lives in the
 # `plc` binary (installed by .rcboot/plc/plc.sh): it creates/resolves
 # note files and prints their path. These wrappers just open that path in
-# $EDITOR, and add fzf pickers for murmur and isg notes. The vault is
+# $EDITOR, and add fzf pickers for murmur, isg and recent notes. The vault is
 # whatever `plc config` names: $PALACE_DIR, else the vault line of
 # ~/.plc/.plcrc.
 #
@@ -54,6 +54,10 @@
 #       isg -nf [N]             follow up N, or the last: isg<N>a, …
 #       isg -l | NAME           fzf-pick an isg note | open NAME
 #       isg -L NAME             mark NAME last (no editor)
+#
+#   rr  recent [-n N]           fzf-pick among the notes changed and the
+#                               shots taken last, 100 or N, and open it at
+#                               the shot (plc recent lists them)
 #
 #   pd                          cd into the vault, stage it all, show the
 #                               diff against HEAD
@@ -226,6 +230,24 @@ isg() {
    fi
 }
 
+# recent [-n N]   fzf-pick among the notes changed and shots taken last
+recent() {
+   (( $# )) || set -- -n 100
+   local rows pick
+   rows=$(plc recent -f tsv "$@") || return
+   [ -n "$rows" ] || return 0
+   # A row is time, type, name, path, line and the shot's text.
+   pick=$(fzf --prompt='recent > ' --no-sort --no-hscroll \
+      --delimiter='\t' --with-nth='{1}  {2}  {3}  {6}' \
+      --preview 'bat --color=always --style=plain --highlight-line {5} {4} \
+         2>/dev/null || cat {4} 2>/dev/null' \
+      --preview-window 'down:70%:+{5}/3' <<< "$rows") || return
+   local -a row at
+   row=("${(@ps:\t:)pick}")
+   (( row[5] > 1 )) && at=("+$row[5]")
+   _plc_edit "${at[@]}" print -r -- "$row[4]"
+}
+
 # pst [stat args]   the bytes written, `plc stat` (read-only: prints):
 #     pst              today's notes     pst -              this month
 #     pst 27 09 25     2025-09-27's      pst - 12 25        Dec 2025
@@ -272,3 +294,4 @@ pt() { plctop "$@"; }
 td() { todo "$@"; }
 mm() { murmur "$@"; }
 ig() { isg "$@"; }
+rr() { recent "$@"; }

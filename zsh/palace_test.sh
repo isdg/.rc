@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs palace.zsh's shot, sw and vc on a throwaway vault with plc, an editor
+# Runs palace.zsh's shot, sw, vc and rr on a throwaway vault with plc, an editor
 # stub recording what it opens: -i writes without opening, -o opens, and
 # -o alone opens the note at the last one, with -i at its end; a new one
 # is typed in past a blank line by nvim.
@@ -113,6 +113,30 @@ check "vc FILE transcribes it" "$got$(said)" \
     "|$today<-w><file><my memo.m4a>"
 run vc -x -o >/dev/null
 check "vc -x takes the next word" "$(said)" "<-x><-o><rec>"
+
+# An fzf that takes down its rows and picks the first matching $PICK.
+mkdir "$tmp/bin"
+cat > "$tmp/bin/fzf" <<EOF
+#!/bin/sh
+cat > "$tmp/rows"
+grep -m 1 -e "\$PICK" "$tmp/rows"
+EOF
+chmod +x "$tmp/bin/fzf"
+pick() { PATH="$tmp/bin:$PATH" PICK="$1" run "${@:2}"; }
+
+run shot -i "find me" >/dev/null
+check "rr opens the note of the shot picked" "$(pick "find me" rr)" "|$today"
+at=$(cmd)
+check "rr opens at the shot" \
+    "$(sed -n "${at#+},\$p" "$today" | cut -c 1-7 | tr '\n' '|')" \
+    "isg 202||find me|"
+run murmur "on it" >/dev/null
+check "rr opens a note" "$(pick "on it" rr)" "|$(plc murmur "on it")"
+check "rr opens a note as it is" "$(cmd)" ""
+pick . rr -n 1 >/dev/null
+check "rr -n lists as many" "$(grep -c '' "$tmp/rows")" "1"
+check "rr opens nothing when nothing is picked" \
+    "$(pick "no such" rr || true)" "|"
 
 got=$(run daily --fold)
 check "dl --fold lists the notes, opens nothing" "${got: -1}" "|"

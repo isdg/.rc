@@ -79,6 +79,10 @@ PIECES
         isg -l | NAME           fzf-pick an isg note | open NAME
         isg -L NAME             mark NAME last (no editor)
 
+    rr  recent [-n N]           fzf-pick among the notes changed and the
+                                shots taken last, 100 or N, and open it
+                                at the shot (plc recent lists them)
+
         pst [DD [MM [YY]] | +N | -N] [-f FORMAT]
                                 bytes written (plc stat): a day lists its
                                 notes, - for a whole field draws a month
@@ -107,7 +111,8 @@ PIECES
 4. nvim palace layer (nvim/rc.d/10-keys-plugins.lua): <leader><leader>p,
    then the zsh aliases above, typed the same and run with no arguments:
    dl wk sd sw nt pt td mm ig open their note, sd and sw typing past a
-   blank line at its end (nt and mm ask for the name). With arguments
+   blank line at its end (nt and mm ask for the name), and rr
+   picks a recent one in fzf-lua. With arguments
    they are :Plc ALIAS [ARGS], flags
    as in zsh: :Plc dl 27 09 25, :Plc ig -n; -l picks in fzf-lua, td -l
    too, and -L marks. tS / ts insert an "isg" timestamp / a bare one at

@@ -156,6 +156,52 @@ local function listed(sub, open, otherwise)
     end
 end
 
+-- The path and line in a row of `plc recent -f tsv`.
+local function place(row)
+    local cols = vim.split(row, "\t", { plain = true })
+    return cols[4], tonumber(cols[5])
+end
+
+local function row_previewer()
+    local Row = require("fzf-lua.previewer.builtin").buffer_or_file:extend()
+    function Row:new(...)
+        Row.super.new(self, ...)
+        return setmetatable(self, Row)
+    end
+    function Row:parse_entry(row)
+        local path, line = place(row)
+        return { path = path, line = line, col = 1 }
+    end
+    return Row
+end
+
+-- Pick among the notes changed and shots taken last, opened at the shot.
+local function recent(args)
+    if #args == 0 then args = { "-n", "100" } end
+    local out = plc(vim.list_extend({ "recent", "-f", "tsv" }, args))
+    if not out or out == "" then return end
+    require("fzf-lua").fzf_exec(vim.split(out, "\n", { trimempty = true }), {
+        prompt = "recent > ",
+        previewer = { _ctor = row_previewer },
+        fzf_opts = {
+            ["--no-sort"] = true,
+            ["--no-hscroll"] = true,
+            ["--delimiter"] = "\t",
+            ["--with-nth"] = "{1}  {2}  {3}  {6}",
+        },
+        actions = {
+            ["enter"] = function(selected)
+                if not selected[1] then return end
+                local path, line = place(selected[1])
+                vim.cmd.edit(vim.fn.fnameescape(path))
+                if line > 1 then
+                    vim.api.nvim_win_set_cursor(0, { line, 0 })
+                end
+            end,
+        },
+    })
+end
+
 -- plc todo opens no note by name, so a pick marks it last first.
 local function open_todo(name)
     if plc({ "todo", "-L", name }) then M.open({ "todo" }) end
@@ -173,6 +219,7 @@ local ALIASES = {
     mm = listed("murmur", function(name) M.open({ "murmur", "-n", name }) end,
         run("murmur")),
     ig = listed("isg", function(name) M.open({ "isg", name }) end, run("isg")),
+    rr = recent,
 }
 
 M.aliases = vim.tbl_keys(ALIASES)
