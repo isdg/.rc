@@ -70,6 +70,11 @@ check "untracked non-ignored file is not" test ! -e "$first/notes.txt"
 second="$(create "$first")"
 check "a worktree's own cwd resolves to the main checkout" named "$second"
 
+git clone -q "$tmp/origin.git" "$HOME/proj-main-infra"
+infra="$(create "$HOME/proj-main-infra")"
+check "~/proj-main-infra gives ~/proj-infra-<word>-<4 hex>" \
+    test "${infra%-*-*}" = "$HOME/proj-infra"
+
 echo solo > "$WT_POSTFIX/git/literatura.txt"
 mkdir "$HOME/proj-solo-aaaa"
 git -C "$main" branch wt/solo-bbbb

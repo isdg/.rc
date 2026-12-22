@@ -29,10 +29,11 @@ reserve() {
     name="$1"
 }
 
-# ~/cosmos-main -> cosmos, ~/.rc -> .rc
+# cosmos-main -> cosmos, cosmos-main-infra -> cosmos-infra, .rc -> .rc
 prefix() {
     local base
     base="$(basename "$1")"
+    base="${base/-main-/-}"
     echo "${base%-main}"
 }
 
