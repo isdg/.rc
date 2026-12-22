@@ -49,9 +49,10 @@ local ok, err = pcall(function()
     vim.cmd.enew()
     Plc({ "sd" })
     local lines = vim.api.nvim_buf_get_lines(0, 0, -1, true)
-    check("sd: a block in the daily note, the cursor below its stamp",
-        same(name(), plc("daily")) and lines[#lines - 1]:find("^isg %d")
-            and lines[#lines] == "" and vim.fn.line(".") == #lines, lines)
+    check("sd: a block in the daily note, the cursor past a blank line",
+        same(name(), plc("daily")) and lines[#lines - 2]:find("^isg %d")
+            and lines[#lines - 1] == "" and lines[#lines] == ""
+            and vim.fn.line(".") == #lines, lines)
     -- The first key runs in normal mode, before startinsert takes hold.
     vim.api.nvim_feedkeys("\27typed", "xt", false)
     check("sd: typing", vim.fn.getline("$") == "typed", vim.fn.getline(1, "$"))
@@ -77,7 +78,7 @@ local ok, err = pcall(function()
     Plc({ "dl", "-x", "call" })
     text = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, true), "|")
     check("dl -x: the same from another buffer",
-        text:find("|block|hidden||call [^|]*|$"), text)
+        text:find("|block|hidden||call [^|]*||$"), text)
     vim.cmd.enew()
     Plc({ "sw", "-x", "w" })
     check("sw: a block in the weekly note, typing",

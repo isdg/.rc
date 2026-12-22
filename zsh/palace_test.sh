@@ -62,7 +62,11 @@ check "-Hoi writes no stamp" "$(cat "$opened")" "text Hoi"
 today=$(plc daily)
 got=$(run shot)
 check "plain shot opens today's note" "$got" "|$today"
-check "plain shot leaves a block" "$(tail -n 2 "$today" | cut -c 1-4)" "isg "
+check "plain shot leaves a block" "$(tail -n 3 "$today" | cut -c 1-4)" "isg "
+nvim --clean --headless --cmd "set rtp^=$repo/nvim" "$(cmd)" \
+    '+call setline(".", "typed")' '+silent wq' "$today"
+check "a block is typed in past a blank line" \
+    "$(tail -n 3 "$today" | cut -c 1-5 | tr '\n' '|')" "isg 2||typed|"
 got=$(run shot -n -x c)
 check "shot -n opens a new one" "${got:0:1}${got: -5}" "|+c.md"
 append="+lua require('palace').append()"
