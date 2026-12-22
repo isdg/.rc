@@ -18,6 +18,9 @@ PIECES
 1. The plc and plc-lsp binaries, installed by .rcboot/plc/plc.sh (clones
    github.com/isdg/plc, cargo installs both). plc creates/resolves note
    files and prints their path; it never opens an editor itself.
+   On Darwin .rcboot/plc/voice.sh adds plc-voice, a plugin, and its speech
+   model: plc voice rec writes what you say, in Russian or English, into
+   the daily note, -w into the week's, signed voice (-x TEXT: voice+TEXT).
 
 2. zsh/palace.zsh: thin wrappers around plc that open the path it prints
    in $EDITOR, cd'd into the vault `plc config` names. Sourced by

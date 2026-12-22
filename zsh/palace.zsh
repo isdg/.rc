@@ -74,6 +74,8 @@
 #
 #   plc ledger | lr             double-entry ledger in +ledger notes
 #
+#   plc voice rec | file PATH   what you say into the daily note (a plugin)
+#
 #   plc graph | orphans         the link graph | notes with no links
 #
 #   plc doctor [--fix]          check vault health, repair
