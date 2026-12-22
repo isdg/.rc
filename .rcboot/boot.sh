@@ -34,7 +34,11 @@ case "$RC_OS" in
         # copy and report a failure on a machine that is actually fine.
         export PATH="$HOME/.local/bin:$HOME/.elan/bin:$PATH"
         ;;
-    nixos) OS_NAME=NixOS ;;
+    nixos)
+        OS_NAME=NixOS
+        # Lima provisions before the interactive shell sets the user PATH.
+        export PATH="$HOME/.cargo/bin:$HOME/go/bin:$PATH"
+        ;;
     *)
         echo "[FAIL] Unsupported system:" \
             "boot.sh knows Darwin, Debian and NixOS" >&2

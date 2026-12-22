@@ -67,4 +67,17 @@ check "ensure alone exits 0" said '^exit=0$'
 check "...only verifies" calls "ensure "
 check "...and gives no next steps" silent 'Next steps'
 
+mkdir -p "$boot/tools" "$tmp/home/.cargo/bin" "$tmp/home/go/bin"
+for bin in "$tmp/home/.cargo/bin/rust-tool" "$tmp/home/go/bin/go-tool"; do
+    printf '#!/bin/sh\nexit 0\n' > "$bin"
+    chmod +x "$bin"
+done
+cat > "$boot/tools/module.sh" <<'EOF'
+ensure_tools() { command -v rust-tool && command -v go-tool; }
+step - ensure_tools
+EOF
+echo ID=nixos > "$tmp/os-release"
+RC_UNAME=Linux RC_OS_RELEASE="$tmp/os-release" run tools -- --ensure
+check "NixOS finds Cargo and Go tools without zsh" said '^exit=0$'
+
 [ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }
