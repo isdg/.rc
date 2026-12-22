@@ -10,6 +10,8 @@ heading (version · date · name), a sentence on why it is a milestone, and a
 few lines on what changed. Patches get a line only when one deserves it.
 
 
+0.11.222 · 2026-12-23 · plc ledger (lr), graph and orphans are plugins,
+                      installed and enabled by boot.sh
 0.11.214 · 2026-12-22 · plc voice rec writes what you say, in Russian
                       or English, into the daily note
 0.11.209 · 2026-12-22 · palace shots are blocks in the daily note,
