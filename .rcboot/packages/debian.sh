@@ -41,7 +41,8 @@ install_packages_debian() {
         _apt_install "core" zsh git curl wget tmux vim mg man-db
     fi
     if _level 2; then
-        _apt_install "tools" fzf ripgrep tig gh zoxide jq tree htop emacs-nox
+        _apt_install "tools" fzf ripgrep tig gh zoxide direnv jq tree \
+            htop emacs-nox
     fi
     if _level 3; then
         # glow is optional (nothing in this repo calls it) and absent

@@ -17,7 +17,7 @@ ensure_commands() {
     fi
     if _level 2; then
         required+=(fzf rg tig)
-        optional+=(gh zoxide jq tree htop emacs)
+        optional+=(gh zoxide direnv jq tree htop emacs)
     fi
     if _level 3; then
         required+=(nvim)

@@ -21,7 +21,8 @@ in
         zsh git curl wget tmux vim mg man-pages
       ]
       ++ lib.optionals (level >= 2) [
-        fzf ripgrep tig gh zoxide jq tree htop emacs-nox bat delta
+        fzf ripgrep tig gh zoxide direnv jq tree htop emacs-nox bat
+        delta
       ]
       ++ lib.optionals (level >= 3) [
         neovim nodejs-slim python3 w3m sd prettier glow tree-sitter
