@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Runs palace.zsh's shot and sw on a throwaway vault with plc, an editor
 # stub recording what it opens: -i writes without opening, -o opens, and
-# -o alone opens the shot taken last; -o opens a shot as it is, a new one
-# is typed in past a blank line by nvim.
+# -o alone opens the note the last one went to; -o opens a shot as it is,
+# a new one is typed in past a blank line by nvim.
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -59,10 +59,14 @@ for bundle in -oi -io -Hoi; do
 done
 check "-Hoi writes no stamp" "$(cat "$opened")" "text Hoi"
 
-got=$(run shot -x c)
-check "plain shot opens a new one" "${got:0:1}${got: -5}" "|+c.md"
+today=$(plc daily)
+got=$(run shot)
+check "plain shot opens today's note" "$got" "|$today"
+check "plain shot leaves a block" "$(tail -n 2 "$today" | cut -c 1-4)" "isg "
+got=$(run shot -n -x c)
+check "shot -n opens a new one" "${got:0:1}${got: -5}" "|+c.md"
 append="+lua require('palace').append()"
-check "plain shot is typed in" "$(cmd)" "$append"
+check "a new shot is typed in" "$(cmd)" "$append"
 shot=${got#|}
 lines=$(grep -c '' "$shot")
 nvim --clean --headless --cmd "set rtp^=$repo/nvim" "$append" '+silent wq' \
@@ -73,10 +77,14 @@ got=$(run daily)
 check "dl opens today's note" "$got" "|$(plc daily)"
 check "dl opens it as it is" "$(cmd)" ""
 
-weekly=$(plc config weekly)
 got=$(run sw -i three)
-check "sw -i writes beside the weekly notes" "${got%/*}" "$weekly"
-check "sw -o opens the weekly shot taken last" "$(run sw -o)" "|${got%|}"
+check "sw -i writes into the weekly note" "$got" "$(plc weekly)|"
+check "sw -i writes the text" "$(tail -n 1 "${got%|}")" "three"
+run shot -i four >/dev/null
+check "sw -o opens the last weekly shot's note" "$(run sw -o)" "|${got%|}"
+got=$(run sw -n -i five)
+check "sw -n writes beside the weekly notes" "${got%/*}" \
+    "$(plc config weekly)"
 
 got=$(run daily --fold)
 check "dl --fold lists the notes, opens nothing" "${got: -1}" "|"

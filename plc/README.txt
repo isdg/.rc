@@ -30,24 +30,25 @@ PIECES
 
     dl  daily [DD MM YY|YYYY]   daily note, today by default
         daily +N | -N           the note N days ahead | back
-        daily --fold [DATE]     fold the shots into their day's note
+        daily --fold [DATE]     fold the sd -n shots into their day's note
                                 and list them, opening nothing:
                                 every day's up to today, or
                                 DATE's, a range too
 
     wk  weekly [+N | -N]        this week's note, N weeks ahead | back
-        weekly --fold [+N|-N]   fold the sw shots into their week's
+        weekly --fold [+N|-N]   fold the sw -n shots into their week's
                                 note and list them, opening
                                 nothing: every week's up to this
                                 one, or that week's
 
-    sd  shot [-i TEXT|-p DIR|-H]
-                                timestamped snapshot, in the daily dir
-                                unless -p; -i inline body, -H no header
+    sd  shot [-i TEXT] [-n|-p DIR|-H]
+                                timestamped block in the daily note, -i
+                                its text; -n a file beside the note,
+                                -p in DIR, -H with no header
         shot -i TEXT [-o]       write it, not opened unless -o (-oi,
                                 -io TEXT the same)
-        shot -o                 the shot taken last
-    sw  [-i TEXT|-H|-o]         the same, beside the weekly notes
+        shot -o                 the note the last shot went to
+    sw  [-i TEXT|-n|-H|-o]      the same, in the weekly note (shot -w)
 
     nt  note NAME               NAME in the notes dir that plc config
                                 notes names (plc add)
@@ -79,7 +80,8 @@ PIECES
 
    daily, weekly, shot, note, todo -n and isg pass plc's creation
    flags through: -x TEXT appends a filename postfix, -t TAG seeds a
-   [[TAG]] link.
+   [[TAG]] link. For dl, wk, sd and sw, TEXT stamps a block in the
+   day's or week's note instead, unless -n.
 
    plc cd [DIR] cds into the vault, or DIR inside it: a zsh function,
    since a process can't move its shell. Every other plc call reaches
