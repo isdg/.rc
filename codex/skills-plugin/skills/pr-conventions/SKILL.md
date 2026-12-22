@@ -7,9 +7,15 @@ description: Use when opening a pull request, deciding how to size or split a ch
 
 Land each change on its own branch, then open a pull request (ready for
 review, not draft) with the `gh` CLI, and use `gh` for all PR management —
-creating, updating, checking status. A branch may hold several commits;
-follow-up work doesn't need to be amended into one. Reviewing a PR (comments,
-a summary) is fine; merging it is the user's.
+creating, updating, checking status. Reviewing a PR (comments, a summary) is
+fine; merging it is the user's.
+
+A PR keeps its commits: the user merges with a merge commit, never a squash.
+So each commit is one step a human can review on its own, with a title of at
+most 50 characters (`type(scope):` included) and a body saying why. A review
+correction is a new commit on top, titled for what it corrects: one
+correction per commit, never a catch-all "review fixes" commit. Once pushed,
+never amend or force-push. The PR as a whole must pass the repo's checks.
 
 Keep pull requests small and type-focused so they stay reviewable. Size
 expectations depend on the PR *type*:
@@ -70,8 +76,9 @@ is already an "L" — prefer < 250 when the work allows.)
 
 - **One logical change per PR** — one feature, one fix, or one refactor. Never
   bundle unrelated changes.
-- **Good description** — first line = summary; body = *what* and *why*. Avoid
-  bare "fix bug"-style messages.
+- **Good description** — first line = summary; the body follows the commit
+  body rule (plain text, backticks around code), since it becomes the merge
+  commit's message. Avoid bare "fix bug"-style messages.
 - **Improve-the-codebase bar** — approve/merge when the PR clearly improves
   things; don't hold out for perfection.
 - **Big moves/renames** are low-risk despite huge diffs — say "this is just a
