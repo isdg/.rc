@@ -118,13 +118,25 @@ local function dated(sub)
 end
 
 -- A new shot is opened to be written in; one written (-i) or taken before
--- (--last) just opens, as zsh's shot -o does.
+-- (--last) opens at the shot, as zsh's shot -o does.
 local function shot(args)
     local new = not vim.iter(args):any(function(a)
-        return a == "--last" or a:find("^%-i") or a:find("^%-%-inline")
+        return a:find("^%-i") or a:find("^%-%-inline")
     end)
     save()
-    if M.open(vim.list_extend({ "shot" }, args)) and new then M.append() end
+    if vim.list_contains(args, "--last") then
+        local out = plc(vim.list_extend({ "shot", "--line" }, args))
+        if not out then return end
+        local line, path = vim.trim(out):match("^(%d+)\t(.*)$")
+        vim.cmd.edit(vim.fn.fnameescape(path))
+        vim.api.nvim_win_set_cursor(0, { tonumber(line), 0 })
+    elseif M.open(vim.list_extend({ "shot" }, args)) then
+        if new then
+            M.append()
+        else
+            vim.cmd("normal! G")
+        end
+    end
 end
 
 local function weekly_shot(args)

@@ -10,7 +10,7 @@
 #
 # Commands, short alias on the left. Each opens its note in $EDITOR,
 # creating it first if it does not exist yet; a new sd or sw shot opens
-# typing past a blank line at its end, -o just opens:
+# typing past a blank line at its end, -o opens at the last one:
 #   dl  daily [DD MM YY|YYYY]   daily note, today by default
 #       daily +N | -N           the note N days ahead | back
 #       daily --fold [DATE]     fold the sd -n shots into their day's note
@@ -30,7 +30,7 @@
 #                               -p in DIR, -H with no header
 #       shot -i TEXT [-o]       write it, not opened unless -o (-oi,
 #                               -io TEXT the same)
-#       shot -o                 the note the last shot went to
+#       shot -o                 the last shot, in its note
 #   sw  [-i TEXT|-n|-H|-o]      the same, in the weekly note (shot -w)
 #
 #   nt  note NAME               NAME in the notes dir (plc add)
@@ -135,7 +135,7 @@ note()   { _plc_edit plc add "$@"; }
 plctop() { _plc_edit plc top; }
 
 # shot -i TEXT writes the shot and prints its path, -o opens it too; -o
-# alone opens the shot taken last (in -p's dir, if given). -o bundles with
+# alone opens the note at the last shot (in -p's dir, if given). -o bundles with
 # -H and -i in any order (-oi, -io, -Hoi), so -io is not inline text "o".
 shot() {
    local -a args
@@ -153,9 +153,12 @@ shot() {
    if (( inline && ! open )); then
       plc shot "${args[@]}"
    elif (( open && ! inline )); then
-      _plc_edit plc shot --last "${args[@]}"
+      local last
+      last=$(plc shot --last --line "${args[@]}") || return
+      _plc_edit "+${last%%$'\t'*}" print -r -- "${last#*$'\t'}"
    elif (( open )); then
-      _plc_edit plc shot "${args[@]}"
+      # The shot just written ends its note.
+      _plc_edit + plc shot "${args[@]}"
    else
       # A new shot is typed in past a blank line (nvim/lua/palace.lua).
       _plc_edit "+lua require('palace').append()" plc shot "${args[@]}"

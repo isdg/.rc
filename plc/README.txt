@@ -26,7 +26,7 @@ PIECES
 
    Short alias on the left; each command opens its note, creating it
    first if it does not exist yet; a new sd or sw shot opens typing past
-   a blank line at its end, -o just opens:
+   a blank line at its end, -o opens at the last one:
 
     dl  daily [DD MM YY|YYYY]   daily note, today by default
         daily +N | -N           the note N days ahead | back
@@ -47,7 +47,7 @@ PIECES
                                 -p in DIR, -H with no header
         shot -i TEXT [-o]       write it, not opened unless -o (-oi,
                                 -io TEXT the same)
-        shot -o                 the note the last shot went to
+        shot -o                 the last shot, in its note
     sw  [-i TEXT|-n|-H|-o]      the same, in the weekly note (shot -w)
 
     nt  note NAME               NAME in the notes dir that plc config

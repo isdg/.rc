@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Runs palace.zsh's shot and sw on a throwaway vault with plc, an editor
 # stub recording what it opens: -i writes without opening, -o opens, and
-# -o alone opens the note the last one went to; -o opens a shot as it is,
-# a new one is typed in past a blank line by nvim.
+# -o alone opens the note at the last one, with -i at its end; a new one
+# is typed in past a blank line by nvim.
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -46,10 +46,12 @@ check "-i writes the text" "$(tail -n 1 "$inline")" "one"
 got=$(run shot -i two -x b -o)
 opened=${got#|}
 check "-i -o opens what it wrote" "$(tail -n 1 "$opened")" "two"
-check "-i -o opens it as it is" "$(cmd)" ""
+check "-i -o opens at its end" "$(cmd)" "+"
 
 check "-o alone opens the shot taken last" "$(run shot -o)" "|$opened"
-check "-o alone opens it as it is" "$(cmd)" ""
+at=$(cmd)
+check "-o alone opens at the shot" \
+    "$(sed -n "${at#+},\$p" "$opened" | cut -c 1-4 | tr '\n' '|')" "b 20||two|"
 
 for bundle in -oi -io -Hoi; do
     got=$(run shot "$bundle" "text ${bundle#-}" -x "${bundle#-}")

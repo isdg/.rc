@@ -65,7 +65,10 @@ local ok, err = pcall(function()
         Plc(vim.list_extend({ "sd" }, args))
         check("sd " .. args[1] .. ": just opens", vim.deep_equal(
             vim.api.nvim_buf_get_lines(0, 0, -1, true),
-            vim.fn.readfile(name())) and vim.fn.line(".") == 1, name())
+            vim.fn.readfile(name())), name())
+        local at = args[1] == "-i" and "body" or "i 20"
+        check("sd " .. args[1] .. ": at the shot",
+            vim.startswith(vim.fn.getline("."), at), vim.fn.getline("."))
     end
     Plc({ "dl" })
     vim.api.nvim_buf_set_lines(0, -1, -1, false, { "unsaved" })
