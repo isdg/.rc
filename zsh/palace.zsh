@@ -76,11 +76,13 @@
 #
 #   plc top                     print TOP.md's path, creating it
 #
-#   plc ledger | lr             double-entry ledger in +ledger notes
+#   plc ledger | lr             double-entry ledger in +ledger notes (a
+#                               plugin)
 #
 #   plc voice rec | file PATH   what you say into the daily note (a plugin)
 #
 #   plc graph | orphans         the link graph | notes with no links
+#                               (plugins)
 #
 #   plc doctor [--fix]          check vault health, repair
 #

@@ -4,10 +4,13 @@
 # Clones the plc repo if needed and installs its binaries via cargo into
 # ~/.cargo/bin: plc, which the zsh palace wrappers (zsh/palace.zsh) call,
 # and plc-lsp, which nvim starts on vault notes (nvim/lua/plugins/lsp.lua).
+# Then plc's plugins, each enabled once built: ledger (lr for short), graph,
+# which nvim draws (nvim/lua/palace_graph.lua), and orphans.
 
 PLC_REPO="https://github.com/isdg/plc.git"
 PLC_SRC="$HOME/plc"
 PLC_BINS=(plc plc-lsp)
+PLC_PLUGINS=(ledger graph orphans)
 
 ensure_plc() {
     echo "[STEP] Verifying plc..."
@@ -17,6 +20,16 @@ ensure_plc() {
             echo "[OK] $bin installed ($(command -v "$bin"))"
         else
             echo "[FAIL] $bin not found on PATH (expected ~/.cargo/bin/$bin)"
+            status=1
+        fi
+    done
+    local name plugins
+    plugins="$(plc plugin 2>/dev/null)"
+    for name in "${PLC_PLUGINS[@]}" lr; do
+        if grep -q "^ *$name  *enabled " <<< "$plugins"; then
+            echo "[OK] plc $name enabled"
+        else
+            echo "[FAIL] plc $name is not enabled (see plc plugin)"
             status=1
         fi
     done
@@ -53,5 +66,15 @@ install_plc() {
             echo "[WARN] cargo install $bin failed — see output above."
         fi
     done
+
+    local name plc="$HOME/.cargo/bin/plc"
+    for name in "${PLC_PLUGINS[@]}"; do
+        echo "[INFO] cargo install --path $PLC_SRC/plc-$name..."
+        cargo install --path "$PLC_SRC/plc-$name" \
+            && "$plc" plugin enable "$HOME/.cargo/bin/plc-$name" \
+            || echo "[WARN] plc $name not installed — see output above."
+    done
+    "$plc" plugin enable "$HOME/.cargo/bin/plc-ledger" --as lr \
+        || echo "[WARN] plc lr not enabled — see output above."
     return 0
 }

@@ -1,5 +1,5 @@
 -- lua/palace_graph.lua on a small vault through the real `plc graph`, with
--- fzf-lua's picker stubbed. Needs plc and the installed fzf-lua:
+-- fzf-lua's picker stubbed. Needs plc, plc-graph and the installed fzf-lua:
 --   nvim --clean --headless -l nvim/tests/palace_graph.lua
 local nvim = vim.fs.dirname(vim.fs.dirname(vim.fs.abspath(arg[0])))
 vim.opt.rtp:prepend(nvim)
@@ -49,6 +49,7 @@ local ok, err = pcall(function()
     note("notes/many.md", "2025-12-31 10:00:00",
         ("[[tag%d]] "):rep(30):format(unpack(vim.fn.range(30))))
     vim.env.HOME, vim.env.PALACE_DIR = tmp, vault
+    vim.fn.system({ "plc", "plugin", "enable", "graph" })
     graph = require("palace_graph")
 
     vim.cmd.edit(d1)

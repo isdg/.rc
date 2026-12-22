@@ -18,6 +18,8 @@ PIECES
 1. The plc and plc-lsp binaries, installed by .rcboot/plc/plc.sh (clones
    github.com/isdg/plc, cargo installs both). plc creates/resolves note
    files and prints their path; it never opens an editor itself.
+   plc ledger (plc lr), graph and orphans are plugins from the same
+   checkout, which plc.sh installs and enables.
    On Darwin .rcboot/plc/voice.sh adds plc-voice, a plugin, and its speech
    model: plc voice rec writes what you say, in Russian or English, into
    the daily note, -w into the week's, signed voice (-x TEXT: voice+TEXT).
@@ -123,7 +125,7 @@ PIECES
    step between notes, p / c go to the parent / newest child (P / C pick
    one in fzf), <C-i> retraces those jumps, u hides notes without links,
    <CR> opens the note in the tab you came from, ? lists the keys. Its
-   test needs plc and fzf-lua:
+   test needs plc, plc-graph and fzf-lua:
 
     > nvim --clean --headless -l nvim/tests/palace_graph.lua
 
