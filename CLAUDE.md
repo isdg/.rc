@@ -57,10 +57,12 @@ bootstrap; this file holds the rules for changing them.
 
 ## Layout
 
-- One tool per top-level directory, installed by `.rcboot/<tool>/module.sh`
-  (`link`, or `seed` when the tool rewrites its file) and registered in
-  `.rcboot/modules` at the lowest level it fits: 1 downloads nothing, 2 adds
-  static binaries, 3 adds runtimes, plugins and GUI apps.
+- One tool per top-level directory, or `darwin/<tool>` when it can only
+  exist on Darwin (a Darwin-only module alone doesn't count), installed by
+  `.rcboot/<tool>/module.sh` (`link`, or `seed` when the tool rewrites its
+  file) and registered in `.rcboot/modules` at the lowest level it
+  fits: 1 downloads nothing, 2 adds static binaries, 3 adds runtimes,
+  plugins and GUI apps.
 - Shell, tmux, vim and nvim behaviour goes in a numbered `rc.d/NN-name`
   fragment, enabled with `fragment` in its module.
 - Packages go in `darwin/Brewfile` under their level with a why-comment, and
