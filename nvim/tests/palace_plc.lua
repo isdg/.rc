@@ -49,9 +49,9 @@ local ok, err = pcall(function()
     vim.cmd.enew()
     Plc({ "sd" })
     local lines = vim.api.nvim_buf_get_lines(0, 0, -1, true)
-    check("sd: a blank line below the shot, the cursor below it",
-        vim.deep_equal(lines, vim.list_extend(vim.fn.readfile(name()),
-            { "", "" })) and vim.fn.line(".") == #lines, lines)
+    check("sd: a block in the daily note, the cursor below its stamp",
+        same(name(), plc("daily")) and lines[#lines - 1]:find("^isg %d")
+            and lines[#lines] == "" and vim.fn.line(".") == #lines, lines)
     -- The first key runs in normal mode, before startinsert takes hold.
     vim.api.nvim_feedkeys("\27typed", "xt", false)
     check("sd: typing", vim.fn.getline("$") == "typed", vim.fn.getline(1, "$"))
@@ -60,17 +60,29 @@ local ok, err = pcall(function()
     check("sd -H: typing on its one blank line", vim.deep_equal(
         vim.api.nvim_buf_get_lines(0, 0, -1, true), { "" }), name())
     for _, args in ipairs({ { "-i", "body", "-x", "i" }, { "--last" } }) do
-        vim.cmd.enew()
+        vim.cmd("silent update | %bwipeout")
         Plc(vim.list_extend({ "sd" }, args))
         check("sd " .. args[1] .. ": just opens", vim.deep_equal(
             vim.api.nvim_buf_get_lines(0, 0, -1, true),
             vim.fn.readfile(name())) and vim.fn.line(".") == 1, name())
     end
+    Plc({ "dl" })
+    vim.api.nvim_buf_set_lines(0, -1, -1, false, { "unsaved" })
+    Plc({ "sd", "-i", "block" })
+    local text = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, true), "|")
+    check("sd: keeps the unsaved edits of the note, above the block",
+        text:find("|typed|.*|unsaved||isg [^|]*||block$"), text)
+    vim.api.nvim_buf_set_lines(0, -1, -1, false, { "hidden" })
+    vim.cmd("hide enew")
+    Plc({ "dl", "-x", "call" })
+    text = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, true), "|")
+    check("dl -x: the same from another buffer",
+        text:find("|block|hidden||call [^|]*|$"), text)
     vim.cmd.enew()
     Plc({ "sw", "-x", "w" })
-    check("sw: a shot beside the weekly notes, typing",
-        same(vim.fs.dirname(name()), plc("config", "weekly"))
-            and vim.fn.getline("$") == "" and vim.fn.line(".") > 1, name())
+    check("sw: a block in the weekly note, typing",
+        same(name(), plc("weekly")) and vim.fn.getline("$") == ""
+            and vim.fn.line(".") > 1, name())
 
     vim.cmd.enew()
     Plc({ "ig" })

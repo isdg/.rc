@@ -98,18 +98,37 @@ local function run(sub)
     return function(args) M.open(vim.list_extend({ sub }, args)) end
 end
 
+-- plc may leave a block in a note open here: its unsaved edits are written
+-- first, or the buffer would go stale and saving it would drop the block.
+local function save()
+    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+        if vim.bo[buf].modified and M.owner(buf) then
+            vim.api.nvim_buf_call(buf, function()
+                vim.cmd("silent update")
+            end)
+        end
+    end
+end
+
+local function dated(sub)
+    return function(args)
+        save()
+        M.open(vim.list_extend({ sub }, args))
+    end
+end
+
 -- A new shot is opened to be written in; one written (-i) or taken before
 -- (--last) just opens, as zsh's shot -o does.
 local function shot(args)
     local new = not vim.iter(args):any(function(a)
         return a == "--last" or a:find("^%-i") or a:find("^%-%-inline")
     end)
+    save()
     if M.open(vim.list_extend({ "shot" }, args)) and new then M.append() end
 end
 
 local function weekly_shot(args)
-    local dir = plc({ "config", "weekly" })
-    if dir then shot(vim.list_extend({ "-p", vim.trim(dir) }, args)) end
+    shot(vim.list_extend({ "-w" }, args))
 end
 
 -- -l picks a note to open and -L marks one, as the zsh wrappers do.
@@ -132,8 +151,8 @@ end
 
 -- zsh/palace.zsh's aliases.
 local ALIASES = {
-    dl = run("daily"),
-    wk = run("weekly"),
+    dl = dated("daily"),
+    wk = dated("weekly"),
     sd = shot,
     sw = weekly_shot,
     nt = run("add"),
