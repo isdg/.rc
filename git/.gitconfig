@@ -105,6 +105,11 @@
 [hook "commit-title"]
 	event = commit-msg
 	command = ~/.config/git/commit-title.sh
+; Claude pushes only what a refuter agent has passed; .rcboot/claude links the
+; script. Your own pushes never reach it, nor do machines without Claude Code.
+[hook "review-gate"]
+	event = pre-push
+	command = [ -z \"$CLAUDECODE\" ] || ~/.claude/hooks/review-gate.sh check
 
 ; Machine-local overrides. Last, so they win over everything above; missing is
 ; fine, git ignores an include path that does not exist. Untracked, so nothing

@@ -6,9 +6,22 @@
 # The scripts are linked because settings.json names them by path.
 local f
 for f in CLAUDE.md settings.json keybindings.json statusline-command.sh \
-    hooks/worktree.sh hooks/plan-grill.sh hooks/resume.sh; do
+    hooks/worktree.sh hooks/plan-grill.sh hooks/resume.sh \
+    hooks/review-gate.sh; do
     link "claude/$f" "$HOME/.claude/$f"
 done
+
+# An older git ignores hooks set in its config, so pushes would go ungated.
+ensure_review_gate() {
+    if git hook list pre-push 2>/dev/null | grep -qx review-gate; then
+        echo "[OK] git runs the review gate before a push"
+    else
+        echo "[FAIL] git $(git version | cut -d ' ' -f 3) does not run the" \
+            "review gate: update git, or link git/.gitconfig"
+        return 1
+    fi
+}
+step - ensure_review_gate
 
 # Each rule is linked on its own, so ~/.claude/rules stays a real directory
 # that can also hold rules no branch tracks.

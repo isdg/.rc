@@ -75,6 +75,21 @@
           {
             "type": "command",
             "command": "bash ~/.claude/hooks/worktree.sh guard"
+          },
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/review-gate.sh guard"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "isg-skills:refuter",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/review-gate.sh record"
           }
         ]
       }
