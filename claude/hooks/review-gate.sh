@@ -89,8 +89,11 @@ check() {
     } > "$state/pending/$id.diff"
     say "$(wc -l <<<"$list" | tr -d ' ') commit(s) have no review yet, so" \
         "the push is refused." \
-        "1. Run the isg-skills:refuter agent. Give it the goal of the" \
-        "   change and this diff, not your reasoning:" \
+        "1. Launch the isg-skills:refuter agent with the Agent tool, so the" \
+        "   user can watch it; never through the shell (claude -p). If you" \
+        "   don't have that agent, stop and ask the user to run" \
+        "   /reload-plugins or reopen the session with claude --resume." \
+        "   Give it the goal of the change and this diff, not your reasoning:" \
         "   $state/pending/$id.diff" \
         "2. On a pass, push again. Otherwise fix the blocking findings, keep" \
         "   each failing command as a test, commit and push: that starts a" \

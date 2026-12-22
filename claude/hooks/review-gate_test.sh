@@ -75,6 +75,8 @@ check "the saved diff holds both commits" \
     test "$(grep -c '^commit ' "$(diff_file)")" = 2
 check "and names the repo" grep -qx "Repo: $repo" "$(diff_file)"
 check "and the tip" grep -qx "Tip: $(g rev-parse HEAD)" "$(diff_file)"
+check "the refusal asks for a visible agent" \
+    grep -q "with the Agent tool" "$tmp/err"
 blocks "git push origin HEAD --tags"
 blocks "git push --all origin"
 blocks "git push origin \"\$(git branch --show-current)\""
