@@ -95,12 +95,16 @@ fresh
 seq 40 | add README.md
 seq 40 | add docs/authors.txt
 allows "git push" "docs only"
-for f in claude/hooks/a.sh .githooks/pre-commit src/AuthProvider.tsx \
+for f in claude/hooks/a.sh .claude/hooks/a.py codex/hooks/a.sh \
+    .githooks/pre-commit .husky/pre-push src/AuthProvider.tsx \
     src/useAuth.ts db/migrations/1.sql .github/workflows/ci.yml; do
     fresh
     echo "$f" | add "$f"
     blocks "git push" "one line in $f"
 done
+fresh
+echo x | add apps/web/hooks/useThing.ts
+allows "git push" "one line in a React hook"
 fresh
 seq 30 | add docs/tool.py
 blocks "git push" "code under docs/"
@@ -167,7 +171,7 @@ check "the tip is the pushed commit" \
     grep -qx "Tip: $(g rev-parse HEAD)" "$(diff_file)"
 
 fresh
-echo x | add "$(printf 'hooks/a\tb.sh')" odd
+echo x | add "$(printf 'claude/hooks/a\tb.sh')" odd
 blocks "git push" "a sensitive path that git quotes"
 
 # Git updates no tracking ref for a URL that no remote is configured with.

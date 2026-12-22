@@ -8,10 +8,11 @@ set -euo pipefail
 
 state="$HOME/.claude/review-gate"
 max_lines=20
-# Both match lowercased paths; auth, but not author.
+# Both match lowercased paths; auth but not author, and the hooks of agents
+# and git but not React's.
 docs='\.(md|mdx|rst)$|(^|/)docs/.*\.txt$|(^|/)(readme|log)(\.txt)?$'
-sensitive='auth([^o]|o[^r]|ori|$)|(^|/)(\.?(git)?hooks|\.husky)/'
-sensitive+='|(^|/)(migrations|\.github/workflows)/'
+sensitive='auth([^o]|o[^r]|ori|$)|(^|/)\.?(claude|codex|git)/hooks/'
+sensitive+='|(^|/)(\.?githooks|\.husky|migrations|\.github/workflows)/'
 # Every landing bumps VERSION; that alone must not void a review.
 paths=(':(top)' ':(top,exclude)VERSION')
 umask 077
