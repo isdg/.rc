@@ -112,14 +112,43 @@ INSTALL THE BASE DISK (ONCE)
 CREATE, START, USE
 -------------------------------------------------------------------------------
 
+The integrated VM mounts the Mac home read-only and forwards the SSH agent.
+Keep both YAML files together. nixos.yaml inherits the isolated template
+and adds these two settings.
+
     > limactl start --name=nixos --timeout=40m \
         --param Postfix="$(cat ~/.config/isg/postfix)" \
         ~/.rc/lima/nixos.yaml
     > limactl shell nixos
 
-The parameters are the Debian VM's. The first boot clones .rc and runs
-boot.sh, which switches the system to the flake's vm host at HEAD
-(nixos-rebuild) before linking, so the disk may be older than main.
+For a separate persistent disk with no host mounts or forwarded agent:
+
+    > limactl start --name=nixos-persistent-isolated --timeout=60m \
+        ~/.rc/lima/nixos-persistent-isolated.yaml
+    > limactl shell nixos-persistent-isolated
+    > limactl stop nixos-persistent-isolated
+    > limactl start nixos-persistent-isolated
+
+Both use the same base disk, isg account, passwordless sudo and standard
+Lima networking. Level, Postfix and Repo work as for Debian. The isolated
+guest needs a Repo it can reach itself. The default HTTPS clone works
+without a key. Give private projects their own credentials in the guest.
+
+On first boot, boot.sh switches the system to the flake's VM host at HEAD
+before linking dotfiles. To verify the setup and later update it, run
+these inside the guest:
+
+    > cd ~/.rc
+    > .rcboot/boot.sh --ensure
+    > git pull --ff-only && .rcboot/boot.sh
+
+If you use Lima's global defaults or overrides, check the effective
+settings before starting. Global mounts can add host directories and
+overrides can enable agent forwarding.
+
+    > limactl validate --fill ~/.rc/lima/nixos-persistent-isolated.yaml
+
+Look for no entries under mounts and forwardAgent set to false.
 
 -------------------------------------------------------------------------------
 SAME SETUP
@@ -134,15 +163,11 @@ same path:
     > readlink /run/current-system
 
 -------------------------------------------------------------------------------
-NIXOS VM PROFILES (PROPOSED)
+NIXOS VM PROFILES
 -------------------------------------------------------------------------------
 
-Only nixos-persistent-integrated exists today. Its Lima instance name
-stays nixos, so the commands above still apply.
-
-The first proposed addition, nixos-persistent-isolated, keeps the same
-isg account and persistent guest disk but drops the Mac home mount and
-SSH agent forwarding.
+Both persistent profiles are available. The integrated instance keeps the
+short name nixos. The impermanent and image rows are proposed designs.
 
 Profile names follow nixos-<lifecycle>-<integration>. The choice of VM
 manager (Lima or microvm.nix) is independent of the name.
@@ -169,3 +194,7 @@ Host integration determines what the guest shares with the Mac.
 
 Here, isolated describes file and credential sharing only. It makes no
 guarantee about network isolation or whether remote access is detectable.
+
+Run lima/nixos_isolated_test.sh on the Mac after installing the base disk.
+It boots a disposable VM, checks the public clone, copies the committed
+HEAD as a Git bundle and checks the guest again after a restart.
