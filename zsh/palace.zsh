@@ -33,6 +33,10 @@
 #       shot -o                 the last shot, in its note
 #   sw  [-i TEXT|-n|-H|-o]      the same, in the weekly note (shot -w)
 #
+#   vc  [FILE] [-w] [-o]        what you say, or FILE's speech, in the daily
+#                               note: Enter stops; -w the weekly one, -o
+#                               opens it (plc voice)
+#
 #   nt  note NAME               NAME in the notes dir (plc add)
 #
 #   pt  plctop                  TOP.md, the vault landing page (plc top)
@@ -239,6 +243,28 @@ sd() { shot "$@"; }
 sdr() { command sd "$@"; }
 (( $+functions[compdef] )) && compdef sdr=sd && compdef -d sd
 sw() { shot -w "$@"; }
+
+# vc records until Enter, or transcribes FILE, and prints the note the text
+# went to; -o opens it there, at its end, and bundles with -w (-wo, -ow).
+vc() {
+   local -a args cmd=(rec)
+   local open=0
+   while (( $# )); do
+      case $1 in
+         -x|-t|--postfix|--tag) args+=("$1" "${@[2]}"); shift ;;
+         -o)                    open=1 ;;
+         -wo|-ow)               open=1; args+=(-w) ;;
+         -*)                    args+=("$1") ;;
+         *)                     cmd=(file "$1") ;;
+      esac
+      (( $# )) && shift
+   done
+   if (( open )); then
+      _plc_edit + plc voice "${args[@]}" "${cmd[@]}"
+   else
+      plc voice "${args[@]}" "${cmd[@]}"
+   fi
+}
 nt() { note "$@"; }
 pt() { plctop "$@"; }
 td() { todo "$@"; }

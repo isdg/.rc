@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs palace.zsh's shot and sw on a throwaway vault with plc, an editor
+# Runs palace.zsh's shot, sw and vc on a throwaway vault with plc, an editor
 # stub recording what it opens: -i writes without opening, -o opens, and
 # -o alone opens the note at the last one, with -i at its end; a new one
 # is typed in past a blank line by nvim.
@@ -91,6 +91,28 @@ check "sw -o opens the last weekly shot's note" "$(run sw -o)" "|${got%|}"
 got=$(run sw -n -i five)
 check "sw -n writes beside the weekly notes" "${got%/*}" \
     "$(plc config weekly)"
+
+# A plc-voice that takes down its arguments and leaves a shot.
+cat > "$tmp/plc-voice" <<EOF
+#!/bin/sh
+printf '<%s>' "\$@" > "$tmp/voice"
+plc shot -i said -x voice
+EOF
+chmod +x "$tmp/plc-voice"
+plc plugin enable "$tmp/plc-voice" >/dev/null
+said() { cat "$tmp/voice"; }
+
+got=$(run vc)
+check "vc records, prints, opens nothing" "$got$(said)" "$today|<rec>"
+got=$(run vc -o -x "a b" -t pr)
+check "vc -o opens the note" "$got$(said)" \
+    "|$today<-x><a b><-t><pr><rec>"
+check "vc -o opens it at its end" "$(cmd)" "+"
+got=$(run vc -wo "my memo.m4a")
+check "vc FILE transcribes it" "$got$(said)" \
+    "|$today<-w><file><my memo.m4a>"
+run vc -x -o >/dev/null
+check "vc -x takes the next word" "$(said)" "<-x><-o><rec>"
 
 got=$(run daily --fold)
 check "dl --fold lists the notes, opens nothing" "${got: -1}" "|"

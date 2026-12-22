@@ -53,6 +53,10 @@ PIECES
         shot -o                 the last shot, in its note
     sw  [-i TEXT|-n|-H|-o]      the same, in the weekly note (shot -w)
 
+    vc  [FILE] [-w] [-o]        what you say, or FILE's speech, in the
+                                daily note: Enter stops; -w the weekly
+                                one, -o opens it (plc voice)
+
     nt  note NAME               NAME in the notes dir that plc config
                                 notes names (plc add)
 
