@@ -138,10 +138,13 @@ Read, Grep, Glob, `cat`, `ls`, `rg` (exclude it from searches run in
   the main checkout's name without `-main`, `<word>` a random line of
   `~/.rc/postfix/git/literatura.txt`, never one outside it, and `<hex>`
   comes from `openssl rand -hex 2`. If the directory exists, draw again.
-- **Two shared tmux sessions per repo**, both open to any worktree.
-  `<repo>/main/triage` is a detached view: look into a worktree there
-  without giving it a session of its own. `<repo>/main/runtime` launches
-  services from a worktree, one window per service.
+- **Shared tmux sessions per repo**, where the repo needs them:
+  - `<repo>/main/triage`: a detached view of any worktree, to look into it
+    without giving it a session of its own.
+  - `<repo>/main/runtime`: launches services from any worktree, one window
+    per service.
+  - `<repo>/main/infra`: the repo's separate infrastructure checkout,
+    `~/<repo>-main-infra`.
 - **Never remove work.** Don't delete a worktree with uncommitted or
   unpushed changes, or one the hook didn't make. The rest of the lifecycle
   (where they go, branch renames, garbage collection) is the `worktrees`
