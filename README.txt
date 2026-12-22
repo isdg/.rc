@@ -84,7 +84,7 @@ An install ends with the same checks, and exits non-zero if one fails.
 
 Restart your terminal (or `exec zsh`) when it finishes.
 
-Some Darwin settings cannot be scripted. lockmirror/README.txt lists the
+Some Darwin settings cannot be scripted. darwin/lockmirror/README.txt lists the
 steps its lock needs once per Mac.
 
 -------------------------------------------------------------------------------

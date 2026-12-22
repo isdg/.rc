@@ -2,7 +2,7 @@
 --   lockmirror — lock while the screen stays exactly as it was
 -- ============================================================
 -- Snapshots every display into legacyScreenSaver's container, where the
--- LockMirror saver (lockmirror/, installed by its module) draws each one,
+-- LockMirror saver (darwin/lockmirror/, installed by its module) draws each one,
 -- then starts the saver. With the lock set to immediate it is a real lock.
 
 local M = {}

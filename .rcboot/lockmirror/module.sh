@@ -10,7 +10,7 @@ LOCKMIRROR_BIN="$LOCKMIRROR_SAVER/Contents/MacOS/LockMirror"
 _lockmirror_stale() {
     local f
     [ -f "$LOCKMIRROR_BIN" ] || return 0
-    for f in "$DOTFILES_DIR"/lockmirror/{*.swift,Info.plist}; do
+    for f in "$DOTFILES_DIR"/darwin/lockmirror/{*.swift,Info.plist}; do
         [ "$f" -nt "$LOCKMIRROR_BIN" ] && return 0
     done
     return 1
@@ -23,7 +23,7 @@ ensure_lockmirror() {
     store="$HOME/Library/Application Support/com.apple.wallpaper/Store"
     store="$store/Index.plist"
     if _lockmirror_stale; then
-        echo "[FAIL] LockMirror.saver missing or older than lockmirror/"
+        echo "[FAIL] LockMirror.saver missing or older than darwin/lockmirror/"
         return 1
     fi
     echo "[OK] LockMirror.saver installed"
@@ -57,7 +57,7 @@ install_lockmirror() {
         return 0
     fi
     _lockmirror_stale || { echo "[OK] LockMirror.saver up to date"; return 0; }
-    if "$DOTFILES_DIR/lockmirror/build.sh"; then
+    if "$DOTFILES_DIR/darwin/lockmirror/build.sh"; then
         killall WallpaperLegacyExtension legacyScreenSaver 2> /dev/null || true
         echo "[OK] Built LockMirror.saver"
     else
