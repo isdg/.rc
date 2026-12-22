@@ -48,13 +48,13 @@ ensure_plc >/dev/null; check "nothing installed fails" $? 1
 echo plc-graph > "$HOME/broken"
 install_plc >/dev/null 2>&1; check "a failed build is no failure" $? 0
 check "the other plugins are enabled" \
-    "$(awk '{ print $1 }' "$HOME/enabled" | xargs)" "ledger orphans lr"
+    "$(awk '{ print $1 }' "$HOME/enabled" | xargs)" "ledger orphans bar lr"
 ensure_plc >/dev/null; check "a missing plugin fails" $? 1
 
 rm "$HOME/broken" "$HOME/enabled" "$HOME/cargo.log"
 install_plc >/dev/null 2>&1
 check "plc is built before its plugins" "$(xargs < "$HOME/cargo.log")" \
-    "plc plc-lsp plc-ledger plc-graph plc-orphans"
+    "plc plc-lsp plc-ledger plc-graph plc-orphans plc-bar"
 check "lr is the ledger" "$(awk '$1 == "lr" { print $3 }' "$HOME/enabled")" \
     "$HOME/.cargo/bin/plc-ledger"
 ensure_plc >/dev/null; check "all installed passes" $? 0

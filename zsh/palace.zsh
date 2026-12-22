@@ -33,6 +33,11 @@
 #       shot -o                 the last shot, in its note
 #   sw  [-i TEXT|-n|-H|-o]      the same, in the weekly note (shot -w)
 #
+#   dd  [-x TEXT] [-t TAG]      a shot typed in a bar in the terminal, no
+#                               editor: Enter saves it (plc bar); the disk
+#                               copier is `command dd`
+#   ww  [-x TEXT] [-t TAG]      the same, in the weekly note (plc bar -w)
+#
 #   vc  [FILE] [-w] [-o]        what you say, or FILE's speech, in the daily
 #                               note: Enter stops; -w the weekly one, -o
 #                               opens it (plc voice)
@@ -267,6 +272,10 @@ sd() { shot "$@"; }
 sdr() { command sd "$@"; }
 (( $+functions[compdef] )) && compdef sdr=sd && compdef -d sd
 sw() { shot -w "$@"; }
+# dd shadows the system's disk copier (dd if=… of=…, man dd): run that as
+# `command dd` or /bin/dd. Scripts and sudo dd get it anyway.
+dd() { plc bar "$@"; }
+ww() { plc bar -w "$@"; }
 
 # vc records until Enter, or transcribes FILE, and prints the note the text
 # went to; -o opens it there, at its end, and bundles with -w (-wo, -ow).

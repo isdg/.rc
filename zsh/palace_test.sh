@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs palace.zsh's shot, sw, vc and rr on a throwaway vault with plc, an editor
+# Runs palace.zsh's shot, sw, dd, vc and rr on a throwaway vault with plc, an editor
 # stub recording what it opens: -i writes without opening, -o opens, and
 # -o alone opens the note at the last one, with -i at its end; a new one
 # is typed in past a blank line by nvim.
@@ -101,6 +101,16 @@ EOF
 chmod +x "$tmp/plc-voice"
 plc plugin enable "$tmp/plc-voice" >/dev/null
 said() { cat "$tmp/voice"; }
+
+# A plc-bar that takes down its arguments, as it needs a terminal.
+cat > "$tmp/plc-bar" <<EOF
+#!/bin/sh
+printf '<%s>' "bar" "\$@"
+EOF
+chmod +x "$tmp/plc-bar"
+plc plugin enable "$tmp/plc-bar" >/dev/null
+check "dd types a shot into the day" "$(run dd -x "a b")" "<bar><-x><a b>|"
+check "ww types one into the week" "$(run ww -t pr)" "<bar><-w><-t><pr>|"
 
 got=$(run vc)
 check "vc records, prints, opens nothing" "$got$(said)" "$today|<rec>"
