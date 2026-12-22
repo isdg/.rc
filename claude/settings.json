@@ -143,7 +143,7 @@
   "autoCompactWindow": 1000000,
   "effortLevel": "high",
   "autoUpdatesChannel": "stable",
-  "tui": "fullscreen",
+  "tui": "default",
   "maxProseWidth": 80,
   "voice": {
     "enabled": true,
