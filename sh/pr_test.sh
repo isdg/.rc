@@ -65,12 +65,18 @@ bash "$pr" merge o/a 1 <<< n
 check "merge declined: nothing merged" \
     "$([[ -e $GH_MERGED ]] && echo merged)" ""
 
-GH_FAIL=1 bash "$pr" merge o/a 1 <<< $'y\n' || true
+status=0
+GH_FAIL=1 bash "$pr" merge o/a 1 <<< y || status=$?
+check "description not fetched: fails" "$status" 1
 check "description not fetched: nothing merged" \
     "$([[ -e $GH_MERGED ]] && echo merged)" ""
 
-bash "$pr" merge o/a 1 <<< $'y\n'
+bash "$pr" merge o/a 1 <<< y
 check "merge: title and description are the message" "$(cat "$GH_MERGED")" \
     $'pr\nmerge\n--merge\n1\n-R\no/a\n--body\nfix: a\n\nWhy `a`.\n\nHow.'
+
+left() { { bash "$pr" merge o/a 1; cat; } <<< $'y\n\nleft'; }
+check "merge in fzf: waits for enter" "$(FZF_POS=1 left)" left
+check "merge in a terminal: does not wait" "$(left)" $'\nleft'
 
 exit "$fail"

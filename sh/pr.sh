@@ -1,7 +1,7 @@
 #!/bin/bash
-# Backend for the `pr` PR picker (zsh/rc.d/16-fzf.zsh). fzf runs reloads and
-# key actions in a fresh shell, where zsh functions don't exist, so they live
-# here.
+# Backend for the `pr` PR picker and `prm` (zsh/rc.d/16-fzf.zsh). fzf runs
+# reloads and key actions in a fresh shell, where zsh functions don't exist,
+# so they live here.
 #
 #   pr.sh list [QUALIFIER...]    one row per open PR involving me; with no
 #                                qualifier, also saves each row's repo and state
@@ -76,13 +76,16 @@ save() {
 }
 
 merge() {
-  local repo=$1 number=$2 answer message
+  local repo=$1 number=$2 answer message merged
   read -r -p "merge ${repo}#${number} with --merge? [y/N] " answer
   [[ $answer == [yY] ]] || return 0
   message=$(gh pr view "$number" -R "$repo" --json title,body \
     --jq '"\(.title)\n\n\(.body)" | gsub("\r"; "")') \
     && gh pr merge --merge "$number" -R "$repo" --body "$message"
-  read -r -p "press enter to go back "
+  merged=$?
+  # only under fzf, whose list would cover the result
+  [[ -z ${FZF_POS:-} ]] || read -r -p "press enter to go back "
+  return "$merged"
 }
 
 case ${1:-} in
