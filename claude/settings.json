@@ -140,7 +140,7 @@
   "syntaxHighlightingDisabled": false,
   "alwaysThinkingEnabled": true,
   "idleCompaction": false,
-  "autoCompactWindow": 600000,
+  "autoCompactWindow": 1000000,
   "effortLevel": "high",
   "autoUpdatesChannel": "stable",
   "tui": "fullscreen",
