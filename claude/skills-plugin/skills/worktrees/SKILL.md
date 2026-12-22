@@ -7,9 +7,10 @@ description: Use when creating, entering, finishing or removing a git worktree, 
 
 - **Where they go.** `--worktree`, isolated subagents, workflow agents and
   background sessions get a worktree from `~/.claude/hooks/worktree.sh`:
-  `~/<repo>-<name>` on branch `wt/<name>`, cut from origin's default branch.
-  Rename the branch to `<type>/<scope>/<slug>` (`git branch -m`) before its
-  first push; until then a hook refuses `git push` and `gh pr create`.
+  `~/<repo>-<word>-<hex>` on branch `wt/<word>-<hex>`, cut from origin's
+  default branch. Rename the branch to `<type>/<scope>/<slug>`
+  (`git branch -m`) before its first push; until then a hook refuses
+  `git push` and `gh pr create`.
 - **Done means upstream.** Before you finish, commit and push everything
   worth keeping. A worktree is garbage once it is clean and every commit is
   on a remote or already merged (squash merges count).

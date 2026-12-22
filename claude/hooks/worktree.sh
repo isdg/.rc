@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Claude Code worktree hooks: worktrees live at ~/<prefix>-<name>, named
-# from the postfix lists. Usage: worktree.sh create|remove|guard|gc
-# [--dry-run]; hook JSON arrives on stdin.
+# Claude Code worktree hooks: worktrees live at ~/<prefix>-<word>-<hex>.
+# Usage: worktree.sh create|remove|guard|gc [--dry-run]; hook JSON arrives
+# on stdin.
 set -euo pipefail
 
 self="$(readlink -f "${BASH_SOURCE[0]}")"
@@ -12,30 +12,12 @@ die() { echo "worktree: $*" >&2; exit 1; }
 
 load_words() {
     local w
-    lits=() words=()
+    lits=()
     [ -r "$lit" ] || die "no name list at $lit"
     while read -r w; do
-        [ -n "$w" ] && lits+=("$w")
-    done < "$lit"
-    while read -r w; do
-        words+=("$w")
-    done < <(cat "$lit" "$postfix"/*.txt 2>/dev/null |
-        awk 'NF && !seen[$0]++')
-}
-
-# Depth-first, so the search stops at the first free name: literatura
-# first, then each name stacked with one more word from any list.
-claim() {
-    local w
-    if [ "$2" -eq 0 ]; then
-        reserve "$1"
-        return
-    fi
-    for w in "${words[@]}"; do
-        [[ "-$1-" == *"-$w-"* ]] && continue
-        claim "$1-$w" $(($2 - 1)) && return 0
-    done
-    return 1
+        lits+=("$w")
+    done < <(awk NF "$lit")
+    [ ${#lits[@]} -gt 0 ] || die "$lit is empty"
 }
 
 # mkdir is the reservation, so agents spawned together never collide.
@@ -80,8 +62,8 @@ copy_includes() {
 }
 
 create() {
-    local input cwd common main pre name dir ref branches depth first
-    local lit="$postfix/git/literatura.txt" lits words
+    local input cwd common main pre name dir ref branches try word hex
+    local lit="$postfix/git/literatura.txt" lits
     input="$(cat)"
     cwd="$(jq -r .cwd <<<"$input")"
     common="$(git -C "$cwd" rev-parse --path-format=absolute \
@@ -95,13 +77,13 @@ create() {
         refs/heads/wt)"$'\n'
     load_words
     name=''
-    # No repeated word, so no name is deeper than the word count.
-    for ((depth = 0; depth < ${#words[@]}; depth++)); do
-        for first in "${lits[@]}"; do
-            claim "$first" "$depth" && break 2
-        done
+    # A clash is rare; the bound is for a $HOME that refuses mkdir.
+    for ((try = 0; try < 100; try++)); do
+        word="${lits[RANDOM % ${#lits[@]}]}"
+        hex="$(od -An -N2 -tx1 /dev/urandom | tr -d ' \n')"
+        reserve "$word-$hex" && break
     done
-    [ -n "$name" ] || die "every name is taken; extend $postfix"
+    [ -n "$name" ] || die "can't reserve a name in $HOME"
 
     if ! git worktree add -q -b "wt/$name" "$dir" "$ref" >&2; then
         rmdir "$dir" 2>/dev/null || true

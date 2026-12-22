@@ -26,9 +26,17 @@ mkdir -p "$HOME" "$WT_POSTFIX/git" "$tmp/bin"
 printf '#!/bin/sh\n[ -z "$FAKE_FAIL" ] || exit 1\ncat %s || echo "[]"\n' \
     "'$tmp/live.json' 2>/dev/null" > "$tmp/bin/claude"
 chmod +x "$tmp/bin/claude"
+# od hands out the queued hexes first, then real random ones.
+cat > "$tmp/bin/od" <<EOF
+#!/bin/sh
+[ -s '$tmp/hexes' ] || exec '$(command -v od)' "\$@"
+head -n 1 '$tmp/hexes'
+sed 1d '$tmp/hexes' > '$tmp/hexes.new'
+mv '$tmp/hexes.new' '$tmp/hexes'
+EOF
+chmod +x "$tmp/bin/od"
 export PATH="$tmp/bin:$PATH"
-printf 'oda\nstih\n' > "$WT_POSTFIX/git/literatura.txt"
-printf 'vega\nrigel\ndeneb\n' > "$WT_POSTFIX/stars.txt"
+printf 'oda\n\nstih\n' > "$WT_POSTFIX/git/literatura.txt"
 
 git init -q --bare "$tmp/origin.git"
 git clone -q "$tmp/origin.git" "$HOME/proj-main" 2>/dev/null
@@ -46,9 +54,11 @@ git -C "$main" commit -q --allow-empty -m unpushed
 create() { jq -n --arg cwd "$1" '{cwd: $cwd, name: "x"}' | "$hook" create; }
 
 first="$(create "$main")"
-check "first worktree is ~/proj-oda" test "$first" = "$HOME/proj-oda"
-check "branch wt/oda is checked out" \
-    test "$(git -C "$first" branch --show-current)" = wt/oda
+named() { [[ "$1" =~ ^"$HOME"/proj-(oda|stih)-[0-9a-f]{4}$ ]]; }
+check "the worktree is ~/proj-<word>-<4 hex>" named "$first"
+check "its branch is wt/<word>-<4 hex>" \
+    test "$(git -C "$first" branch --show-current)" = \
+        "wt/${first#"$HOME/proj-"}"
 check "it starts from origin, not local HEAD" \
     test "$(git -C "$first" rev-parse HEAD)" = \
         "$(git -C "$main" rev-parse origin/main)"
@@ -58,13 +68,14 @@ check "gitignored include is copied" test -f "$first/secret.env"
 check "untracked non-ignored file is not" test ! -e "$first/notes.txt"
 
 second="$(create "$first")"
-check "a worktree's own cwd resolves to the main checkout" \
-    test "$second" = "$HOME/proj-stih"
+check "a worktree's own cwd resolves to the main checkout" named "$second"
 
-mkdir "$HOME/proj-oda-stih"
-git -C "$main" branch wt/oda-vega
+echo solo > "$WT_POSTFIX/git/literatura.txt"
+mkdir "$HOME/proj-solo-aaaa"
+git -C "$main" branch wt/solo-bbbb
+printf 'aaaa\nbbbb\ncccc\n' > "$tmp/hexes"
 check "taken dirs and branches are skipped" \
-    test "$(create "$main")" = "$HOME/proj-oda-rigel"
+    test "$(create "$main")" = "$HOME/proj-solo-cccc"
 
 pids=()
 for i in 1 2 3; do create "$main" > "$tmp/par$i" & pids+=($!); done
@@ -72,20 +83,19 @@ for p in "${pids[@]}"; do wait "$p"; done
 check "concurrent creates get distinct worktrees" \
     test "$(sort -u "$tmp"/par* | wc -l)" -eq 3
 
-create "$main" >/dev/null && create "$main" >/dev/null
-check "pairs run out into three-word names" \
-    test "$(create "$main")" = "$HOME/proj-oda-stih-vega"
-
-echo solo > "$WT_POSTFIX/git/literatura.txt"
-rm "$WT_POSTFIX/stars.txt"
-create "$main" >/dev/null
-check "a list too short to stack fails instead of looping" \
+for ((i = 0; i < 200; i++)); do echo aaaa; done > "$tmp/hexes"
+check "with no free name it fails instead of looping" \
     bash -c "jq -n '{cwd: \"$main\"}' | '$hook' create 2>&1 |
-        grep -q 'every name is taken'"
+        grep -q 'reserve a name'"
+rm "$tmp/hexes"
+echo > "$WT_POSTFIX/git/literatura.txt"
+check "an empty name list fails" \
+    bash -c "jq -n '{cwd: \"$main\"}' | '$hook' create 2>&1 |
+        grep -q 'is empty'"
 check "outside git it fails" \
     bash -c "! jq -n '{cwd: \"$tmp\"}' | '$hook' create 2>/dev/null"
 
-printf 'r1\nr2\nr3\nr4\nr5\nr6\nr7\n' > "$WT_POSTFIX/git/literatura.txt"
+printf 'oda\nstih\n' > "$WT_POSTFIX/git/literatura.txt"
 remove() { jq -n --arg p "$1" '{worktree_path: $p}' | "$hook" remove; }
 commit() {
     echo "$2" > "$1/$2"
@@ -97,9 +107,10 @@ w="$(create "$main")"
 remove "$w"
 check "remove drops a worktree with nothing in it" test ! -e "$w"
 check "and deletes its branch" \
-    bash -c "! git -C '$main' show-ref -q --verify refs/heads/wt/r1"
-check "a freed name is reused" test "$(create "$main")" = "$w"
+    bash -c "! git -C '$main' show-ref -q --verify \
+        'refs/heads/wt/${w#"$HOME/proj-"}'"
 
+w="$(create "$main")"
 commit "$w" local
 check "remove keeps a worktree with unpushed commits" \
     bash -c "! jq -n '{worktree_path: \"$w\"}' | '$hook' remove 2>/dev/null"
