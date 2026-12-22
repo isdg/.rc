@@ -1,0 +1,117 @@
+# Text
+
+How commit messages, PR descriptions and plain-text docs read. One style
+for all of them, so a body reads the same in `git log`, on GitHub and in a
+README.
+
+## Commit titles
+
+- At most 50 characters, `type(scope):` included; the scope is the tool or
+  area touched. A title that won't fit is a commit doing two things: split
+  it, or name things tighter.
+- Present tense, what the change does: `fix(zsh): show the venv direnv
+  activates`, not "fixed venv bug".
+- A review correction is its own commit, titled for what it corrects: one
+  correction per commit, never a catch-all "review fixes".
+
+## Commit bodies
+
+- Plain text wrapped at 72. Prose first, present tense: what was wrong or
+  missing, then what happens now, the why after a colon or semicolon.
+- Paths, names and numbers over adjectives: "about 7 ms a prompt", not
+  "fast".
+- Never restate the title, the diff or "this commit". A title that says it
+  all needs no body.
+- A list, a command or code only when the change needs one.
+
+Like:
+
+    fix(nixos): never restart lima-init mid-bootstrap
+
+    lima-init runs boot.sh, whose nixos-rebuild switch restarted
+    lima-init whenever lima.nix had changed: two bootstraps raced and
+    both switches failed. A changed unit now waits for the next boot:
+
+      - lima.nix: `lima-init` opts out of restarts
+
+        ```nix
+        systemd.services.lima-init = {
+          restartIfChanged = false;
+        };
+        ```
+
+    To apply it sooner:
+
+        > sudo systemctl restart lima-init
+
+## PR descriptions
+
+First line is the summary; the body follows the commit body style. With a
+merge commit it becomes that commit's message, so it has to read as one.
+
+## READMEs
+
+- Plain text: a title in capitals over `===`, two blank lines, then
+  sections between rules of 79 dashes, each titled in capitals.
+- The first sentence says what the thing is, the next how it works.
+- Present tense, "you" for the reader, the why inline after a colon.
+- Steps numbered when order matters, `  - term: what it does` otherwise,
+  commands indented four behind `> `, values in aligned columns.
+
+Like:
+
+```text
+TIG SETUP
+=========
+
+Config for tig, the text-mode interface for git: key bindings, and a theme
+that follows the light/dark toggle with the rest of the terminal tools.
+
+
+-------------------------------------------------------------------------------
+LINK
+-------------------------------------------------------------------------------
+
+Link the config into your home:
+
+    > ln -sf "$HOME/.rc/tig/.tigrc" "$HOME/.tigrc"
+
+-------------------------------------------------------------------------------
+THEME
+-------------------------------------------------------------------------------
+
+.tigrc sources theme-active.tigrc, a symlink that `tt` flips:
+
+    dark    color24 (#005f87)   one selection blue for the whole UI
+    light   ANSI blue           tig's default
+
+  - The source is -q: with no symlink yet, tig stays quiet.
+  - tig reads its config at startup only, so an open tig keeps its
+    colours.
+```
+
+## What reads the same in plain text and Markdown
+
+Use only these:
+
+  - `code` in backticks: a literal in plain text, inline code in Markdown.
+  - Paragraphs split by a blank line; wrapped lines join harmlessly.
+  - `  - item` lists and `1.` steps, a blank line before them.
+  - Commands indented four spaces behind `> `.
+  - Code fenced in ``` with its language when longer than a few lines or
+    inside a list; shorter code indented four spaces.
+  - Aligned columns, indented four spaces.
+  - Bare URLs and `#123` references: GitHub links both.
+
+No bold, italics, `[text](url)` links, or headings in a commit body: noise
+in plain text, and git drops body lines starting with `#` when the
+message is written in an editor.
+
+## Traps
+
+  - `> ` at column 0 is a quote in Markdown: indent commands.
+  - Unindented columns collapse in Markdown.
+  - A wrapped line that starts with `- `, `1. ` or `# ` turns into a list
+    or a heading: reword or rewrap it.
+  - A line of dashes right under text is a heading; after a blank line, a
+    rule.
