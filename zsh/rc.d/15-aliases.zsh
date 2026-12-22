@@ -12,6 +12,19 @@ alias v='vim'
 alias v.='vim .'
 alias c='claude'
 alias cx='codex'
+# codex in a new ~/<repo>-<word>-<hex>, which `codex --worktree` can't name.
+# The lock keeps worktree.sh gc, blind to Codex sessions, off a live one.
+cxw() {
+  local dir hook="${CODEX_HOME:-$HOME/.codex}/hooks/worktree.sh"
+  dir="$(jq -n --arg cwd "$PWD" '{cwd: $cwd}' | bash "$hook" create)" ||
+    return
+  git -C "$dir" worktree lock --reason 'codex is running' "$dir" || return
+  {
+    codex -C "$dir" "$@"
+  } always {
+    git -C "$dir" worktree unlock "$dir"
+  }
+}
 alias tm='tmux'
 alias os='orchbus'   # cockpit for triaging Claude Code sessions
 # oui tints its heatmaps for the terminal's background. The mode file is
