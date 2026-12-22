@@ -66,7 +66,8 @@ And three rules on how the work reads:
   signal the commit does two things: split it, or name things tighter. Never
   stretch the title; detail belongs in the body, wrapped at 72.
 - **Text style** — commit messages, PR descriptions and READMEs follow
-  @~/.rc/prompt/TEXT0. In Codex, read that file before writing one.
+  the `text` rule. In Codex, read `rules/text.md` under the Codex home
+  before writing one.
 
 # Global preferences (apply in every project / folder)
 
