@@ -17,6 +17,7 @@ if [ "$1 $2" = "pr merge" ]; then
     exit
 fi
 [ -n "${GH_FAIL:-}" ] && exit 1
+[ "$1 $2" = "repo view" ] && echo o/here && exit
 if [ "$1 $2" = "pr view" ]; then
     for filter; do :; done
     printf '%s' "$GH_PR" | jq -r "$filter"
@@ -78,5 +79,15 @@ check "merge: title and description are the message" "$(cat "$GH_MERGED")" \
 left() { { bash "$pr" merge o/a 1; cat; } <<< $'y\n\nleft'; }
 check "merge in fzf: waits for enter" "$(FZF_POS=1 left)" left
 check "merge in a terminal: does not wait" "$(left)" $'\nleft'
+
+prm="$(sed -n '/^prm() {/,/^}/p' "${pr%/sh/*}/zsh/rc.d/16-fzf.zsh")"
+prm() { ISGRC="${pr%/sh/*}" zsh -fc "$prm"$'\nprm "$@"' zsh "$@"; }
+prm 7 <<< y
+check "prm: merges the PR of this repo" \
+    "$(sed -n '4p;6p' "$GH_MERGED")" $'7\no/here'
+
+status=0
+prm x 2>/dev/null || status=$?
+check "prm: refuses what is not a number" "$status" 2
 
 exit "$fail"

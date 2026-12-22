@@ -174,6 +174,17 @@ pr() {
       --bind "ctrl-r:reload($list)"
 }
 
+prm() {
+   # Merge PR $1 of this repo, its title and description as the message.
+   if [[ $1 != <-> ]]; then
+      print -u2 'usage: prm NUMBER'
+      return 2
+   fi
+   local repo
+   repo=$(gh repo view --json nameWithOwner -q .nameWithOwner) || return
+   bash "${ISGRC:-$HOME/.rc}/sh/pr.sh" merge "$repo" "$1"
+}
+
 # ----------------------------------------------------------------------------
 # ZLE pickers for the vicmd <Space> leader (bound in 17-vimode.zsh). Each
 # inserts its pick at the cursor, shell-quoted.
