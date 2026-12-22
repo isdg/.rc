@@ -98,10 +98,9 @@ __isg::user_info () {
 export VIRTUAL_ENV_DISABLE_PROMPT=1
 
 __isg::current_venv () {
-  # Despite the fact that `_OLD_VIRTUAL_PATH` is undocumented, it is always
-  # set in `activate` script. It is needed to fix `vscode` terminal.
-  if [[ ! -z "$VIRTUAL_ENV" ]] && [[ ! -z "$_OLD_VIRTUAL_PATH" ]]; then
-    # Show this info only if virtualenv is activated:
+  # An inherited VIRTUAL_ENV (the `vscode` terminal) is not an active venv;
+  # one on PATH is, whether `activate` or direnv put it there.
+  if [[ -n "$VIRTUAL_ENV" && ":$PATH:" == *":$VIRTUAL_ENV/bin:"* ]]; then
     local dir=$(basename "$VIRTUAL_ENV")
     echo "($dir) "
   fi

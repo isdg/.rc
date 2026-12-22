@@ -7,9 +7,9 @@ input=$(cat)
 cwd=$(echo "$input" | jq -r '.workspace.current_dir')
 cd "$cwd" 2>/dev/null || true
 
-# venv — mirrors __isg::current_venv (only shown once `activate` has run)
+# venv — mirrors __isg::current_venv (only shown when its bin is on PATH)
 venv=''
-if [[ -n "$VIRTUAL_ENV" ]] && [[ -n "$_OLD_VIRTUAL_PATH" ]]; then
+if [[ -n "$VIRTUAL_ENV" && ":$PATH:" == *":$VIRTUAL_ENV/bin:"* ]]; then
     venv="($(basename "$VIRTUAL_ENV")) "
 fi
 
