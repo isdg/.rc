@@ -118,7 +118,7 @@ end
 
 -- Ghostty insets its grid by window-padding-{x,y}, so the window frame is NOT
 -- the terminal grid. That inset is not a rounding detail here: padding.sh
--- writes window-padding-x for the `ww` alias and it runs to hundreds of
+-- writes window-padding-x for the `wx` alias and it runs to hundreds of
 -- points — a quarter of the window on each side — so treating the frame as
 -- the grid would aim the pointer outside the terminal entirely. `wh` writes
 -- window-padding-y the same way.

@@ -20,7 +20,7 @@ bootstrap; this file holds the rules for changing them.
 - **Preferably no framework.** Plain zsh, small composed tools, an `rc.d`
   fragment before a plugin; tpm and lazy.nvim are the exception, at level 3.
 - **Screen-centric, zen.** One centred text column (`ghostty` padding, set
-  by `ww`), hidden titlebar, quiet status lines. New UI adds no chrome,
+  by `wx`), hidden titlebar, quiet status lines. New UI adds no chrome,
   borders or colour that competes with the text.
 - **Darwin first, then Debian and NixOS.** Modules branch on `$RC_OS`
   (`darwin`, `debian`, `nixos`); a Darwin-only tool says so instead of

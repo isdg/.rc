@@ -36,8 +36,8 @@ selection-background = f81ce5
 selection-foreground = ffffff
 
 # --- window / layout ---
-# window-padding-x is written into width-active.conf by padding.sh (alias `ww`):
-# `ww` toggles 400/600, `ww N` sets any width. That file is gitignored, so
+# window-padding-x is written into width-active.conf by padding.sh (alias `wx`):
+# `wx` toggles 400/600, `wx N` sets any width. That file is gitignored, so
 # widening the text column never shows up as a diff in this tracked one.
 # Larger padding = narrower text. Reload with cmd+shift+, to apply.
 config-file = width-active.conf

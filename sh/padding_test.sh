@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Exercises padding.sh (aliases ww, wh) against a throwaway copy of the
+# Exercises padding.sh (aliases wx, wh) against a throwaway copy of the
 # repo layout, so the real ghostty includes stay untouched.
 set -euo pipefail
 
