@@ -112,7 +112,8 @@ LAYOUT
                     launchd/agents.sh (logs in ~/Library/Logs/rc). Tools
                     that only exist on Darwin nest here: hammerspoon/,
                     lockmirror/ and bluetooth/ (bt)
-    prompt/         shell prompt definitions
+    prompt/         standalone prompts: general, software philosophy, PR
+                    conventions, text style
     hr/             hrrc, linked to ~/.hr/.hrrc: hr's default vault and
                     settings
     colima/         template new Colima profiles are created from (4 CPU,
