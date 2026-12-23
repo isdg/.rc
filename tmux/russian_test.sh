@@ -27,7 +27,8 @@ set -s extended-keys on
 set -s extended-keys-format csi-u
 bind -n C-c set -g @root yes
 bind C-l set -g @prefix yes
-bind -T plugins x display ""
+bind -T plugins 'C-;' set -g @mark yes
+bind -n C-t switch-client -T plugins
 bind -T splits x display ""
 bind -T moves x display ""
 EOF
@@ -70,13 +71,24 @@ check "Alt-и as Esc and a letter too" 1b62 "$(reads '\033и')"
 check "Alt-Shift-И is Alt-B" 1b42 "$(reads '\033[27;4;1048~')"
 check "Alt-ю is Alt-." 1b2e "$(reads '\033[27;3;1102~')"
 check "Ctrl-х is Ctrl-[" 1b "$(reads '\033[27;5;1093~')"
+check "Ctrl-Ф is Ctrl-A" 01 "$(reads '\033[27;5;1060~')"
+check "Alt-ж is Alt-;" 1b3b "$(reads '\033[27;3;1078~')"
+check "Alt-э is Alt-'" 1b27 "$(reads '\033[27;3;1101~')"
+check "Alt-Э is Alt-\"" 1b22 "$(reads '\033[27;4;1069~')"
+check "Alt-Х is Alt-{" 1b7b "$(reads '\033[27;4;1061~')"
+check "Alt-Ю is Alt->" 1b3e "$(reads '\033[27;4;1070~')"
+check "Ctrl-ж is Ctrl-;" "$(reads '\033[27;5;59~')" \
+    "$(reads '\033[27;5;1078~')"
+check "bare marks are typed" d0b6d18ed185 "$(reads 'жюх')"
 check "Ctrl-a stays" 01 "$(reads '\033[27;5;97~')"
 check "a bare ф is typed" d184 "$(reads 'ф')"
 
 type '\033[27;5;1089~'
 type '\002\033[27;5;1076~'
+type '\024\033[27;5;1078~'
 sleep 0.3
 check "a root binding answers on Ctrl-с" yes "$(tmux show -gv @root)"
 check "a prefix one on Ctrl-д" yes "$(tmux show -gv @prefix)"
+check "a quoted one on Ctrl-ж" yes "$(tmux show -gv @mark)"
 
 [ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }

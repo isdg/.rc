@@ -184,7 +184,9 @@ Tmux Cheat Sheet
 
   Ctrl and Alt letters are twinned too, in the bindings and for the
   program in the pane: Ctrl+ф reaches it as Ctrl+A and Alt+и as
-  Alt+B, so emacs line editing works in zsh and anywhere else.
+  Alt+B, so emacs line editing works in zsh and any other program
+  there. Popups and tmux's own command prompt read no key table, so
+  they still need the Latin layout.
   Bare punctuation is left alone — it does not sit on matching keys
   across the two.
 

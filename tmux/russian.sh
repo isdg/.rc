@@ -45,6 +45,8 @@ PAIRS='q й w ц e у r к t е y н u г i ш o щ p з
 # and the table above is wrapped for reading. Unquoted expansion word-splits on
 # the runs of whitespace, so this rejoins the pairs with single spaces.
 PAIRS=$(echo $PAIRS)
+# Marks on keys that type a letter in Russian: twinned under Ctrl or Alt only.
+MARKS="[ х ] ъ ; ж ' э , б . ю { Х } Ъ : Ж \" Э < Б > Ю"
 
 # Rewrite tmux's own `list-keys` output with the key swapped, then source it.
 # Sourcing rather than shelling out to `tmux bind-key` is what keeps this
@@ -54,20 +56,27 @@ PAIRS=$(echo $PAIRS)
 conf="${TMPDIR:-/tmp}/tmux-russian.$$"
 
 # First, so that the twins of root's own bindings replace these.
-echo "$PAIRS [ х ] ъ , б . ю" | awk '{
+echo "$PAIRS $MARKS" | awk '{
     for (i = 1; i < NF; i += 2) {
-        n = split($i ~ /[A-Z]/ ? "M- C-S- M-S- C-M-S-" : "C- M- C-M-", mods)
+        # Quoted for tmux, which would end the command at a bare ; too.
+        latin = $i
+        if (latin == ";") latin = "\\\\;"
+        if (latin == "\"") latin = "\\\""
+        shifted = $i ~ /[A-Z{}:"<>]/
+        n = split(shifted ? "C- M- C-S- M-S- C-M-S-" : "C- M- C-M-", mods)
         for (m = 1; m <= n; m++)
-            printf "bind-key -n %s%s send-keys %s%s\n", \
-                mods[m], $(i + 1), mods[m], $i
+            printf "bind-key -n %s%s send-keys \"%s%s\"\n", \
+                mods[m], $(i + 1), mods[m], latin
     }
 }' > "$conf"
 
 for table in root prefix copy-mode-vi plugins splits moves; do
-    tmux list-keys -T "$table" | awk -v pairs="$PAIRS" '
+    tmux list-keys -T "$table" | awk -v pairs="$PAIRS" -v marks="$MARKS" '
         BEGIN {
             n = split(pairs, p, /[ \t\n]+/)
             for (i = 1; i < n; i += 2) ru[p[i]] = p[i + 1]
+            n = split(marks, p, " ")
+            for (i = 1; i < n; i += 2) mark[p[i]] = p[i + 1]
         }
         # bind-key [-r] -T <table> <key> <command...>  — match through the
         # flags and table so whatever follows starts exactly at the key, and
@@ -77,12 +86,17 @@ for table in root prefix copy-mode-vi plugins splits moves; do
             rest = substr($0, RLENGTH + 1)
             key = rest
             sub(/[ \t].*$/, "", key)
+            after = substr(rest, length(key) + 1)
+            # list-keys quotes some marks: "C-;".
+            if (length(key) > 2 && key ~ /^["\047].*["\047]$/)
+                key = substr(key, 2, length(key) - 2)
             mods = ""
             if (match(key, /^([CMS]-)+/)) mods = substr(key, 1, RLENGTH)
             letter = substr(key, length(mods) + 1)
-            if (letter in ru)
-                printf "%s%s%s%s\n", head, mods, ru[letter], \
-                    substr(rest, length(key) + 1)
+            if (letter in ru) twin = ru[letter]
+            else if (mods != "" && letter in mark) twin = mark[letter]
+            else next
+            printf "%s%s%s%s\n", head, mods, twin, after
         }
     '
 done >> "$conf"
