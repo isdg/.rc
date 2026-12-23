@@ -38,27 +38,56 @@ end
 local OPENERS = [[^[%s(%[{<"'*|]$]]
 local STOPS = [=[[%s%[%](){}<>"`|*,;\\]]=]
 local QUOTES = { "“", "”", "«", "»", "„" }
+local SPACES = { 0x85, 0xA0, 0x1680, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000 }
 
 local function fits(name)
     for _, quote in ipairs(QUOTES) do
         if name:find(quote, 1, true) then return false end
     end
-    return name:find("^[%w_\128-\255]") ~= nil and not name:find(STOPS)
+    -- Lua's %s knows ASCII only; plc ends a name at any Unicode space.
+    for _, c in ipairs(vim.fn.str2list(name)) do
+        if vim.list_contains(SPACES, c) or c >= 0x2000 and c <= 0x200A then
+            return false
+        end
+    end
+    -- Past ASCII a letter is told by its case: 日本 gets brackets, as 🎉 must.
+    local first = vim.fn.strcharpart(name, 0, 1)
+    local letter = first:find("^[%w_]") ~= nil
+        or vim.fn.toupper(first) ~= vim.fn.tolower(first)
+    return letter and not name:find(STOPS)
         and not name:find("[.:!?'/#^]$")
         and not (vim.endswith(name, "’") or vim.endswith(name, "…"))
 end
 
+-- Whether a code fence opened in lines, quoted or not, is open after them.
+local function fenced(lines)
+    local open
+    for _, line in ipairs(lines) do
+        local body = vim.trim((line:gsub("^[%s>]+", "")))
+        local mark = body:match("^```+") or body:match("^~~~+")
+        if open then
+            if mark == body and vim.startswith(mark, open) then open = nil end
+        elseif mark and not (mark:sub(1, 1) == "`"
+                and body:find("`", #mark + 1, true)) then
+            open = mark
+        end
+    end
+    return open ~= nil
+end
+
 --- Links to the note paths, by basename as plc resolves it, to go between
 --- the texts before and rest: `@name`, or `[[name]]` where that would not
---- read back as the name.
-function M.links(paths, before, rest)
+--- read back as the name, as in code, where plc reads no @.
+function M.links(paths, before, rest, in_fence)
+    local code = in_fence or (before .. rest):find("`", 1, true) ~= nil
     local opens = before == "" or before:sub(-1):find(OPENERS) ~= nil
     local tail = rest:gsub("^[.:!?]+", "")
     local ends = tail == "" or tail:sub(1, 1):find(STOPS) ~= nil
     local out = {}
     for i, path in ipairs(paths) do
         local name = vim.fn.fnamemodify(path, ":t:r")
-        local bare = fits(name) and (i > 1 or opens) and (i < #paths or ends)
+        local bare = not code and fits(name)
+            and (i > 1 or opens) and (i < #paths or ends)
         out[i] = (bare and "@%s" or "[[%s]]"):format(name)
     end
     return out
@@ -279,11 +308,13 @@ function M.link(after)
         if #paths == 0 or not vim.api.nvim_win_is_valid(win) then return end
         vim.api.nvim_win_call(win, function()
             local line = vim.api.nvim_get_current_line()
-            local at = vim.api.nvim_win_get_cursor(0)[2]
+            local row, at = unpack(vim.api.nvim_win_get_cursor(0))
             if after and line ~= "" then
                 at = at + vim.str_utf_end(line, at + 1) + 1
             end
-            local links = M.links(paths, line:sub(1, at), line:sub(at + 1))
+            local above = vim.api.nvim_buf_get_lines(0, 0, row - 1, true)
+            local links = M.links(paths, line:sub(1, at), line:sub(at + 1),
+                fenced(above))
             vim.api.nvim_put({ table.concat(links, " ") }, "c", after, true)
         end)
     end

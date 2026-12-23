@@ -110,11 +110,30 @@ local ok, err = pcall(function()
     for name, want in pairs({
         ["2026-07-19T14.03+x"] = "@2026-07-19T14.03+x", ["a(1)"] = "[[a(1)]]",
         ["a,b"] = "[[a,b]]", ["a!"] = "[[a!]]", ["-a"] = "[[-a]]",
+        ["🎉a"] = "[[🎉a]]", ["№1"] = "[[№1]]", ["Éa"] = "@Éa",
+        ["a\u{a0}b"] = "[[a\u{a0}b]]", ["a\u{3000}b"] = "[[a\u{3000}b]]",
         ["a“b"] = "[[a“b]]", ["a\\b"] = "[[a\\b]]",
     }) do
         local got = palace.links({ name .. ".md" }, "", "")[1]
         check("links: " .. want, got == want, got)
     end
+
+    check("inline code: brackets, as plc reads no @ there",
+        put("run `x ` now", 6, true, { listed[3] }) == "run `x [[old]]` now",
+        line())
+    for text, want in pairs({
+        ["```sh\nx "] = "x [[old]]", ["~~~\n```\nx "] = "x [[old]]",
+        ["> ```\n> x "] = "> x [[old]]",
+        ["```\na\n```\nx "] = "x @old", ["```a```\nx "] = "x @old",
+    }) do
+        local lines = vim.split(text, "\n")
+        vim.api.nvim_buf_set_lines(0, 0, -1, true, lines)
+        vim.api.nvim_win_set_cursor(0, { #lines, #lines[#lines] - 1 })
+        palace.link(true)
+        picked.actions.enter({ listed[3] }, picked)
+        check("fences: " .. vim.inspect(text), line() == want, line())
+    end
+    vim.api.nvim_buf_set_lines(0, 0, -1, true, { "" })
 
     vim.api.nvim_set_current_line("ab")
     local before = line()
