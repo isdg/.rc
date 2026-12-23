@@ -44,8 +44,8 @@ sets the size:
 
 - **Added and changed lines are the review cost**; deletions count much
   less. Code a feature makes dead goes in a separate cleanup PR.
-- **Each commit aims for 10–249 lines.** At 250 or more, split it into
-  steps: five 90-line commits beat one of 450.
+- **Each commit aims for 10–249 added or changed lines.** At 250 or more,
+  split it into steps: five 90-line commits beat one of 450.
 - **Too big for one PR: propose the split up front**, with tests at each
   step, so every PR is verifiable and safe to merge before the next.
 
@@ -69,4 +69,4 @@ Plan multi-part work up front and sort the parts by dependency:
 - **The PR as a whole passes the repo's checks.**
 - **Description:** the first line is the summary; the body follows the
   commit body style (plain text, backticks around code), since it becomes
-  the merge commit's message.
+  the merge commit's message. Never a bare "fix bug".
