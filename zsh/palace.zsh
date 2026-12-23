@@ -275,6 +275,7 @@ sw() { shot -w "$@"; }
 # dd shadows the system's disk copier (dd if=… of=…, man dd): run that as
 # `command dd` or /bin/dd. Scripts and sudo dd get it anyway.
 dd() { plc bar "$@"; }
+(( $+functions[compdef] )) && compdef -d dd
 ww() { plc bar -w "$@"; }
 
 # vc records until Enter, or transcribes FILE, and prints the note the text
