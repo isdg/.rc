@@ -33,4 +33,5 @@ rules hold and the `pr-conventions` skill applies.
 - **Clean up.** Once `main` is pushed, delete the branch and finish the
   worktree per the `worktrees` skill.
 - **The user can still say "PR".** An explicit ask for a PR or a review,
-  or a change risky enough that you would want one, beats this skill: ask.
+  or a change risky enough that you would want one, beats this skill: ask,
+  and offer a `blast-radius` pass first.
