@@ -19,35 +19,31 @@
 # These settings changes how your terminal prompt looks like
 # ----------------------------------------------------------------------------
 
-# The caret alone. __isg::precmd prints the top line when it changes.
-PROMPT='$(__isg::current_caret) '
+PROMPT='$(__isg::top_line)
+$(__isg::user_info)$(__isg::current_caret) '
 
 PROMPT2='. '
 
 # No RPROMPT: the exit-status segment that lived here shouted `130 ⚠️` on every
 # fzf Esc and Ctrl-C as loudly as on a real failure. `echo $?` on demand instead.
 
-__isg::context () {
-  # Printed as it is, never as a prompt: prompt_subst would run a $(...) in
-  # the name of a branch or a directory.
-  local line="$(__isg::current_venv)$(__isg::user_info)$(__isg::current_dir)"
-  line+=" $(git_prompt_info)"
-  REPLY=${(%)line}
-}
-
-__isg::print_context () {
-  # $1, a context, with the date right-aligned, one column spare.
+__isg::top_line () {
+  # RPROMPT only reaches the last line, so the date stamp is right-aligned
+  # here by padding; one column spare, as ZLE_RPROMPT_INDENT does.
   setopt localoptions extendedglob
-  local right=${(%):-'%D{%Y-%m-%d %H:%M:%S %z}'}
-  local plain=${1//$'\e'\[[0-9;]#m/}
-  local -i pad=$(( COLUMNS - ${(m)#plain} - ${(m)#right} - 1 ))
+  local left right lw rw
+  left="$(__isg::current_venv)$(__isg::current_dir) $(git_prompt_info)"
+  right=${(%):-'%D{%Y-%m-%d %H:%M:%S %z}'}
+  lw=${(m)#${${(%)left}//$'\e'\[[0-9;]#m/}}
+  rw=${(m)#right}
+  local pad=$(( COLUMNS - lw - rw - 1 ))
   # The tmux status bar's grey: ISG_UI_FG in theme/palette.sh.
   local grey='#555555'
   [[ "$ISG_THEME_MODE" == 'dark' ]] && grey='#c0c0c0'
   if (( pad > 0 )); then
-    print -r -- "$1${(l:pad:)}${(%):-%F{$grey\}$right%f}"
+    print -rn -- "$left${(l:pad:)}%F{$grey}$right%f"
   else
-    print -r -- "$1"
+    print -rn -- "$left"
   fi
 }
 
@@ -86,13 +82,11 @@ __isg::current_dir () {
 }
 
 __isg::user_info () {
-  # Nothing in your own local shell. The tty stays the login user's under su
-  # and sudo, so one that isn't yours means you switched user.
-  if [[ -n "$SSH_TTY" ]] || [[ -n "$SSH_CONNECTION" ]]; then
-    echo "%n@%m "
-  elif __isg::is_root || [[ -n "$TTY" && ! -O "$TTY" ]]; then
-    echo "@%n "
-  fi
+  # Beside the caret, with the host over ssh; root's is red, as its caret.
+  local user='%n'
+  [[ -n "$SSH_TTY" || -n "$SSH_CONNECTION" ]] && user+='@%m'
+  __isg::is_root && user="%F{red}$user%f"
+  echo "$user "
 }
 
 # ----------------------------------------------------------------------------
@@ -218,39 +212,22 @@ fi
 # ----------------------------------------------------------------------------
 
 _ISG_ADD_LINE_SEPARATOR='false'
-_ISG_CONTEXT=
 
 __isg::preexec () {
   if [[ $# -eq 0 ]] || [[ "$2" == 'clear' ]]; then
     _ISG_ADD_LINE_SEPARATOR='false'
-    _ISG_CONTEXT=
   else
     _ISG_ADD_LINE_SEPARATOR='true'
   fi
 }
 
 __isg::precmd () {
-  local cmd_result="$?" REPLY
+  local cmd_result="$?"
   if [[ "$_ISG_ADD_LINE_SEPARATOR" == 'true' ]] ||
      [[ "$cmd_result" -ne 0 ]]; then
     print
   fi
-  __isg::context
-  if [[ "$PWD $REPLY" != "$_ISG_CONTEXT" ]]; then
-    _ISG_CONTEXT="$PWD $REPLY"
-    __isg::print_context "$REPLY"
-  fi
 }
-
-# Ctrl+L keeps the top line, which a bare clear would take with it.
-__isg::clear_screen () {
-  local REPLY
-  __isg::context
-  zle -I
-  print -n '\e[H\e[2J'
-  __isg::print_context "$REPLY"
-}
-zle -N clear-screen __isg::clear_screen
 
 autoload -Uz add-zsh-hook
 add-zsh-hook preexec __isg::preexec

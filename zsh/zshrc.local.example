@@ -67,7 +67,8 @@ _zsh_cached scw "$commands[scw]" -- \
 
 # ── banner ──
 # Two lines beside the mascot's head and its δ: the system, user@host and
-# terminal, then the .rc version and startup time. The modes are listed at the top of zsh/banner.zsh.
+# terminal, then the .rc version and startup time. The modes are listed at
+# the top of zsh/banner.zsh.
 BANNER_MODE='mini nologs'
 
 # Secrets: prefer a lookup over a literal, so the value is not sitting in a

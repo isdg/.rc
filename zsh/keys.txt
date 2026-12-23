@@ -126,8 +126,6 @@ the pick in nvim instead of inserting it.
 -------------
 
     Up / Down    history search by what is already typed
-    Ctrl-L       clear the screen, keeping the directory and git line, which
-                 otherwise shows only when it changes
     Shift-Tab    step back through zsh's own completion menu, which Tab
                  opens only where fzf-tab is not installed
 

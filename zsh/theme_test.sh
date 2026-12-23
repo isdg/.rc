@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Expands the theme's caret as the prompt does, in each vi mode and colour
 # mode, for a user and for root; then types into an interactive zsh with
-# rc.d/17-vimode.zsh and checks each line's caret and when the top line shows.
+# rc.d/17-vimode.zsh and checks each line's caret and top line.
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -37,19 +37,19 @@ check "root: normal" "@" "$(caret root cmd dark)"
 
 user_info() {
     env -u SSH_TTY -u SSH_CONNECTION "$@" zsh -f -c '
-        autoload -Uz colors && colors
         source "$1/zsh/isg.zsh-theme"
-        [[ -n $FAKE_TTY ]] && TTY=$FAKE_TTY
-        print -rP -- "[$(__isg::user_info)]"
+        [[ -n $AS ]] && USER=$AS
+        print -rP -- "$(__isg::user_info)"
     ' _ "$repo"
 }
 me="$(id -un)" host="$(zsh -f -c 'print -P %m')"
+red=$'\e[31m' off=$'\e[39m'
 if [ "$(id -u)" != 0 ]; then
-    check "user: nothing in your own shell" "[]" "$(user_info FAKE_TTY="$0")"
-    check "user: named on another user's tty" "[@$me ]" \
-        "$(user_info FAKE_TTY=/)"
+    check "user: the name" "$me " "$(user_info A=)"
+    check "user: with the host over ssh" "$me@$host " \
+        "$(user_info SSH_TTY=x)"
 fi
-check "user: with the host over ssh" "[$me@$host ]" "$(user_info SSH_TTY=x)"
+check "user: red for root" "$red$me$off " "$(user_info AS=root)"
 
 tmp="$(cd "$(mktemp -d)" && pwd -P)"
 trap 'rm -rf "$tmp"' EXIT
@@ -59,7 +59,8 @@ source "$repo/zsh/rc.d/17-vimode.zsh"
 setopt no_prompt_sp
 export ISGRC="$repo" ISG_MAX_DIR_LEN=999
 source "$repo/zsh/rc.d/05-prompt.zsh"
-PROMPT='caret=\$(__isg::current_caret)='
+PROMPT='\$(__isg::top_line)
+caret=\$(__isg::current_caret)='
 EOF
 
 # Types each argument in turn, waiting for a caret after each: Esc's is the
@@ -110,16 +111,12 @@ check "Ctrl+C in normal: the next line is insert" ">" \
 
 # the top lines, by directory; the date marks one
 tops() { grep -E '20[0-9]{2}-[0-9]{2}-[0-9]{2} ' | sed -E 's/  .*//'; }
-check "top line: once, then only in a new directory" $'~/a\n~/b' \
-    "$(drive $'true\r' $'cd ../b\r' $'true\r' | tops)"
-check "top line: again after clear" $'~/a\n~/a' \
-    "$(drive $'clear\r' $'true\r' | tops)"
-check "top line: again after Ctrl+L" $'~/a\n~/a' \
-    "$(drive $'\f' $'true\r' | tops)"
+check "top line: on every prompt, with its directory" $'~/a\n~/a\n~/b' \
+    "$(drive $'true\r' $'cd ../b\r' | tops)"
 
 git -C "$tmp/a" init -q -b 'x$(touch${IFS}ran)'
 branch="$(drive $'true\r' | grep -c 'x\$(touch\${IFS}ran)' || true)"
-check "top line: shows a branch named \$(...)" "1" "$branch"
+check "top line: shows a branch named \$(...)" "2" "$branch"
 check "top line: never runs it" "" "$(ls "$tmp/a")"
 
 [ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }
