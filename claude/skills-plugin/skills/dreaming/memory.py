@@ -2,17 +2,15 @@
 """Check, stage and swap a Claude Code memory store.
 
 check STORE          report index drift; exits 1 when it finds any
-said PROJECT...      print what the user typed in a project's sessions
 stage STORE WORK     copy the store to WORK/old and WORK/new
 apply STORE WORK     back the store up, then put WORK/new in its place
 """
 
 import argparse
-import json
 import re
 import shutil
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 from pathlib import Path
 
 INDEX = "MEMORY.md"
@@ -22,10 +20,6 @@ MAX_BYTES = 25_000
 NEAR = 0.8
 LINK = re.compile(r"\]\((?:\./)?([^():\s]+\.md)\)")
 WIKI = re.compile(r"\[\[([^\[\]|#\n]+)")
-ARGS = re.compile(r"<command-args>(.*?)</command-args>", re.DOTALL)
-
-REJECTED = "Error: The user doesn't want to proceed"
-
 NAME = re.compile(r"---\n(?:(?!---).*\n)*?name: *[\"']?([^\"'\n]+?)[\"']? *\n")
 
 
@@ -86,92 +80,6 @@ def oversized(store: Path) -> list[str]:
     ]
 
 
-def replied(entry: dict) -> str:
-    """The user's answers to questions, or their words on a rejected call."""
-    result = entry.get("toolUseResult")
-    if isinstance(result, dict) and isinstance(result.get("answers"), dict):
-        notes = result.get("annotations") or {}
-        out = []
-        for question, answer in result["answers"].items():
-            note = (notes.get(question) or {}).get("notes")
-            out.append(f"[answered] {answer} [asked] {question[:120]}")
-            out += [f"[note] {note}"] if note else []
-        return "\n".join(out)
-    if not isinstance(result, str) or not result.startswith(REJECTED):
-        return ""
-    for block in entry["message"]["content"]:
-        text = block.get("content")
-        if block.get("is_error") and isinstance(text, str):
-            words = text.partition("the user said:")[2]
-            # Claude Code appends a note of its own to the user's words.
-            words = words.partition("\n\nNote: The user's next message")[0]
-            return f"[rejected] {words.strip()}" if words.strip() else ""
-    return ""
-
-
-def typed(entry: dict) -> str:
-    """The text the user typed in a transcript entry, or an empty string.
-
-    Only what Claude Code marks as human counts, and slash command arguments:
-    scripts, agents and notifications write user entries too.
-    """
-    if any(entry.get(k) for k in ("isMeta", "isSidechain", "isCompactSummary")):
-        return ""
-    source = entry
-    content = (entry.get("message") or {}).get("content")
-    if entry.get("type") == "attachment":
-        # What the user types while Claude works is stored here.
-        source = entry.get("attachment") or {}
-        if source.get("commandMode") != "prompt":
-            return ""
-        content = source.get("prompt")
-    elif entry.get("type") != "user":
-        return ""
-    elif entry.get("toolUseResult"):
-        return replied(entry)
-    if isinstance(content, list):
-        content = "\n".join(
-            b["text"] for b in content if b.get("type") == "text"
-        )
-    text = (content or "").strip()
-    if text.startswith("<command-"):
-        args = ARGS.search(text)
-        return args[1].strip() if args else ""
-    origin = source.get("origin")
-    human = isinstance(origin, dict) and origin.get("kind") == "human"
-    return text if human else ""
-
-
-def said(projects: list[Path], days: int, width: int) -> None:
-    since = datetime.now(timezone.utc) - timedelta(days=days)
-    seen = set()
-    for project in projects:
-        for log in sorted(project.glob("*.jsonl")):
-            if log.stat().st_mtime < since.timestamp():
-                continue
-            # A resumed session copies the entries of the one it continues.
-            with log.open(errors="replace") as lines:
-                for line in lines:
-                    try:
-                        entry = json.loads(line)
-                    except json.JSONDecodeError:
-                        continue
-                    if not isinstance(entry, dict):
-                        continue
-                    uuid = entry.get("uuid")
-                    if uuid in seen:
-                        continue
-                    if uuid:
-                        seen.add(uuid)
-                    text = typed(entry)
-                    when = entry.get("timestamp", "")
-                    if text and when >= since.isoformat():
-                        text = " ".join(text.split())
-                        if len(text) > width:
-                            text = text[:width] + " [cut]"
-                        print(f"{when[:10]} {log.stem[:8]} {text}")
-
-
 def stage(store: Path, work: Path) -> None:
     if store in (work, *work.parents):
         sys.exit("WORK must be outside the store")
@@ -214,19 +122,12 @@ def main() -> None:
     )
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("check").add_argument("store", type=Path)
-    p = sub.add_parser("said")
-    p.add_argument("projects", type=Path, nargs="+")
-    p.add_argument("--days", type=int, default=30)
-    p.add_argument("--width", type=int, default=400)
     for name in ("stage", "apply"):
         p = sub.add_parser(name)
         p.add_argument("store", type=Path)
         p.add_argument("work", type=Path)
     args = parser.parse_args()
 
-    if args.cmd == "said":
-        said(args.projects, args.days, args.width)
-        return
     store = args.store.resolve()
     if not store.is_dir():
         sys.exit(f"no such store: {store}")

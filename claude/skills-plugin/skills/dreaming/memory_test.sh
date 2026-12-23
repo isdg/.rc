@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Exercises memory.py against throwaway stores and transcripts.
+# Exercises memory.py against throwaway stores.
 set -euo pipefail
 
 mem="$(readlink -f "$(dirname "${BASH_SOURCE[0]}")/memory.py")"
@@ -84,53 +84,5 @@ check "apply keeps the old store as a backup" \
     diff -r "$tmp/work/old" "$tmp"/proj/memory.*.bak
 check "apply leaves nothing else behind" \
     test "$(ls "$tmp/proj" | wc -l | tr -d ' ')" = 2
-
-now="$(date -u +%Y-%m-%dT%H:%M:%S.000Z)"
-entry() {
-    jq -cn --arg now "$now" --argjson content "$1" --argjson more "$2" \
-        '{type: "user", timestamp: $now, message: {$content}} + $more'
-}
-rejection="the user said:\nuse a PR\n\nNote: The user's next message may"
-result() {
-    jq -cn --arg text "$(printf '%b' "$1")" \
-        '[{type: "tool_result", is_error: true, content: $text}]'
-}
-queued() {
-    jq -cn --arg now "$now" --argjson more "$1" \
-        '{type: "attachment", timestamp: $now, attachment:
-            ({type: "queued_command", prompt: "mid-turn"} + $more)}'
-}
-{
-    entry '"no, use\nrg"' '{"origin": {"kind": "human"}}'
-    entry '[{"type": "text", "text": "a block"}]' \
-        '{"origin": {"kind": "human"}}'
-    entry '"noise"' '{}'
-    entry '[{"type": "tool_result", "content": "noise"}]' '{}'
-    entry '"noise"' '{"isMeta": true}'
-    entry '"noise"' '{"origin": {"kind": "task-notification"}}'
-    entry '"<command-name>noise"' '{}'
-    entry '"<command-name>/x\n<command-args>an arg</command-args>"' '{}'
-    queued '{"commandMode": "prompt", "origin": {"kind": "human"}}'
-    queued '{"commandMode": "task-notification"}'
-    echo null
-    entry '"a block"' '{"origin": {"kind": "human"}, "uuid": "u1"}'
-    entry '"a block"' '{"origin": {"kind": "human"}, "uuid": "u1"}'
-    entry "$(result "$rejection")" \
-        "{\"toolUseResult\": \"Error: The user doesn't want to proceed\"}"
-    entry "$(result 'the user said: noise')" '{"toolUseResult": "Error: x"}'
-    entry "$(result noise)" '{"toolUseResult": {"answers": {"Which?": "B"},
-        "annotations": {"Which?": {"notes": "for now"}}}}'
-    entry '"noise"' '{"timestamp": "2020-01-01T00:00:00.000Z"}'
-    entry '"noise"' '{"type": "assistant"}'
-    echo '{"truncated'
-} > "$tmp/proj/01234567-89ab.jsonl"
-for text in "no, use rg" "a block" "an arg" "mid-turn" "a block" \
-    "[rejected] use a PR" "[answered] B [asked] Which? [note] for now"; do
-    echo "${now%%T*} 01234567 $text"
-done > "$tmp/want"
-"$mem" said "$tmp/proj" > "$tmp/got"
-check "said prints only what the user typed" diff "$tmp/want" "$tmp/got"
-check "said marks a message it cuts" \
-    grep -q "no, u \[cut\]" <("$mem" said "$tmp/proj" --width 5)
 
 [ "$fails" -eq 0 ] || { echo "$fails failed"; exit 1; }
