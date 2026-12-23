@@ -6,7 +6,7 @@
 # disarms tmux: prefix-s stops opening the session tree, hjkl stops moving in
 # copy mode.
 #
-# Five tables, matching the two halves of the editor story plus the layer:
+# Six tables, matching the two halves of the editor story plus the layer:
 #   prefix        the <leader> equivalent — every prefix-<letter> binding
 #   copy-mode-vi  the normal-mode equivalent — hjkl, v, y, w, b, G, ...
 #   plugins       the second layer (C-Enter C-Enter), whose letters need
@@ -14,11 +14,13 @@
 #                 entry key does not, being a control combination.
 #   splits        the layer's s sub-table, one level deeper, same reasoning.
 #   moves         the layer's p sub-table (push/pull a pane), same again.
+#   root          Ctrl and Alt letters no binding takes, for the pane's app.
 #
-# Only single Latin letters are twinned. C-Enter, M-1, Space, arrows and the
-# punctuation bindings are deliberately skipped: terminals derive control and
-# meta combinations from the physical key, so those already fire under either
-# layout, while punctuation does not sit on matching keys across the two.
+# Letters are twinned bare and under Ctrl, Alt and Shift: with extended keys
+# on, the terminal sends C-a on a Russian layout as C-ф. Panes that did not
+# ask for extended keys would get a bare ф, so root sends them C-a instead.
+# C-Enter, M-1, Space and arrows are the same under either layout, and bare
+# punctuation does not sit on matching keys across the two.
 #
 # Run from rc.d/99-russian.conf AFTER tpm, so the plugins' own keys (omni
 # h/a/j/P/A/J, orchbus o/O, resurrect C-w/C-e) are twinned too. Sweeping what
@@ -51,7 +53,17 @@ PAIRS=$(echo $PAIRS)
 # strings through the shell would re-tokenise every "#{...}" and nested quote.
 conf="${TMPDIR:-/tmp}/tmux-russian.$$"
 
-for table in prefix copy-mode-vi plugins splits moves; do
+# First, so that the twins of root's own bindings replace these.
+echo "$PAIRS [ х ] ъ , б . ю" | awk '{
+    for (i = 1; i < NF; i += 2) {
+        n = split($i ~ /[A-Z]/ ? "M- C-S- M-S- C-M-S-" : "C- M- C-M-", mods)
+        for (m = 1; m <= n; m++)
+            printf "bind-key -n %s%s send-keys %s%s\n", \
+                mods[m], $(i + 1), mods[m], $i
+    }
+}' > "$conf"
+
+for table in root prefix copy-mode-vi plugins splits moves; do
     tmux list-keys -T "$table" | awk -v pairs="$PAIRS" '
         BEGIN {
             n = split(pairs, p, /[ \t\n]+/)
@@ -65,10 +77,15 @@ for table in prefix copy-mode-vi plugins splits moves; do
             rest = substr($0, RLENGTH + 1)
             key = rest
             sub(/[ \t].*$/, "", key)
-            if (key in ru) printf "%s%s%s\n", head, ru[key], substr(rest, length(key) + 1)
+            mods = ""
+            if (match(key, /^([CMS]-)+/)) mods = substr(key, 1, RLENGTH)
+            letter = substr(key, length(mods) + 1)
+            if (letter in ru)
+                printf "%s%s%s%s\n", head, mods, ru[letter], \
+                    substr(rest, length(key) + 1)
         }
     '
-done > "$conf"
+done >> "$conf"
 
 tmux source-file "$conf"
 rm -f "$conf"
