@@ -30,9 +30,9 @@ caret() {
 
 for theme in dark light; do
     check "$theme: insert" ">" "$(caret someone ins $theme)"
-    check "$theme: normal" "$" "$(caret someone cmd $theme)"
+    check "$theme: normal" "%" "$(caret someone cmd $theme)"
 done
-check "no vi mode: the normal caret" "$" "$(caret someone '' dark)"
+check "no vi mode: the normal caret" "%" "$(caret someone '' dark)"
 check "root: insert" "@" "$(caret root ins dark)"
 check "root: normal" "#" "$(caret root cmd dark)"
 
@@ -50,7 +50,7 @@ zmodload zsh/zpty
 zpty sh 'zsh -i'
 zpty -r sh out '*caret=*=*'
 zpty -wn sh $'\e'
-zpty -r sh out '*caret=*$*=*'
+zpty -r sh out '*caret=*%*=*'
 zpty -wn sh $1
 zpty -r sh out '*caret=*=*'
 print -r -- $out
