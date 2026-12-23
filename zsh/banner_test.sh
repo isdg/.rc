@@ -16,7 +16,7 @@ render() {
         source "$1/zsh/banner.zsh"
         BANNER_LOG_FUNCS=( fake_shell fake_log )
         fake_shell() {
-            _banner_rc=9.9.9 _banner_ms=42 _banner_date="Mon 01 Jan"
+            _banner_rc=9.9.9 _banner_ms=42
             banner_info ".rc (v9.9.9) · 42 ms · local"
         }
         fake_log() { banner_log "a log line" }
@@ -41,7 +41,6 @@ check() {
 user="$(id -un)"
 want=$'\n'"  v qB  δ(qB,0)=⟨A,1,L⟩  $user@box"$'\n'
 want+=$'                         .rc (v9.9.9) · 42 ms · local\n'
-want+=$'                         Mon 01 Jan\n'
 check "mini nologs: head, δ, identity, version, time and kind" \
     "$(render 'mini nologs')"$'\n' "$want"
 
@@ -51,8 +50,7 @@ want+=$'\n    % a log line\n'
 check "mini alone keeps the logs" "$(render mini)"$'\n' "$want"
 
 # the trailing . keeps the blank line that $(...) would strip
-want="v qB  .rc (v9.9.9) · $user@box · 42 ms"
-want+=$'\n      Mon 01 Jan'$'\n\n.'
+want="v qB  .rc (v9.9.9) · $user@box · 42 ms"$'\n\n.'
 check "tiny nologs: head, version, identity, time; no blank above" \
     "$(render 'tiny nologs'; echo .)" "$want"
 
@@ -60,32 +58,27 @@ check "tiny beats mini and full" \
     "$(render 'tiny mini full nologs'; echo .)" "$want"
 
 want="v qB  .rc (v9.9.9) · $user@box · 42 ms"
-want+=$'\n      Mon 01 Jan'
 want+=$'\n\n    % a log line\n\n.'
 check "tiny alone keeps the logs, no blank above" \
     "$(render tiny; echo .)" "$want"
 
-want="v (qB,0)  .rc (v9.9.9) · $user@box · 42 ms"
-want+=$'\n          Mon 01 Jan'$'\n\n.'
+want="v (qB,0)  .rc (v9.9.9) · $user@box · 42 ms"$'\n\n.'
 check "tiny: the head with its symbol, when the mascot names one" \
     "$(render 'tiny nologs' 'v (qB,0)'; echo .)" "$want"
 
-want="%_  .rc (v9.9.9) · $user@box · 42 ms"
-want+=$'\n    Mon 01 Jan'$'\n\n.'
+want="%_  .rc (v9.9.9) · $user@box · 42 ms"$'\n\n.'
 check "tiny nomascot: %_ for the head" \
     "$(render 'tiny nomascot nologs'; echo .)" "$want"
 
 check "unset: tiny nomascot nologs" "$(render ''; echo .)" "$want"
 
 want="%_  .rc (v9.9.9) · $user@box · 42 ms"
-want+=$'\n    Mon 01 Jan'
 want+=$'\n\n    % a log line\n\n.'
 check "tiny nomascot keeps the logs" \
     "$(render 'tiny nomascot'; echo .)" "$want"
 
 want=$'\n'"  %_  $user@box"$'\n'
 want+=$'      .rc (v9.9.9) · 42 ms · local\n'
-want+=$'      Mon 01 Jan\n'
 check "mini nomascot: %_ for the head and its δ" \
     "$(render 'mini nomascot nologs')"$'\n' "$want"
 
@@ -123,11 +116,11 @@ host="$(zsh -f -c 'print -r -- ${HOST%%.*}')"
 mkdir "$tmp/rc"
 echo 9.9.9 > "$tmp/rc/VERSION"
 want="%B%n%b@$host"$'\n'".rc %F{244}(v9.9.9)%f · local"$'\n'
-want+="%D{%a %d %b %Y %H:%M:%S}"
+want+="%D{%a %d %b %Y · %H:%M}"
 check "local: user@host, version and kind on the shell line, the date" \
     "$(info "$tmp/rc")" "$want"
 
-want="%B%n%b@$host"$'\n'"local"$'\n'"%D{%a %d %b %Y %H:%M:%S}"
+want="%B%n%b@$host"$'\n'"local"$'\n'"%D{%a %d %b %Y · %H:%M}"
 check "no VERSION: the shell line drops the version" \
     "$(info "$tmp")" "$want"
 
@@ -167,22 +160,14 @@ redraw_week() {
 }
 
 want=""
-for day in '(qA,0) Mon' '(qB,0) Tue' '(qA,1) Wed' '(qC,0) Thu' \
-    '(qB,1) Fri' '(qC,1) Sat' 'HALT Sun'; do
-    want+="v ${day% *}  .rc (v9.9.9) · $user@$host · 42 ms"
-    want+=$'\n'"${day#* }"$'\n\n'
+for head in '(qA,0)' '(qB,0)' '(qA,1)' '(qC,0)' '(qB,1)' '(qC,1)' HALT; do
+    want+="v $head  .rc (v9.9.9) · $user@$host · 42 ms"$'\n\n'
 done
 check "rcbanner week: a frame a day, Monday to Sunday, the startup time" \
-    "$(redraw_week week tiny nologs |
-        sed -E 's/^ +([A-Z][a-z]{2}) .*/\1/'; echo .)" \
-    "$want."
-
-dated="$(redraw_week tiny nomascot nologs |
-    grep -c -E '^    [A-Z][a-z]{2} .* [0-9]{4} [0-9]{2}(:[0-9]{2}){2}$')"
-check "tiny: the date and time under the .rc line" "$dated" 1
+    "$(redraw_week week tiny nologs; echo .)" "$want."
 
 # the date and weekday of each frame, from the line nomascot puts it on
-dates="$(redraw_week nomascot week | sed -n 's/^      \(.*\) ..:..:..$/\1/p')"
+dates="$(redraw_week nomascot week | sed -n 's/^      \(.*\) · ..:..$/\1/p')"
 want="$(zsh -f -c '
     zmodload zsh/datetime
     strftime -s dow %u $EPOCHSECONDS; strftime -s hour %H $EPOCHSECONDS

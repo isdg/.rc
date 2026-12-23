@@ -19,14 +19,34 @@
 # These settings changes how your terminal prompt looks like
 # ----------------------------------------------------------------------------
 
-PROMPT='$(__isg::current_venv)$(__isg::user_info)'
-PROMPT+='$(__isg::current_dir) $(git_prompt_info)
+PROMPT='$(__isg::top_line)
 $(__isg::current_caret) '
 
 PROMPT2='. '
 
 # No RPROMPT: the exit-status segment that lived here shouted `130 ⚠️` on every
 # fzf Esc and Ctrl-C as loudly as on a real failure. `echo $?` on demand instead.
+
+__isg::top_line () {
+  # RPROMPT only reaches the last line, so the date stamp is right-aligned
+  # here by padding; one column spare, as ZLE_RPROMPT_INDENT does.
+  setopt localoptions extendedglob
+  local left right lw rw
+  left="$(__isg::current_venv)$(__isg::user_info)$(__isg::current_dir)"
+  left+=" $(git_prompt_info)"
+  right=${(%):-'%D{%Y-%m-%d %H:%M:%S %z}'}
+  lw=${(m)#${${(%)left}//$'\e'\[[0-9;]#m/}}
+  rw=${(m)#right}
+  local pad=$(( COLUMNS - lw - rw - 1 ))
+  # The tmux status bar's grey: ISG_UI_FG in theme/palette.sh.
+  local grey='#555555'
+  [[ "$ISG_THEME_MODE" == 'dark' ]] && grey='#c0c0c0'
+  if (( pad > 0 )); then
+    print -rn -- "$left${(l:pad:)}%F{$grey}$right%f"
+  else
+    print -rn -- "$left"
+  fi
+}
 
 __isg::current_caret () {
   # user:  $ in normal, > in insert    root:  # in normal, @ in insert
