@@ -103,6 +103,8 @@ hi Title        guifg=${ISG_ACCENT} gui=bold
 hi Bold         gui=bold
 hi Italic       gui=italic
 hi Underlined   gui=underline
+" A palace link that leads somewhere (plc-lsp).
+hi @lsp.type.link.markdown guifg=${ISG_ACCENT} gui=underline
 hi Error        guifg=${ISG_ERROR} guibg=${ISG_BG_DEEP} gui=bold
 hi Todo         guifg=${ISG_NUMBER} guibg=NONE gui=bold
 

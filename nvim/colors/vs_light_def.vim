@@ -72,6 +72,8 @@ hi Title        ctermfg=1 cterm=bold
 hi Bold         ctermfg=4 cterm=bold
 hi Italic       ctermfg=4 cterm=italic
 hi Underlined   ctermfg=4 cterm=underline
+" A palace link that leads somewhere (plc-lsp).
+hi @lsp.type.link.markdown ctermfg=4 cterm=underline
 hi Todo         ctermfg=1 cterm=bold
 
 " =====================

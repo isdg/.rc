@@ -103,6 +103,8 @@ hi Title        guifg=#569cd6 gui=bold
 hi Bold         gui=bold
 hi Italic       gui=italic
 hi Underlined   gui=underline
+" A palace link that leads somewhere (plc-lsp).
+hi @lsp.type.link.markdown guifg=#569cd6 gui=underline
 hi Error        guifg=#f44747 guibg=#1e1e1e gui=bold
 hi Todo         guifg=#b5cea8 guibg=NONE gui=bold
 
