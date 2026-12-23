@@ -66,6 +66,8 @@ PIECES
 
     nt  note NAME               NAME in the notes dir that plc config
                                 notes names (plc add)
+    nn  NAME [-x TEXT] [-t TAG] a shot typed in dd's bar into that note,
+                                found or made as nt does (plc bar -n)
 
     pt  plctop                  TOP.md, the vault landing page (plc top)
 

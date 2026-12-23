@@ -5,8 +5,8 @@
 # ~/.cargo/bin: plc, which the zsh palace wrappers (zsh/palace.zsh) call,
 # and plc-lsp, which nvim starts on vault notes (nvim/lua/plugins/lsp.lua).
 # Then plc's plugins, each enabled once built: ledger (lr for short), graph,
-# which nvim draws (nvim/lua/palace_graph.lua), orphans, and bar, which dd
-# and ww type shots in.
+# which nvim draws (nvim/lua/palace_graph.lua), orphans, and bar, which dd,
+# ww and nn type shots in.
 
 PLC_REPO="https://github.com/isdg/plc.git"
 PLC_SRC="$HOME/plc"

@@ -43,6 +43,8 @@
 #                               opens it (plc voice)
 #
 #   nt  note NAME               NAME in the notes dir (plc add)
+#   nn  NAME [-x TEXT] [-t TAG] a shot typed in dd's bar into that note,
+#                               found or made as nt does (plc bar -n)
 #
 #   pt  plctop                  TOP.md, the vault landing page (plc top)
 #
@@ -302,6 +304,7 @@ vc() {
    fi
 }
 nt() { note "$@"; }
+nn() { plc bar -n "$@"; }
 pt() { plctop "$@"; }
 td() { todo "$@"; }
 mm() { murmur "$@"; }

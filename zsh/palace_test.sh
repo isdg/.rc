@@ -111,6 +111,8 @@ chmod +x "$tmp/plc-bar"
 plc plugin enable "$tmp/plc-bar" >/dev/null
 check "dd types a shot into the day" "$(run dd -x "a b")" "<bar><-x><a b>|"
 check "ww types one into the week" "$(run ww -t pr)" "<bar><-w><-t><pr>|"
+check "nn types one into a note" "$(run nn "my idea" -x a)" \
+    "<bar><-n><my idea><-x><a>|"
 
 got=$(run vc)
 check "vc records, prints, opens nothing" "$got$(said)" "$today|<rec>"
