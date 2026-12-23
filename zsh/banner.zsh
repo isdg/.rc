@@ -20,9 +20,9 @@
 #   size       full (when none is given), mini or tiny; the smallest wins
 #     full     the mascot beside the info lines, as above
 #     mini     two lines: the mascot's head and its δ, the identity; then
-#              the .rc version, startup time and session kind
+#              the .rc version, startup time, session kind and date
 #     tiny     one line: the head with the symbol it reads, .rc version,
-#              identity and startup time, with no blank line above it
+#              identity, startup time and date, with no blank line above
 #   nomascot   the mascot's place goes to %_, in the prompt's directory blue
 #   nologs     drops the logs
 #   long       the logs in detail: tm a line per client, cc and pr a line
@@ -41,20 +41,20 @@
 #   BANNER_MODE='mini nologs'
 #
 #     v q₀  δ(q₀,0)=⟨B,1,R⟩  isg@zsh
-#                            .rc (v0.11.0) · 77 ms · local
+#                            .rc (v0.11.0) · 77 ms · local · <date>
 #
 #   BANNER_MODE='mini nomascot nologs'
 #
 #     %_  isg@zsh
-#         .rc (v0.11.0) · 77 ms · local
+#         .rc (v0.11.0) · 77 ms · local · <date>
 #
 #   BANNER_MODE='tiny nologs'
 #
-#   v (q₀,0)  .rc (v0.11.0) · isg@zsh · 77 ms
+#   v (q₀,0)  .rc (v0.11.0) · isg@zsh · 77 ms · <date>
 #
 #   BANNER_MODE='tiny nomascot nologs' (the default)
 #
-#   %_  .rc (v0.11.0) · isg@zsh · 77 ms
+#   %_  .rc (v0.11.0) · isg@zsh · 77 ms · <date>
 #
 #   Without nologs, each keeps its logs below, as the banner above does.
 #
@@ -112,7 +112,10 @@ rcbanner() {
             strftime -s dow '%u' $EPOCHSECONDS
             strftime -s hour '%H' $EPOCHSECONDS
             strftime -s now '%H:%M' $EPOCHSECONDS
-            info_date() { banner_info "$day · $now" }
+            info_date() {
+                _banner_date="$day · $now"
+                banner_info "$_banner_date"
+            }
             BANNER_LOG_FUNCS=( info_shell info_date )
             for d in {1..7}; do
                 __isg::beaver_mascot $d
@@ -301,10 +304,11 @@ banner_render() {
             info="${accent}(v$_banner_rc)%f"
             shell=( ${_banner_rc:+".rc $info"}
                     ${_banner_info_lines[1]:+"$_banner_info_lines[1]"}
-                    ${_banner_ms:+"$_banner_ms ms"} )
+                    ${_banner_ms:+"$_banner_ms ms"}
+                    ${_banner_date:+"$_banner_date"} )
             print -P -- "${head}  ${(j: · :)shell}"
         elif (( ${mode[(Ie)mini]} )); then
-            # the identity, then info_shell's line
+            # the identity, then info_shell's line and the date
             head="${(j: :)${=_banner_mascot[1]}}  ${_banner_mascot[-1]}"
             mascot="${accent}${head}%f"
             (( nomascot )) && head='%_' mascot=$prompt
@@ -312,7 +316,8 @@ banner_render() {
             info="${accent}(v$_banner_rc)%f"
             shell=( ${_banner_rc:+".rc $info"}
                     ${_banner_ms:+"$_banner_ms ms"}
-                    ${_banner_session:+"$_banner_session"} )
+                    ${_banner_session:+"$_banner_session"}
+                    ${_banner_date:+"$_banner_date"} )
             print -P -- "  ${(l:${#head}+2:)}${(j: · :)shell}"
         elif (( nomascot )); then
             for (( i = 1; i <= ${#_banner_info_lines}; i++ )); do
@@ -398,7 +403,10 @@ info_shell() {
     banner_info "${(j: · :)seg}"
 }
 
-info_date() { banner_info "%D{%a %d %b %Y · %H:%M}" }
+info_date() {
+    _banner_date="%D{%a %d %b %Y · %H:%M}"
+    banner_info "$_banner_date"
+}
 
 # The ssh origin recovered from utmp, computed at most once.
 #
