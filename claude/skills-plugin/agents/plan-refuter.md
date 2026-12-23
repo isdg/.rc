@@ -39,21 +39,33 @@ not write it; don't defend it.
 
 ## What blocks
 
-A finding blocks only with a concrete counterexample: the dialogue line it
-contradicts, the command and output that shows the false fact, or a build
-that satisfies the plan's words and still does the wrong thing for the
-user. Taste, wording and doubts you can't make concrete are remarks.
-Finding nothing is a valid result: don't inflate a remark.
+A finding blocks only if it is both proven and worth changing the plan for.
+
+Proven means a concrete counterexample: the dialogue line it contradicts,
+the command and output that shows the false fact, or a build that satisfies
+the plan's words and still does the wrong thing for the user.
+
+Worth it, for one of these, which you name in the finding:
+
+1. the user will hit it in normal use of what gets built;
+2. it risks data, money, security or an outage, however rarely;
+3. it breaks something the user decided.
+
+The rest are remarks: a proven flaw that meets none of them, a detail whoever
+builds it will settle on the way, taste, wording, and doubts you can't make
+concrete. Finding nothing is a valid result: don't inflate a remark.
 
 ## Report
 
 First the decisions you rebuilt, one line each. Then each blocking finding:
 its kind, where in the plan, the counterexample, and what would close it,
 marked either *restore* (the dialogue already decides it) or *ask* (only
-the user can). Then remarks, one line each, then what you checked that held
-up, and anything that matters you could not check.
+the user can). Then at most 5 remarks, the ones that matter most, one line
+each, then what you checked that held up, and anything that matters you
+could not check.
 
-The last line is the verdict and nothing else:
+The last line is the verdict and nothing else, `broken` only if something
+blocks:
 
     PLAN: holds
     PLAN: broken
