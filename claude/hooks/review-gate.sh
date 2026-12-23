@@ -81,10 +81,13 @@ check() {
     while read -r id _; do : > "$state/seen/$id"; done <<<"$list"
 }
 
-# A hook of its own, because Claude often filters what a push prints.
+# A hook of its own, because Claude often filters what a push prints. A
+# subagent shares the session's id, but only the main thread can follow up.
 remind() {
-    local note mine
-    note="$state/new/$(jq -r .session_id)"
+    local session note mine
+    session="$(jq -r 'select(.agent_id == null) | .session_id')"
+    [ -n "$session" ] || return 0
+    note="$state/new/$session"
     mine="$note.$$"
     mv "$note" "$mine" 2>/dev/null || return 0
     jq -Rs '{hookSpecificOutput: {

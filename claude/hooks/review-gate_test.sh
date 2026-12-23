@@ -225,9 +225,14 @@ seq 30 | add f.py
 asks "git push origin HEAD" "a SHA-256 repo"
 quiet "git push origin HEAD:again" "and its second push"
 
-remind() { jq -n --arg s "$1" '{session_id: $s}' | "$hook" remind; }
+remind() {
+    jq -n --arg s "$1" --arg a "${2:-}" \
+        '{session_id: $s} + if $a == "" then {} else {agent_id: $a} end' |
+        "$hook" remind
+}
 printf '%s\n' /x/a.diff /x/b.diff > "$new"
 check "another session is asked nothing" test -z "$(remind s2)"
+check "nor is a subagent of this one" test -z "$(remind s1 a1)"
 context="$(remind s1 | jq -r '.hookSpecificOutput |
     select(.hookEventName == "PostToolUse") | .additionalContext')"
 check "the reminder names every diff" \
