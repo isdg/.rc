@@ -62,7 +62,8 @@
 #
 #   rr  recent [-n N]           fzf-pick among the notes changed and the
 #                               shots taken last, 100 or N, and open it at
-#                               the shot (plc recent lists them)
+#                               the shot (plc recent lists them); -x TEXT
+#                               or -t TAG keeps those with +TEXT or [[TAG]]
 #
 #   pd                          cd into the vault, stage it all, show the
 #                               diff against HEAD
@@ -235,9 +236,10 @@ isg() {
    fi
 }
 
-# recent [-n N]   fzf-pick among the notes changed and shots taken last
+# recent [-n N] [-x TEXT] [-t TAG]   fzf-pick among the notes changed and
+#                                    shots taken last
 recent() {
-   (( $# )) || set -- -n 100
+   (( ${@[(I)(-n|--number)*]} )) || set -- -n 100 "$@"
    local rows pick
    rows=$(plc recent -f tsv "$@") || return
    [ -n "$rows" ] || return 0

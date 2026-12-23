@@ -145,6 +145,11 @@ check "rr opens a note" "$(pick "on it" rr)" "|$(plc murmur "on it")"
 check "rr opens a note as it is" "$(cmd)" ""
 pick . rr -n 1 >/dev/null
 check "rr -n lists as many" "$(grep -c '' "$tmp/rows")" "1"
+for i in $(seq 12); do plc add "many $i" -x many >/dev/null; done
+pick . rr -x many >/dev/null
+check "rr -x lists over plc's own 10" "$(grep -c '' "$tmp/rows")" "12"
+pick . rr -x many --number=2 >/dev/null
+check "rr -x takes a number too" "$(grep -c '' "$tmp/rows")" "2"
 check "rr opens nothing when nothing is picked" \
     "$(pick "no such" rr || true)" "|"
 

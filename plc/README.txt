@@ -86,7 +86,9 @@ PIECES
 
     rr  recent [-n N]           fzf-pick among the notes changed and the
                                 shots taken last, 100 or N, and open it
-                                at the shot (plc recent lists them)
+                                at the shot (plc recent lists them); -x
+                                TEXT or -t TAG keeps those with +TEXT or
+                                [[TAG]]
 
         pst [DD [MM [YY]] | +N | -N] [-f FORMAT]
                                 bytes written (plc stat): a day lists its
