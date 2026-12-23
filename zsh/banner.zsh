@@ -458,14 +458,14 @@ _banner_peer_name() {
 # ISG_SSH_FROM through.
 info_origin() {
     local ssh addr REPLY
-    local -i trusted=1
+    local -i trusted=$(( ! ${#SUDO_USER} ))
     local -a conn seg
     [[ -n $SUDO_USER ]] && seg+=( "sudo from $SUDO_USER" )
     if [[ -n $SSH_CONNECTION || -n $SSH_TTY ]]; then
         conn=( ${=SSH_CONNECTION} )
         ssh=ssh addr=${conn[1]:#UNKNOWN}
     elif [[ -n $SUDO_USER ]]; then
-        addr=$(_banner_sudo_origin) trusted=0
+        addr=$(_banner_sudo_origin)
         ssh=${addr:+ssh}
     fi
     if [[ -n $ssh ]]; then

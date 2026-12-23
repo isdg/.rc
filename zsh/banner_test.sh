@@ -203,6 +203,10 @@ check "origin: sudo over ssh, a forged peer name ignored" \
     "$(origin SUDO_USER=isg FAKE_UTMP=10.0.0.2 ISG_SSH_FROM=forged)" \
     "sudo from isg, ssh from 10.0.0.2"
 
+check "origin: sudo -E over ssh, a forged peer name ignored" \
+    "$(origin SUDO_USER=isg "$tcp" ISG_SSH_FROM=forged)" \
+    "sudo from isg, ssh from 10.0.0.2"
+
 mkdir -p "$tmp/bin"
 cat > "$tmp/bin/orchbus" <<'EOF'
 #!/bin/sh
