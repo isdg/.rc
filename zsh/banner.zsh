@@ -1,15 +1,18 @@
 # startup banner: mascot · status lines · quiet logs
 #
-#          v q₀        isg@zsh
-#   ┄┬─┬─┬─┬─┬─┬┄      .rc (v0.11.0) · 77 ms · local
-#   ┄┤0│1│1│0│1├┄      Wed 11 Jun 2026 · 20:42
-#   ┄┴─┴─┴─┴─┴─┴┄
+#          v q₀
+#   ┄┬─┬─┬─┬─┬─┬┄      Darwin 25.6.0 (isg@zsh) (ttys004)
+#   ┄┤0│1│1│0│1├┄      .rc 0.11.0 #77 ms
+#   ┄┴─┴─┴─┴─┴─┴┄      Wed 11 Jun 2026 20:42
 #   δ(q₀,0)=⟨B,1,R⟩
 #
-#     $ tm  · *default:9 (rc*)
-#     $ cc  · [!] 1  [*] 2  [=] 6
-#     $ pr  · [!] 1  [✓] 4 · 2h
-#     $ ssh · delos-new · ed25519 SHA256:x2/Eb39 · loaded
+#     $ tm   *default:9 (rc*)
+#     $ cc   [!] 1  [*] 2  [=] 6 (default)
+#     $ pr   [!] 1  [✓] 4 (2h)
+#     $ ssh  delos-new ed25519 SHA256:x2/Eb39 (loaded)
+#
+# A line above the date says where a session came from, when it is remote
+# or under sudo: "sudo from isg, ssh from zsh (100.70.55.75)".
 #
 # Modes
 #   BANNER_MODE holds words from three independent choices; unset, it is
@@ -19,11 +22,11 @@
 #
 #   size       full (when none is given), mini or tiny; the smallest wins
 #     full     the mascot beside the info lines, as above
-#     mini     two lines: the mascot's head and its δ, the identity; then
-#              the .rc version, startup time and session kind
-#     tiny     one line: the head with the symbol it reads, .rc version,
-#              identity and startup time, with no blank line above it
-#   nomascot   the mascot's place goes to $_, in the prompt's directory blue
+#     mini     the mascot's head and its δ beside them, without the date
+#     tiny     the head with the symbol it reads, without the date or the
+#              blank line above
+#   nomascot   the mascot's place goes to $_, in the prompt's directory blue,
+#              or to a red #_ for root
 #   nologs     drops the logs
 #   long       the logs in detail: tm a line per client, cc and pr a line
 #              per session and per repo; without it, one line each
@@ -34,27 +37,24 @@
 #
 #   BANNER_MODE='nomascot nologs'
 #
-#     $_  isg@zsh
-#         .rc (v0.11.0) · 77 ms · local
-#         Wed 11 Jun 2026 · 20:42
+#     $_  Darwin 25.6.0 (isg@zsh) (ttys004)
+#         .rc 0.11.0 #77 ms
+#         Wed 11 Jun 2026 20:42
 #
 #   BANNER_MODE='mini nologs'
 #
-#     v q₀  δ(q₀,0)=⟨B,1,R⟩  isg@zsh
-#                            .rc (v0.11.0) · 77 ms · local
-#
-#   BANNER_MODE='mini nomascot nologs'
-#
-#     $_  isg@zsh
-#         .rc (v0.11.0) · 77 ms · local
+#     v q₀  δ(q₀,0)=⟨B,1,R⟩  Darwin 25.6.0 (isg@zsh) (ttys004)
+#                            .rc 0.11.0 #77 ms
 #
 #   BANNER_MODE='tiny nologs'
 #
-#   v (q₀,0)  .rc (v0.11.0) · isg@zsh · 77 ms
+#   v (q₀,0)  Darwin 25.6.0 (isg@zsh) (ttys004)
+#             .rc 0.11.0 #77 ms
 #
 #   BANNER_MODE='tiny nomascot nologs' (the default)
 #
-#   $_  .rc (v0.11.0) · isg@zsh · 77 ms
+#   $_  Darwin 25.6.0 (isg@zsh) (ttys004)
+#       .rc 0.11.0 #77 ms
 #
 #   Without nologs, each keeps its logs below, as the banner above does.
 #
@@ -63,7 +63,9 @@
 #                             (prompt escapes allowed: %B %F{..} %~ %D{..} ...)
 #   BANNER_LOG_FUNCS=( ... )  registry of log funcs, run in order by render —
 #                             each func holds one log message (below)
-#   banner_log  "text"        add a dim log line, shown below the banner
+#   banner_log  [label] "text"
+#                             add a dim log line, shown below the banner;
+#                             labels are padded, so the texts line up
 #   banner_run  cmd ...       run a noisy command, demoting its output to logs
 #   banner_render             consume the registry and draw — call once, last
 #   rcbanner [modes]          redraw it now in BANNER_MODE's words (default
@@ -90,7 +92,7 @@ typeset -ga _banner_info_lines=()
 typeset -ga _banner_log_lines=()
 
 banner_info() { _banner_info_lines+=("$*") }
-banner_log()  { _banner_log_lines+=("$*") }
+banner_log()  { _banner_log_lines+=("${(pj:\t:)argv}") }
 
 # A subshell, so the re-source and the log funcs' exports stay out of this
 # shell. The time is this shell's own startup, kept from before the re-source.
@@ -107,18 +109,16 @@ rcbanner() {
         if (( ! $argv[(Ie)week] )); then
             BANNER_MODE=${mode:-full} banner_render
         elif zmodload zsh/datetime 2>/dev/null; then
-            local -a info=( "${_banner_info_lines[@]}" )
             local d dow hour now day
             strftime -s dow '%u' $EPOCHSECONDS
             strftime -s hour '%H' $EPOCHSECONDS
             strftime -s now '%H:%M' $EPOCHSECONDS
-            info_date() { banner_info "$day · $now" }
-            BANNER_LOG_FUNCS=( info_shell info_date )
+            info_date() { _banner_dated && banner_info "$day $now" }
+            BANNER_LOG_FUNCS=( info_system info_shell info_origin info_date )
             for d in {1..7}; do
                 __isg::beaver_mascot $d
                 strftime -s day '%a %d %b %Y' \
                     $(( EPOCHSECONDS + (d - dow) * 86400 + (12 - hour) * 3600 ))
-                _banner_info_lines=( "${info[@]}" )
                 BANNER_MODE=${mode:-full} banner_render
             done
         fi
@@ -278,13 +278,13 @@ if zmodload zsh/datetime 2>/dev/null; then
     unset _isg_dow
 fi
 
+_banner_is_root() { [[ $USER == root ]] || (( EUID == 0 )) }
+
 banner_render() {
+    # the lines carry names from git, tmux and hosts: never run a $(...)
+    setopt localoptions no_prompt_subst
     local -i i rows width nomascot off=${BANNER_INFO_OFFSET:-1}
-    local fn mascot info line head label accent
-    # the prompt's directory colour (isg.zsh-theme), so it follows tt
-    # %B splits $ from _: prompt_subst would expand $_, the last argument
-    local prompt='%F{blue}%B$%B_%f%b'
-    local -a shell
+    local fn mascot info line head label accent pad='  '
     local -a mode=( ${=BANNER_MODE:-tiny nomascot nologs} )
     {
         # consume the log registry — funcs run in the current shell, so
@@ -295,31 +295,25 @@ banner_render() {
         (( ${mode[(Ie)off]} )) && return 0
         (( nomascot = ${mode[(Ie)nomascot]} ))
         accent="%F{${BANNER_ACCENT:-244}}"
-        (( ${mode[(Ie)tiny]} )) || print
-        if (( ${mode[(Ie)tiny]} )); then
-            head="${accent}${_banner_head:-${(j: :)${=_banner_mascot[1]}}}%f"
-            (( nomascot )) && head=$prompt
-            info="${accent}(v$_banner_rc)%f"
-            shell=( ${_banner_rc:+".rc $info"}
-                    ${_banner_info_lines[1]:+"$_banner_info_lines[1]"}
-                    ${_banner_ms:+"$_banner_ms ms"} )
-            print -P -- "${head}  ${(j: · :)shell}"
-        elif (( ${mode[(Ie)mini]} )); then
-            # the identity, then info_shell's line
-            head="${(j: :)${=_banner_mascot[1]}}  ${_banner_mascot[-1]}"
-            mascot="${accent}${head}%f"
-            (( nomascot )) && head='$_' mascot=$prompt
-            print -P -- "  ${mascot}  ${_banner_info_lines[1]}"
-            info="${accent}(v$_banner_rc)%f"
-            shell=( ${_banner_rc:+".rc $info"}
-                    ${_banner_ms:+"$_banner_ms ms"}
-                    ${_banner_session:+"$_banner_session"} )
-            print -P -- "  ${(l:${#head}+2:)}${(j: · :)shell}"
-        elif (( nomascot )); then
-            for (( i = 1; i <= ${#_banner_info_lines}; i++ )); do
-                head='  '
-                (( i == 1 )) && head=$prompt
-                print -P -- "  ${head}  ${_banner_info_lines[i]}"
+        if (( ${mode[(Ie)tiny]} )); then pad=; else print; fi
+        if (( nomascot || ${mode[(Ie)tiny]} || ${mode[(Ie)mini]} )); then
+            if (( nomascot )); then
+                # the prompt's directory colour (isg.zsh-theme), so it
+                # follows tt; root's is its caret
+                head='$_' mascot='%B%F{blue}$_%f%b'
+                _banner_is_root && head='#_' mascot='%B%F{red}#_%f%b'
+            else
+                head=${(j: :)${=_banner_mascot[1]}}
+                if (( ${mode[(Ie)tiny]} )); then
+                    head=${_banner_head:-$head}
+                else
+                    head+="  ${_banner_mascot[-1]}"
+                fi
+                mascot="${accent}${head}%f"
+            fi
+            print -P -- "${pad}${mascot}  ${_banner_info_lines[1]}"
+            for line in "${(@)_banner_info_lines[2,-1]}"; do
+                print -P -- "${pad}${(l:${#head}+2:)}${line}"
             done
         else
             rows=$(( ${#_banner_mascot} > ${#_banner_info_lines} + off \
@@ -337,17 +331,15 @@ banner_render() {
             print
             # no colour of their own: the logs take the default foreground,
             # the same as the info lines beside the mascot, in both themes.
-            # A one-word label before the first " · " is padded to the
-            # widest, so the dots line up; other lines print as they are.
             for line in "${_banner_log_lines[@]}"; do
-                label=${line%% · *}
-                [[ $label != $line && $label != *' '* ]] \
+                label=${line%%$'\t'*}
+                [[ $label != $line ]] \
                     && (( ${#label} > width )) && width=${#label}
             done
             for line in "${_banner_log_lines[@]}"; do
-                label=${line%% · *}
-                [[ $label != $line && $label != *' '* ]] \
-                    && line="${(r:width:)label} · ${line#* · }"
+                label=${line%%$'\t'*}
+                [[ $label != $line ]] \
+                    && line="${(r:width:)label}  ${line#*$'\t'}"
                 print -P -- "    \$ ${line//\%/%%}"
             done
         fi
@@ -365,14 +357,14 @@ banner_render() {
 # command's whole output into the logs when a line of its own won't do).
 # Add a func below and list it in the registry; remove a line to silence it.
 #
-# banner_session_info and banner_net_info are the exceptions: they print instead
-# of registering, because they feed the info lines beside the mascot rather
-# than the logs. info_shell feeds them too, but registers: the timing must be
-# read at render time, after ~/.zshrc.local. info_date follows it, so the date
-# sits below the shell line.
+# The info_* funcs feed the info lines beside the mascot instead, in this
+# order. They run at render time too: the timing must be read after
+# ~/.zshrc.local.
 
 BANNER_LOG_FUNCS=(
+    info_system
     info_shell
+    info_origin
     info_date
     log_tmux
     log_claude
@@ -380,30 +372,43 @@ BANNER_LOG_FUNCS=(
     log_ssh
 )
 
-# .rc version + startup time + session kind, e.g. ".rc (v0.11.0) · 61 ms ·
-# local"; the version in the mascot's grey.
+# The system, user@host and terminal, as `uname` and `who` write them. %n is
+# the real user: a root shell sourcing this config (sudo -E, su -m) says root.
+# %m is this machine, so on a box you sshed into, the one you landed on.
+# uname because $OSTYPE is the system zsh was built on.
+info_system() {
+    local -a mode=( ${=BANNER_MODE:-tiny nomascot nologs} )
+    (( ${mode[(Ie)off]} )) && return 0
+    banner_info "$(command uname -sr) (%n@%m)${TTY:+ (%y)}"
+}
+
+# .rc version + startup time, e.g. ".rc 0.11.0 #61 ms"; the version in the
+# mascot's grey.
 # _BANNER_T0 is stamped on .zshrc line 1; unset, the timing is the one rcbanner
 # kept, or dropped; the version too if VERSION is unreadable. $(<file) reads it
 # without a fork.
 info_shell() {
-    local -a seg
-    _banner_rc= _banner_ms=$_banner_startup_ms
-    [[ -n $ISGRC && -r $ISGRC/VERSION ]] && _banner_rc=$(<$ISGRC/VERSION)
+    local rc
+    _banner_ms=$_banner_startup_ms
+    [[ -n $ISGRC && -r $ISGRC/VERSION ]] && rc=$(<$ISGRC/VERSION)
     if [[ -n $_BANNER_T0 ]]; then
         local -i ms=$(( (EPOCHREALTIME - _BANNER_T0) * 1000 ))
         _banner_ms=$ms
     fi
-    local v="%F{${BANNER_ACCENT:-244}}(v$_banner_rc)%f"
-    seg=( ${_banner_rc:+".rc $v"} ${_banner_ms:+"$_banner_ms ms"}
-          ${_banner_session:+"$_banner_session"} )
-    banner_info "${(j: · :)seg}"
+    banner_info ".rc${rc:+ %F{${BANNER_ACCENT:-244}\}$rc%f}" \
+        ${_banner_ms:+"#$_banner_ms ms"}
 }
 
-info_date() { banner_info "%D{%a %d %b %Y · %H:%M}" }
+# The prompt's top line sits right under tiny and mini, with the date.
+_banner_dated() {
+    local -a mode=( ${=BANNER_MODE:-tiny nomascot nologs} )
+    (( ! ${mode[(Ie)tiny]} && ! ${mode[(Ie)mini]} ))
+}
+info_date() { _banner_dated && banner_info "%D{%a %d %b %Y %H:%M}" }
 
 # The ssh origin recovered from utmp, computed at most once.
 #
-# sudo is the hard case for both info lines below. `Defaults env_reset` wipes
+# sudo is the hard case for info_origin below. `Defaults env_reset` wipes
 # SSH_CONNECTION *and* SSH_TTY, so a root shell on a remote box inherits
 # nothing and naive code falls through to "local" — the one claim that is
 # certainly false there. The environment cannot be trusted back into place
@@ -411,10 +416,10 @@ info_date() { banner_info "%D{%a %d %b %Y · %H:%M}" }
 # would forge the line. utmp is the answer instead — sshd wrote the entry at
 # login, sudo cannot touch it, and `who -m` reads the one for the tty on stdin.
 # The parenthesised field is the origin; a local login has none, and a tmux
-# pane has no utmp entry at all on darwin, so both yield "" and the callers
-# fall back to saying nothing rather than guessing.
+# pane has no utmp entry at all on darwin, so both yield "" and the caller
+# falls back to saying nothing rather than guessing.
 #
-# The probe costs a fork, so callers gate it on SUDO_USER, which sudo sets
+# The probe costs a fork, so info_origin gates it on SUDO_USER, which sudo sets
 # itself: an ordinary interactive startup never reaches here and stays
 # subprocess-free.
 _banner_sudo_origin() {
@@ -441,72 +446,43 @@ _banner_peer_name() {
     [[ -n $REPLY ]]
 }
 
-# session kind, e.g. "local" / "ssh from isg-darwin-sigma" — what kind of
-# session, so it ends the shell line rather than being buried in the logs.
-# Printed, not registered: it is read once at source time into
-# _banner_session, for info_shell and mini's second line.
+# Where the session came from, nothing for your own local shell:
 #
-# The peer follows "ssh from" only when _banner_peer_name knows its name.
-# Deliberately address-free — the numbers live on their own line, so this
-# one answers "what kind" and never makes you read an IP to find out you are
-# simply at home.
+#     ssh from isg-darwin-sigma (100.70.55.75)
+#     ssh from 203.0.113.7               a peer without a name
+#     ssh                                sshd saw no address (Lima's vsock)
+#     sudo from isg, ssh from 100.70.55.75
 #
-# SUDO_USER names who made the jump and rides along on every branch. Under sudo
-# on a local box the origin probe finds no parenthesis, so the line says only
-# "via isg" — no session kind, because utmp cannot prove one.
+# $SSH_CONNECTION starts with the client's address, so this forks nothing.
 # Under sudo only Tailscale names the peer: sudo -E would carry a forged
 # ISG_SSH_FROM through.
-banner_session_info() {
-    local where origin REPLY
+info_origin() {
+    local ssh addr REPLY
+    local -i trusted=1
+    local -a conn seg
+    [[ -n $SUDO_USER ]] && seg+=( "sudo from $SUDO_USER" )
     if [[ -n $SSH_CONNECTION || -n $SSH_TTY ]]; then
-        where="ssh"
-        _banner_peer_name "${${=SSH_CONNECTION}[1]}" && where+=" from $REPLY"
+        conn=( ${=SSH_CONNECTION} )
+        ssh=ssh addr=${conn[1]:#UNKNOWN}
     elif [[ -n $SUDO_USER ]]; then
-        origin=$(_banner_sudo_origin)
-        if [[ -n $origin ]]; then
-            where="ssh"
-            _banner_peer_name $origin 0 && where+=" from $REPLY"
+        addr=$(_banner_sudo_origin) trusted=0
+        ssh=${addr:+ssh}
+    fi
+    if [[ -n $ssh ]]; then
+        if _banner_peer_name "$addr" $trusted; then
+            ssh+=" from $REPLY${addr:+ ($addr)}"
+        else
+            ssh+=${addr:+ from $addr}
         fi
-    else
-        where="local"
+        seg+=( $ssh )
     fi
-    print -r -- \
-        "${where}${where:+${SUDO_USER:+ · }}${SUDO_USER:+via $SUDO_USER}"
-}
-
-# the two addresses, e.g. "100.81.165.60 · ssh from 100.70.55.75" — this end of
-# the connection first, then the peer, so the line reads inward-out: at which
-# address, reached from where. Second info line, directly under the identity.
-#
-# Both come out of $SSH_CONNECTION, "<client-ip> <client-port> <server-ip>
-# <server-port>": field 3 is this end of the socket, i.e. the address the
-# client actually reached, which is the useful one on a multi-homed box. No
-# ifconfig/ip subprocess at startup — sshd already knows.
-#
-# Prints nothing on a local login, and .zshrc then skips the line entirely:
-# there is no peer to name, and this machine's own address would cost a fork to
-# learn — too much for a number you did not ask for. Under sudo only the origin
-# survives (utmp records where the login came from, not which local address it
-# landed on), so the line degrades to "ssh from <origin>" rather than lying
-# about this end.
-banner_net_info() {
-    local here there
-    if [[ -n $SSH_CONNECTION ]]; then
-        local -a conn=( ${=SSH_CONNECTION} )
-        here=$conn[3] there=$conn[1]
-        # sshd's word for a socket without addresses, e.g. Lima's vsock.
-        [[ $here == UNKNOWN ]] && here=
-        [[ $there == UNKNOWN ]] && there=
-    elif [[ -n $SUDO_USER ]]; then
-        there=$(_banner_sudo_origin)
-    fi
-    [[ -z $here && -z $there ]] && return 0
-    print -r -- "${here}${here:+${there:+ · }}${there:+ssh from $there}"
+    (( ${#seg} )) && banner_info "${${(j:, :)seg}//\%/%%}"
+    return 0
 }
 
 # tmux, one laconic line — the whole server picture as slug:sessions, with the
 # attached sessions named in brackets, e.g.
-# "tm · a:1 *default:9 (rc*) misc:4". A server with nothing attached carries
+# "tm  a:1 *default:9 (rc*) misc:4". A server with nothing attached carries
 # no bracket at all, so the eye lands on the session actually holding a client.
 # Every socket in $TMUX_TMPDIR/tmux-$UID is one server; a stale one answers
 # nothing and is skipped, so only live servers are listed, socket order.
@@ -522,7 +498,7 @@ banner_net_info() {
 # Skipped when no log is shown: every socket, dead ones too, costs a fork.
 #
 # Remoteness is not a tmux fact: none of the #{client_*} formats expose the
-# peer, so it comes from utmp the same way banner_host_info gets it — match
+# peer, so it comes from utmp the same way info_origin gets it — match
 # #{client_tty} against `who`, whose parenthesised field is the origin. That
 # costs one fork for `who` plus one list-clients per live server, so the whole
 # lookup is skipped when `who` shows nobody logged in from elsewhere, which is
@@ -594,22 +570,22 @@ log_tmux() {
                 tty=${${line%%$'\t'*}:t} line=${line#*$'\t'}
                 host=${origin[$tty]}
                 clients+=( "$tty"$'\t'"${sock:t}"$'\t'"${line/$'\t'/ }"
-                           "${host:+ ← $host}" )
+                           "${host:+ from $host}" )
             done
         else
             servers+=( "${self}${sock:t}:${#sessions}${mark}" )
         fi
     done
     (( ${#servers} )) || return 0
-    banner_log "tm · ${(j: :)servers}"
+    banner_log tm "${(j: :)servers}"
     if (( long )); then
-        # pairs: "tty<TAB>server<TAB>session window", then " ← host" or ""
+        # pairs: "tty<TAB>server<TAB>session window", then " from host" or ""
         for line host in "${clients[@]}"; do
             tty=${line%%$'\t'*} line=${line#*$'\t'}
             sess=${line#*$'\t'}
             # with one server, its name on every client says nothing
             (( ${#servers} > 1 )) && sess="${line%%$'\t'*}:$sess"
-            banner_log "tm · $tty · $sess$host"
+            banner_log tm "$tty $sess$host"
         done
         return 0
     fi
@@ -621,7 +597,7 @@ log_tmux() {
     # on one line came to 92 columns. (ko) for a stable order: zsh does not
     # promise one for an associative array's keys.
     for host in ${(ko)rsess}; do
-        banner_log "tm · remote · ${rsess[$host]//,/, } ← $host"
+        banner_log tm "${rsess[$host]//,/, } from $host"
     done
     return 0    # the loop above may run zero times; don't leak its status
 }
@@ -646,7 +622,7 @@ _banner_tally() {
 }
 
 # Claude Code panes by state in orchbus's marks, worst first, then the tmux
-# server orchbus scans, e.g. "cc · [!] 2  [*] 1  [=] 9 · default"; long adds
+# server orchbus scans, e.g. "cc  [!] 2  [*] 1  [=] 9 (default)"; long adds
 # a line per session holding panes, the marks padded so the names line up.
 # orchbus costs ~70 ms, a whole startup budget, so it is skipped when no log
 # is shown.
@@ -673,13 +649,13 @@ log_claude() {
         (( ${#seg} > w )) && w=${#seg}
     done
     for seg sess in "${lines[@]}"; do
-        banner_log "cc · ${(r:w:)seg} · $sess"
+        banner_log cc "${(r:w:)seg} ($sess)"
     done
     return 0
 }
 
 # Open PRs by state in the pr picker's marks, worst first, and the list's
-# age, e.g. "pr · [!] 2  [c] 1  [✓] 5 · 2h"; long gives a line per repo
+# age, e.g. "pr  [!] 2  [c] 1  [✓] 5 (2h)"; long gives a line per repo
 # instead, marks then repo, most recently updated first, the age on the
 # first. Never fetched here: an unfiltered pr saves the list, so it is as
 # fresh as your last look.
@@ -703,7 +679,7 @@ log_pr() {
     else age="$(( s / 86400 ))d"
     fi
     if (( ! ${mode[(Ie)long]} )); then
-        banner_log "pr · $REPLY · $age"
+        banner_log pr "$REPLY ($age)"
         return 0
     fi
     for repo in ${(u)rows%%$'\t'*}; do
@@ -712,7 +688,7 @@ log_pr() {
         (( ${#REPLY} > w )) && w=${#REPLY}
     done
     for seg repo in "${lines[@]}"; do
-        banner_log "pr · ${(r:w:)seg} · $repo${age:+ · $age}"
+        banner_log pr "${(r:w:)seg}  $repo${age:+ ($age)}"
         age=
     done
 }
@@ -759,14 +735,14 @@ log_ssh() {
         # reaps an agent, so an unconditional start strands one per shell that
         # did not inherit a socket. With no keys configured there is nothing to
         # hold, so say what is true and start nothing.
-        (( ${#SSH_KEYS} )) || { banner_log "ssh · no agent"; return 0 }
+        (( ${#SSH_KEYS} )) || { banner_log ssh "no agent"; return 0 }
         eval "$(command ssh-agent -s)" >/dev/null 2>&1
         have=$(command ssh-add -l 2>/dev/null); st=$?
-        (( st == 2 )) && { banner_log "ssh · unreachable"; return 0 }
+        (( st == 2 )) && { banner_log ssh "unreachable"; return 0 }
         # a flag, not $SSH_AGENT_PID: that variable is often already exported
         # by an agent started long ago, and a reused agent must not claim it
         # has just been started
-        note=" · started · pid $SSH_AGENT_PID"
+        note=" (started, pid $SSH_AGENT_PID)"
     fi
     if (( st == 0 )); then
         local -a fps=( ${(f)have} ); n=${#fps}
@@ -775,45 +751,36 @@ log_ssh() {
         agent="no keys"
     fi
     # hidden: the per-key lines below say what needs a hand
-    # banner_log "ssh$note · $agent"
+    # banner_log ssh "$agent$note"
 
     for key in $SSH_KEYS; do
         name=${key:t}
-        [[ -r $key ]] || { banner_log "ssh · $name · no key at ${key/#$HOME/~}"; continue }
+        if [[ ! -r $key ]]; then
+            banner_log ssh "$name (no key at ${key/#$HOME/~})"
+            continue
+        fi
         # "256 SHA256:x2/Eb39… comment (ED25519)" — bits, fingerprint and type
         # from the one call, so naming the key costs nothing extra. The
         # fingerprint is the only half that distinguishes these: every key here
         # carries the same comment.
         local -a id=( ${(z)"$(command ssh-keygen -lf $key.pub 2>/dev/null)"} )
         fp=${id[2]} type=${${id[-1]#\(}%\)}
-        # separator folded in, so a key whose .pub is missing reads
-        # "ssh · name · added" rather than growing an empty field
+        # space folded in, so a key whose .pub is missing reads "name (added)"
         tag="${(L)type}${fp:+ ${fp[1,14]}}"
-        tag=${tag:+ · $tag}
+        tag=${tag:+ $tag}
         if [[ -n $fp && $have == *$fp* ]]; then
-            banner_log "ssh · $name$tag · loaded"
+            banner_log ssh "$name$tag (loaded)"
         elif out=$(SSH_ASKPASS_REQUIRE=force SSH_ASKPASS=/usr/bin/false DISPLAY= \
                    command ssh-add $key 2>&1); then
-            banner_log "ssh · $name$tag · added"
+            banner_log ssh "$name$tag (added)"
         elif ! command ssh-keygen -y -P "" -f $key >/dev/null 2>&1; then
-            banner_log "ssh · $name$tag · needs passphrase"
+            banner_log ssh "$name$tag (needs passphrase)"
         else
-            banner_log "ssh · $name$tag · ssh-add failed"
-            for line in ${(f)out}; do banner_log "ssh · $name · $line"; done
+            banner_log ssh "$name$tag (ssh-add failed)"
+            for line in ${(f)out}; do banner_log ssh "$name: $line"; done
         fi
     done
     return 0
 }
 
-# ── info lines, right of the mascot ──
-# %n = the real user, not a hardcoded name: a root shell sourcing this config
-# (sudo -E, su -m) says "root", so the banner can't claim to be isg while the
-# shell can write anywhere. The host is always THIS machine: on a box you
-# sshed into, the one you landed on.
-banner_info "%B%n%b@${HOST%%.*}"
-typeset -g _banner_session=$(banner_session_info) _banner_ms= _banner_rc=
-# addresses go on their own line under the identity, and only when there are
-# any — a local login has no peer to name, so the banner stays three lines
-_banner_net=$(banner_net_info)
-[[ -n $_banner_net ]] && banner_info "$_banner_net"
-unset _banner_net
+typeset -g _banner_ms=

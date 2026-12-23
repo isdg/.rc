@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Renders banner.zsh in mini mode under a fixed mascot and info lines, and
-# checks the two lines it draws; then the real info lines of a local login.
+# Renders banner.zsh in each mode under a fixed mascot and info lines, then
+# checks the real info lines, by kind of login, and the logs.
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -12,21 +12,17 @@ export LC_ALL HOME="$tmp"
 unset SSH_CONNECTION SSH_TTY SUDO_USER _BANNER_T0
 
 render() {
-    BANNER_MODE="$1" zsh -f -c '
+    BANNER_MODE="$1" USER="${3-someone}" zsh -f -c '
         setopt prompt_subst
         source "$1/zsh/banner.zsh"
-        BANNER_LOG_FUNCS=( fake_shell fake_log )
-        fake_shell() {
-            _banner_rc=9.9.9 _banner_ms=42
-            banner_info ".rc (v9.9.9) · 42 ms · local"
-        }
+        BANNER_LOG_FUNCS=( fake_info info_date fake_log )
+        fake_info() { banner_info "SYSTEM"; banner_info ".rc" "#42 ms" }
         fake_log() { banner_log "a log line" }
         _banner_mascot=( "      v qB" "tape" "δ(qB,0)=⟨A,1,L⟩" )
         _banner_head=$2
-        _banner_info_lines=( "%B%n%b@box" "Mon 01 Jan" )
-        _banner_session=local
-        cd ~ && banner_render
-    ' _ "$repo" "${2-}" | sed $'s/\e\\[[0-9;]*m//g'
+        banner_render
+    ' _ "$repo" "${2-}" | sed -E $'s/\e\\[[0-9;]*m//g
+        s/[A-Z][a-z]{2} [0-9]{2} [A-Z][a-z]{2} [0-9]{4} [0-9]{2}:[0-9]{2}$/DATE/'
 }
 
 fail=0
@@ -39,10 +35,9 @@ check() {
     fi
 }
 
-user="$(id -un)"
-want=$'\n'"  v qB  δ(qB,0)=⟨A,1,L⟩  $user@box"$'\n'
-want+=$'                         .rc (v9.9.9) · 42 ms · local\n'
-check "mini nologs: head, δ, identity, version, time and kind" \
+want=$'\n  v qB  δ(qB,0)=⟨A,1,L⟩  SYSTEM\n'
+want+=$'                         .rc #42 ms\n'
+check "mini nologs: head, δ and the info lines, undated" \
     "$(render 'mini nologs')"$'\n' "$want"
 
 check "mini beats full" "$(render 'full mini nologs')"$'\n' "$want"
@@ -51,42 +46,46 @@ want+=$'\n    $ a log line\n'
 check "mini alone keeps the logs" "$(render mini)"$'\n' "$want"
 
 # the trailing . keeps the blank line that $(...) would strip
-want="v qB  .rc (v9.9.9) · $user@box · 42 ms"$'\n\n.'
-check "tiny nologs: head, version, identity, time; no blank above" \
+want=$'v qB  SYSTEM\n      .rc #42 ms\n\n.'
+check "tiny nologs: head and the info lines; no blank above" \
     "$(render 'tiny nologs'; echo .)" "$want"
 
 check "tiny beats mini and full" \
     "$(render 'tiny mini full nologs'; echo .)" "$want"
 
-want="v qB  .rc (v9.9.9) · $user@box · 42 ms"
-want+=$'\n\n    $ a log line\n\n.'
+want=$'v qB  SYSTEM\n      .rc #42 ms\n\n    $ a log line\n\n.'
 check "tiny alone keeps the logs, no blank above" \
     "$(render tiny; echo .)" "$want"
 
-want="v (qB,0)  .rc (v9.9.9) · $user@box · 42 ms"$'\n\n.'
+want=$'v (qB,0)  SYSTEM\n          .rc #42 ms\n\n.'
 check "tiny: the head with its symbol, when the mascot names one" \
     "$(render 'tiny nologs' 'v (qB,0)'; echo .)" "$want"
 
-want="\$_  .rc (v9.9.9) · $user@box · 42 ms"$'\n\n.'
+want=$'$_  SYSTEM\n    .rc #42 ms\n\n.'
 check "tiny nomascot: \$_ for the head" \
     "$(render 'tiny nomascot nologs'; echo .)" "$want"
 
 check "unset: tiny nomascot nologs" "$(render ''; echo .)" "$want"
 
-want="\$_  .rc (v9.9.9) · $user@box · 42 ms"
-want+=$'\n\n    $ a log line\n\n.'
+check "root: #_ for the head" \
+    "$(render 'tiny nomascot nologs' '' root; echo .)" "${want/\$_/#_}"
+
+want=$'$_  SYSTEM\n    .rc #42 ms\n\n    $ a log line\n\n.'
 check "tiny nomascot keeps the logs" \
     "$(render 'tiny nomascot'; echo .)" "$want"
 
-want=$'\n'"  \$_  $user@box"$'\n'
-want+=$'      .rc (v9.9.9) · 42 ms · local\n'
+want=$'\n  $_  SYSTEM\n      .rc #42 ms\n'
 check "mini nomascot: \$_ for the head and its δ" \
     "$(render 'mini nomascot nologs')"$'\n' "$want"
 
-want=$'\n'"  \$_  $user@box"$'\n'"      Mon 01 Jan"$'\n'
-want+=$'      .rc (v9.9.9) · 42 ms · local\n'
-check "nomascot: \$_ beside the info lines" \
-    "$(render 'nomascot nologs')"$'\n' "$want"
+check "nomascot: \$_ beside the info lines, dated" \
+    "$(render 'nomascot nologs')"$'\n' "$want"$'      DATE\n'
+
+check "full: the info lines beside the mascot, dated" \
+    "$(render 'full nologs' | sed -E 's/^.{21}//' | sed '/^ *$/d')" \
+    $'SYSTEM\n.rc #42 ms\nDATE'
+
+check "off: nothing" "$(render off; echo .)" "."
 
 week="$(zsh -f -c '
     source "$1/zsh/banner.zsh"
@@ -108,32 +107,32 @@ check "week: one δ row a day, the head over the middle cell" \
 info() {
     ISGRC="$1" zsh -f -c '
         source "$1/zsh/banner.zsh"
-        info_shell
-        info_date
-        print -rl -- "${_banner_info_lines[@]}"
-    ' _ "$repo"
+        BANNER_LOG_FUNCS=( info_system info_shell info_origin info_date )
+        zmodload zsh/datetime
+        [[ -n $2 ]] && _banner_startup_ms=$2
+        BANNER_MODE="tiny nomascot nologs" banner_render
+    ' _ "$repo" "${2-}" | sed $'s/\e\\[[0-9;]*m//g'
 }
-host="$(zsh -f -c 'print -r -- ${HOST%%.*}')"
+system="$(uname -sr) ($(id -un)@$(zsh -f -c 'print -P %m'))"
 mkdir "$tmp/rc"
 echo 9.9.9 > "$tmp/rc/VERSION"
-want="%B%n%b@$host"$'\n'".rc %F{244}(v9.9.9)%f · local"$'\n'
-want+="%D{%a %d %b %Y · %H:%M}"
-check "local: user@host, version and kind on the shell line, the date" \
-    "$(info "$tmp/rc")" "$want"
+# off a terminal, as in CI, there is no tty to name
+got="$(info "$tmp/rc" 42 | sed -E 's/ \((tty|pts)[^)]*\)$//')"
+check "local: the system and user@host, version and time, no origin" \
+    "$got" "\$_  $system"$'\n    .rc 9.9.9 #42 ms'
 
-want="%B%n%b@$host"$'\n'"local"$'\n'"%D{%a %d %b %Y · %H:%M}"
-check "no VERSION: the shell line drops the version" \
-    "$(info "$tmp")" "$want"
+check "no VERSION, no time: the bare .rc" \
+    "$(info "$tmp" | sed -n 2p)" "    .rc"
 
-# line 4 is the date, left out so a minute turning over can't fail the test
 redraw="$(ISGRC="$tmp/rc" BANNER_MODE=tiny zsh -f -c '
     mkdir -p $ISGRC/zsh && cp "$1/zsh/banner.zsh" $ISGRC/zsh/
     source $ISGRC/zsh/banner.zsh
-    zmodload zsh/datetime; typeset -gF _BANNER_T0=$EPOCHREALTIME
     rcbanner nomascot nologs
     print -r -- "mode $BANNER_MODE"
-' _ "$repo" | sed -e $'s/\e\\[[0-9;]*m//g' -e 4d)"
-want=$'\n'"  \$_  $user@$host"$'\n'"      .rc (v9.9.9) · local"$'\n\n'"mode tiny"
+' _ "$repo" | sed -e $'s/\e\\[[0-9;]*m//g' -e 's/ (tty[^)]*)$//' \
+    -e 's/ (pts[^)]*)$//' -e 's/20[0-9][0-9] ..:..$/DATE/')"
+want=$'\n'"  \$_  $system"$'\n      .rc 9.9.9\n'
+want+="      $(LC_ALL=C date '+%a %d %b') DATE"$'\n\nmode tiny'
 check "rcbanner: redraws in the modes given, leaves BANNER_MODE" \
     "$redraw" "$want"
 
@@ -162,13 +161,15 @@ redraw_week() {
 
 want=""
 for head in '(qA,0)' '(qB,0)' '(qA,1)' '(qC,0)' '(qB,1)' '(qC,1)' HALT; do
-    want+="v $head  .rc (v9.9.9) · $user@$host · 42 ms"$'\n\n'
+    want+="v $head  $system"$'\n'
+    want+="$(printf '%*s' $((${#head} + 4)) '').rc 9.9.9 #42 ms"$'\n\n'
 done
 check "rcbanner week: a frame a day, Monday to Sunday, the startup time" \
-    "$(redraw_week week tiny nologs; echo .)" "$want."
+    "$(redraw_week week tiny nologs |
+        sed -E 's/ \((tty|pts)[^)]*\)$//'; echo .)" "$want."
 
 # the date and weekday of each frame, from the line nomascot puts it on
-dates="$(redraw_week nomascot week | sed -n 's/^      \(.*\) · ..:..$/\1/p')"
+dates="$(redraw_week nomascot week | sed -n 's/^      \(.*\) ..:..$/\1/p' | grep -v rc)"
 want="$(zsh -f -c '
     zmodload zsh/datetime
     strftime -s dow %u $EPOCHSECONDS; strftime -s hour %H $EPOCHSECONDS
@@ -179,24 +180,28 @@ want="$(zsh -f -c '
 ')"
 check "rcbanner week: each frame dated its day of this week" "$dates" "$want"
 
-kind="$(SUDO_USER=root zsh -f -c '
-    source "$1/zsh/banner.zsh"
-    _banner_sudo_origin() { }
-    banner_session_info
-' _ "$repo")"
-check "sudo on a local box: via, no kind" "$kind" "via root"
-
-net() {
-    SSH_CONNECTION="$1" zsh -f -c '
+# origin <env assignment>...: info_origin's line, utmp and Tailscale faked
+origin() {
+    env -u SSH_CONNECTION -u SSH_TTY -u SUDO_USER -u ISG_SSH_FROM "$@" \
+        zsh -f -c '
         source "$1/zsh/banner.zsh"
-        banner_net_info; banner_session_info
+        _banner_sudo_origin() { print -r -- "$FAKE_UTMP" }
+        path=()
+        info_origin
+        print -rl -- "${_banner_info_lines[@]}"
     ' _ "$repo"
 }
-check "ssh over vsock: no addresses, kind ssh" \
-    "$(net 'UNKNOWN 65535 UNKNOWN 65535')" "ssh"
-check "ssh over tcp: both addresses" \
-    "$(net '10.0.0.2 51000 10.0.0.1 22' | head -1)" \
-    "10.0.0.1 · ssh from 10.0.0.2"
+tcp='SSH_CONNECTION=10.0.0.2 51000 10.0.0.1 22'
+check "origin: nothing in a local shell" "$(origin)" ""
+check "origin: ssh, from a named peer" \
+    "$(origin "$tcp" ISG_SSH_FROM=mac)" "ssh from mac (10.0.0.2)"
+check "origin: ssh, from an address" "$(origin "$tcp")" "ssh from 10.0.0.2"
+check "origin: ssh over vsock, no address" \
+    "$(origin 'SSH_CONNECTION=UNKNOWN 65535 UNKNOWN 65535')" "ssh"
+check "origin: sudo on a local box" "$(origin SUDO_USER=isg)" "sudo from isg"
+check "origin: sudo over ssh, a forged peer name ignored" \
+    "$(origin SUDO_USER=isg FAKE_UTMP=10.0.0.2 ISG_SSH_FROM=forged)" \
+    "sudo from isg, ssh from 10.0.0.2"
 
 mkdir -p "$tmp/bin"
 cat > "$tmp/bin/orchbus" <<'EOF'
@@ -220,10 +225,10 @@ json="[$(pane CC rc/main:1 '[!]'),$(pane CC 'my box:4' '[=]'),"
 json+="$(pane CC rc/main:2 '[*]'),$(pane CX rc/main:3 '[.]'),"
 json+="$(pane CC 'my box:5' '[!]')]"
 check "claude: Claude Code panes by state, worst first, on their server" \
-    "$(claude_log tiny "$json")" "cc · [!] 2  [*] 1  [=] 1 · default"
+    "$(claude_log tiny "$json")" $'cc\t[!] 2  [*] 1  [=] 1 (default)'
 
-want=$'cc · [!] 2  [*] 1  [=] 1 · default\ncc · [!] 1  [*] 1        · rc/main'
-want+=$'\ncc · [!] 1  [=] 1        · my box'
+want=$'cc\t[!] 2  [*] 1  [=] 1 (default)\ncc\t[!] 1  [*] 1        (rc/main)'
+want+=$'\ncc\t[!] 1  [=] 1        (my box)'
 check "claude long: then a line per session" \
     "$(claude_log 'tiny long' "$json")" "$want"
 
@@ -254,7 +259,7 @@ tmux_log() {
     ' _ "$repo"
 }
 check "tmux: a server with its attached session" \
-    "$(tmux_log tiny)" "tm · a:1 (rc*)"
+    "$(tmux_log tiny)" $'tm\ta:1 (rc*)'
 
 rm -f "$tmp/bin/tmux-calls"
 tmux_log 'tiny nologs' >/dev/null
@@ -276,9 +281,9 @@ mkdir -p "$tmp/cache/zsh"
 printf 'o/%s\t%s\n' a '[✓]' long-name '[!]' a '[✓]' a '[c]' long-name '[!]' \
     > "$tmp/cache/zsh/pr"
 check "pr: counts worst first, with the list's age" \
-    "$(pr_log full)" "pr · [!] 2  [c] 1  [✓] 2 · 0m"
+    "$(pr_log full)" $'pr\t[!] 2  [c] 1  [✓] 2 (0m)'
 
-want=$'pr · [c] 1  [✓] 2 · a · 0m\npr · [!] 2        · long-name'
+want=$'pr\t[c] 1  [✓] 2  a (0m)\npr\t[!] 2         long-name'
 check "pr long: a line per repo, as pr sorts them, the age on the first" \
     "$(pr_log 'full long')" "$want"
 
@@ -289,18 +294,19 @@ check "pr: a cache from before repos were saved shows nothing" \
 check "pr: no line when no log is shown" "$(pr_log 'tiny nologs')" ""
 
 aligned="$(BANNER_MODE='tiny nomascot' zsh -f -c '
+    setopt prompt_subst
     source "$1/zsh/banner.zsh"
     BANNER_LOG_FUNCS=( fake_logs )
     fake_logs() {
-        banner_log "tm · a:1"
-        banner_log "ssh · k · loaded"
-        banner_log "Identity added: x · y"
-        banner_log "100%"
+        banner_log tm "a:1"
+        banner_log ssh "k (loaded)"
+        banner_log "Identity added: x"
+        banner_log "100% \$(echo ran)"
     }
     banner_render
 ' _ "$repo" | sed -e $'s/\e\\[[0-9;]*m//g' -e 1,2d)"
-want=$'    $ tm  · a:1\n    $ ssh · k · loaded'
-want+=$'\n    $ Identity added: x · y\n    $ 100%'
-check "logs: one-word labels padded so the dots line up" "$aligned" "$want"
+want=$'    $ tm   a:1\n    $ ssh  k (loaded)'
+want+=$'\n    $ Identity added: x\n    $ 100% $(echo ran)'
+check "logs: labels padded, the text taken literally" "$aligned" "$want"
 
 exit "$fail"
