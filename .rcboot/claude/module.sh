@@ -11,13 +11,13 @@ for f in CLAUDE.md settings.json keybindings.json statusline-command.sh \
     link "claude/$f" "$HOME/.claude/$f"
 done
 
-# An older git ignores hooks set in its config, so pushes would go ungated.
+# An older git ignores hooks set in its config, so no push would be reviewed.
 ensure_review_gate() {
     if git hook list pre-push 2>/dev/null | grep -qx review-gate; then
-        echo "[OK] git runs the review gate before a push"
+        echo "[OK] git saves what Claude pushes for a review"
     else
         echo "[FAIL] git $(git version | cut -d ' ' -f 3) does not run the" \
-            "review gate: update git, or link git/.gitconfig"
+            "review hook: update git, or link git/.gitconfig"
         return 1
     fi
 }

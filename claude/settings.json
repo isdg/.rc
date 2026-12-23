@@ -83,17 +83,6 @@
         ]
       }
     ],
-    "SubagentStop": [
-      {
-        "matcher": "isg-skills:refuter",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash ~/.claude/hooks/review-gate.sh record"
-          }
-        ]
-      }
-    ],
     "UserPromptSubmit": [
       {
         "hooks": [
@@ -105,6 +94,15 @@
       }
     ],
     "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/review-gate.sh remind"
+          }
+        ]
+      },
       {
         "matcher": "EnterPlanMode",
         "hooks": [
