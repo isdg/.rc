@@ -12,7 +12,7 @@
 -- (by physical keycode, so Shift doesn't change matching) and a single ~60fps
 -- ticker posts the scroll. Two pacings, because the two kinds of target measure
 -- scrolling in different units — lines in a terminal, pixels everywhere else;
--- see the tunables. A colored border around the screen under the pointer, or
+-- see the tunables. A colored border around the focused window's screen, or
 -- around the window in a splits layout, is the mode indicator (like Homerow),
 -- click/scroll-through so it never eats events.
 
@@ -61,6 +61,8 @@ local border        -- hs.canvas indicator
 local savedPos      -- pointer position to put back on exit
 local lineMode      -- true while the target scrolls by lines (a terminal)
 local lineDebt = {} -- direction -> fractional line carried to the next frame
+local aiming        -- the tmux lookup in flight, nil once the pointer is set
+local aimTimer      -- gives up on that lookup
 local shiftHeld     -- Shift state, tracked from the tap's own flagsChanged
 
 -- Aiming the pointer ---------------------------------------------------------
@@ -93,18 +95,18 @@ end
 -- So pick by attachment. A socket with an attached client is a terminal someone
 -- is sitting in front of, and the most recently active of those is the front
 -- window. Sockets with no client (stale servers, the -L probe leftovers of a
--- debugging session) score nothing and drop out.
-local function tmuxSocket(bin)
-    local out = hs.execute(([[
-        for s in "${TMUX_TMPDIR:-/tmp}"/tmux-$(id -u)/*; do
-            [ -S "$s" ] || continue
-            a=$(%s -S "$s" list-clients -F '#{client_activity}' 2>/dev/null | sort -rn | head -1)
-            [ -n "$a" ] && echo "$a $s"
-        done | sort -rn | head -1 | cut -d' ' -f2-
-    ]]):format(bin))
-    local sock = out and out:match("^%s*(.-)%s*$")
-    return (sock ~= "" and sock) or nil
-end
+-- debugging session) print nothing and drop out. All are asked at once: one
+-- after another, some 25 stale sockets took 0.2 s.
+-- window_* rather than client_*: the grid without the status row, which
+-- paneCells() adds back.
+local LOOKUP = [[
+    for s in "${TMUX_TMPDIR:-/tmp}"/tmux-$(id -u)/*; do
+        [ -S "$s" ] && "$0" -S "$s" list-clients -F "$1" 2>/dev/null &
+    done | sort -rn | head -1
+]]
+local FORMAT = "#{client_activity} #{pane_left} #{pane_top} #{pane_width} " ..
+    "#{pane_height} #{window_width} #{window_height} #{status}"
+local AIM_TIMEOUT = 0.5 -- a hung tmux server must not hold the keys
 
 -- Repo root, from ~/.hammerspoon's own symlink target — the trick .tmux.conf
 -- uses to find the same root. Resolved rather than joined with "..": open(2)
@@ -139,26 +141,13 @@ local function ghosttyPadding()
     return px, py
 end
 
--- Active pane rect and the whole grid, in cells. window_* rather than client_*:
--- the client formats resolve to empty for a command run outside a client, which
--- is exactly what we are. status is a row the window does not cover, so add it
--- back to get the client's row count (status-position is tmux's default bottom,
--- so pane_top still counts from the top of the terminal either way).
--- Which client this answers for is tmux's "most recently used", i.e. the window
--- just typed in — the front one, in every case that matters here. Two Ghostty
--- windows on different sessions can disagree; the aim then stays inside the
--- front window, so the scroll still lands on it, just possibly the wrong pane.
-local function tmuxPaneCells()
-    local bin = tmux()
-    if not bin then return nil end
-    local sock = tmuxSocket(bin)
-    if not sock then return nil end
-    local fmt = "#{pane_left} #{pane_top} #{pane_width} #{pane_height} " ..
-                "#{window_width} #{window_height} #{status}"
-    local out = hs.execute(bin .. " -S '" .. sock .. "' display -p '" .. fmt .. "' 2>/dev/null")
-    if not out then return nil end
+-- Active pane rect and the whole grid, in cells, from a LOOKUP line. status is
+-- a row the window does not cover, so add it back to get the client's row count
+-- (status-position is tmux's default bottom, so pane_top still counts from the
+-- top of the terminal either way).
+function M.paneCells(out)
     local l, t, w, h, gw, gh, status =
-        out:match("(%d+) (%d+) (%d+) (%d+) (%d+) (%d+) (%a+)")
+        out:match("^%d+ (%d+) (%d+) (%d+) (%d+) (%d+) (%d+) (%a+)")
     if not l then return nil end
     local rows = tonumber(gh) + (status == "on" and 1 or 0)
     return tonumber(l), tonumber(t), tonumber(w), tonumber(h), tonumber(gw), rows
@@ -171,29 +160,54 @@ local function moveTo(p)
     hs.eventtap.event.newMouseEvent(hs.eventtap.event.types.mouseMoved, p):post()
 end
 
-local function warpToFocus()
-    local win = hs.window.frontmostWindow()
+local function paneCentre(f, out)
+    local l, t, w, h, cols, rows = M.paneCells(out)
+    if not l then return nil end
+    local px, py = ghosttyPadding()
+    -- Cell size from the padded content box. cols = floor(usable/cell),
+    -- so usable/cols overshoots by under one cell; harmless when the aim
+    -- point is the pane's CENTRE, which leaves half a pane of slack.
+    local cw, ch = (f.w - 2 * px) / cols, (f.h - 2 * py) / rows
+    return { x = f.x + px + (l + w / 2) * cw, y = f.y + py + (t + h / 2) * ch }
+end
+
+local function cancelAim()
+    if aimTimer then aimTimer:stop() aimTimer = nil end
+    local task = aiming
+    aiming = nil
+    if task then task:terminate() end
+end
+
+-- The tmux lookup runs beside the mode, never in front of it: the border and
+-- the keys are live at once, and tick() holds the scroll until the aim lands.
+local function warpToFocus(win)
+    lineMode = false
     if not win then return end
+    savedPos = hs.mouse.absolutePosition()
     local f = win:frame()
-    local x, y = f.x + f.w / 2, f.y + f.h / 2 -- any other app: centre of window
+    local centre = { x = f.x + f.w / 2, y = f.y + f.h / 2 }
 
     local app = win:application()
     lineMode = app and app:bundleID() == GHOSTTY
-    if lineMode then
-        local l, t, w, h, cols, rows = tmuxPaneCells()
-        if l then
-            local px, py = ghosttyPadding()
-            -- Cell size from the padded content box. cols = floor(usable/cell),
-            -- so usable/cols overshoots by under one cell; harmless when the aim
-            -- point is the pane's CENTRE, which leaves half a pane of slack.
-            local cw, ch = (f.w - 2 * px) / cols, (f.h - 2 * py) / rows
-            x = f.x + px + (l + w / 2) * cw
-            y = f.y + py + (t + h / 2) * ch
-        end
-    end
+    local bin = lineMode and tmux()
+    if not bin then return moveTo(centre) end
 
-    savedPos = hs.mouse.absolutePosition()
-    moveTo({ x = x, y = y })
+    local task
+    task = hs.task.new("/bin/sh", function(_, out)
+        if aiming ~= task then return end -- left the mode, or timed out
+        aiming = nil
+        cancelAim()
+        moveTo(paneCentre(f, out) or centre)
+    end, { "-c", LOOKUP, bin, FORMAT })
+    aiming = task
+    if not task:start() then
+        aiming = nil
+        return moveTo(centre)
+    end
+    aimTimer = hs.timer.doAfter(AIM_TIMEOUT, function()
+        cancelAim()
+        moveTo(centre)
+    end)
 end
 
 local function restorePointer()
@@ -209,6 +223,7 @@ end
 -- two kinds of target measure scrolling differently — lines in a terminal (see
 -- LINE_RATE above), pixels everywhere else. Shift is "fast" in both.
 local function tick()
+    if aiming then return end
     local fast = shiftHeld
     for name in pairs(held) do
         local d = DIRS[name]
@@ -229,13 +244,13 @@ local function tick()
     end
 end
 
--- Border indicator on the screen under the pointer, or on a splits member's
+-- Border indicator on the focused window's screen, or on a splits member's
 -- own frame, since the screen's would not say which tile scrolls. No mouse
 -- callbacks, so it lets scroll events fall through to the app.
-local function showBorder()
-    local screen = hs.mouse.getCurrentScreen() or hs.screen.mainScreen()
+local function showBorder(win)
+    local screen = win and win:screen() or hs.mouse.getCurrentScreen()
+        or hs.screen.mainScreen()
     local f = screen:fullFrame()
-    local win = hs.window.frontmostWindow()
     if win and splits.member(win:id()) then f = win:frame() end
     border = hs.canvas.new(f)
     border[1] = {
@@ -260,9 +275,6 @@ end
 local function start()
     held = {}
     lineDebt = {}
-    -- Before anything else: the pointer decides where the scrolling lands, and
-    -- showBorder() reads it too, so the indicator follows the same window.
-    warpToFocus()
     shiftHeld = false
     -- flagsChanged is in the list for Shift alone: it is the ONLY event a bare
     -- modifier generates, so without it the tap never learns Shift went down
@@ -287,14 +299,17 @@ local function start()
             return false -- pass everything else through (esc/q/i handled by modal)
         end)
     tap:start()
+    local win = hs.window.frontmostWindow()
+    showBorder(win)
+    warpToFocus(win)
     ticker = hs.timer.doEvery(INTERVAL, tick)
-    showBorder()
 end
 
 local function stop()
     if tap then tap:stop(); tap = nil end
     if ticker then ticker:stop(); ticker = nil end
     held = {}
+    cancelAim()
     hideBorder()
     restorePointer()
 end
