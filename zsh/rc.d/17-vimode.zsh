@@ -155,6 +155,9 @@ add-zsh-hook zshaddhistory _run_help_unlogged
 
 # Cursor shape per mode; VI_MODE picks the isg prompt caret (isg.zsh-theme).
 VI_MODE=ins
+# Before the prompt is drawn: zle-line-init runs after, too late for the caret.
+_vi_mode_reset() { VI_MODE=ins }
+add-zsh-hook precmd _vi_mode_reset
 
 function zle-keymap-select {
    case $KEYMAP in
@@ -164,7 +167,7 @@ function zle-keymap-select {
    esac
    zle reset-prompt
 }
-function zle-line-init { VI_MODE=ins; print -n '\e[6 q' }
+function zle-line-init { print -n '\e[6 q' }
 function zle-line-finish { print -n '\e[2 q' }
 zle -N zle-keymap-select
 zle -N zle-line-init

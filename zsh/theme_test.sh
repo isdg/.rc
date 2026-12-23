@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Expands the theme's caret as the prompt does, in each vi mode and colour
-# mode, for a user and for root.
+# mode, for a user and for root; then types into an interactive zsh with
+# rc.d/17-vimode.zsh and checks the caret each new line starts with.
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -34,5 +35,36 @@ done
 check "no vi mode: the normal caret" "%" "$(caret someone '' dark)"
 check "root: insert" "@" "$(caret root ins dark)"
 check "root: normal" "#" "$(caret root cmd dark)"
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+cat > "$tmp/.zshrc" <<EOF
+source "$repo/zsh/rc.d/01-options.zsh"
+source "$repo/zsh/rc.d/17-vimode.zsh"
+source "$repo/zsh/isg.zsh-theme"
+PROMPT='caret=\$(__isg::current_caret)='
+EOF
+
+cat > "$tmp/drive.zsh" <<'EOF'
+zmodload zsh/zpty
+zpty sh 'zsh -i'
+zpty -r sh out '*caret=*=*'
+zpty -wn sh $'\e'
+zpty -r sh out '*caret=*%*=*'
+zpty -wn sh $1
+zpty -r sh out '*caret=*=*'
+print -r -- $out
+zpty -d sh
+EOF
+
+# fresh <key>: Esc, then the key; the caret of the line that follows.
+fresh() {
+    HOME="$tmp" ZDOTDIR="$tmp" zsh -f "$tmp/drive.zsh" "$1" |
+        sed $'s/\e\\[[0-9;?]*[a-zA-Z]//g' |
+        sed -n 's/.*caret=\(.\)=.*/\1/p' | tail -1
+}
+
+check "Enter in normal: the next line is insert" ">" "$(fresh $'\r')"
+check "Ctrl+C in normal: the next line is insert" ">" "$(fresh $'\x03')"
 
 [ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }
