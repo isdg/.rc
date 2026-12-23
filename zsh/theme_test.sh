@@ -36,20 +36,25 @@ check "root: insert" "#" "$(caret root ins dark)"
 check "root: normal" "@" "$(caret root cmd dark)"
 
 user_info() {
-    env -u SSH_TTY -u SSH_CONNECTION "$@" zsh -f -c '
+    env -u SSH_TTY -u SSH_CONNECTION -u SUDO_USER "$@" zsh -f -c '
         source "$1/zsh/isg.zsh-theme"
+        [[ -n $FAKE_TTY ]] && TTY=$FAKE_TTY
         [[ -n $AS ]] && USER=$AS
-        print -rP -- "$(__isg::user_info)"
+        print -rP -- "[$(__isg::user_info)]"
     ' _ "$repo"
 }
 me="$(id -un)" host="$(zsh -f -c 'print -P %m')"
-red=$'\e[31m' off=$'\e[39m'
+own="$(mktemp)"
 if [ "$(id -u)" != 0 ]; then
-    check "user: the name" "$me " "$(user_info A=)"
-    check "user: with the host over ssh" "$me@$host " \
-        "$(user_info SSH_TTY=x)"
+    check "user: nothing in your own shell" "[]" "$(user_info FAKE_TTY="$own")"
+    check "user: named on another user's tty" "[@$me ]" \
+        "$(user_info FAKE_TTY=/)"
 fi
-check "user: red for root" "$red$me$off " "$(user_info AS=root)"
+check "user: named under sudo, on a tty of its own" "[@$me ]" \
+    "$(user_info FAKE_TTY="$own" SUDO_USER=other)"
+check "user: named for root" "[@$me ]" "$(user_info FAKE_TTY="$own" AS=root)"
+check "user: with the host over ssh" "[$me@$host ]" "$(user_info SSH_TTY=x)"
+rm "$own"
 
 tmp="$(cd "$(mktemp -d)" && pwd -P)"
 trap 'rm -rf "$tmp"' EXIT

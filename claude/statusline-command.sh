@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # statusLine command for Claude Code — mirrors the prompt built by
-# zsh/isg.zsh-theme's PROMPT (venv → dir → git, then user → insert caret).
+# zsh/isg.zsh-theme's PROMPT (venv → user → dir → git → insert caret).
 # Kept in sync with that theme by hand — when the prompt changes, change here.
 
 input=$(cat)
@@ -13,10 +13,14 @@ if [[ -n "$VIRTUAL_ENV" && ":$PATH:" == *":$VIRTUAL_ENV/bin:"* ]]; then
     venv="($(basename "$VIRTUAL_ENV")) "
 fi
 
-# user — mirrors __isg::user_info: with the host over ssh, red for root.
-user_info=$(id -un)
-[[ -n "$SSH_TTY" || -n "$SSH_CONNECTION" ]] && user_info+="@${HOSTNAME%%.*}"
-(( EUID == 0 )) && user_info=$'\033[31m'"$user_info"$'\033[0m'
+# user — mirrors __isg::user_info: with the host over ssh, or after sudo.
+# Not after su: that takes a tty, which a status line has none of.
+user_info=''
+if [[ -n "$SSH_TTY" || -n "$SSH_CONNECTION" ]]; then
+    user_info="$(id -un)@${HOSTNAME%%.*} "
+elif (( EUID == 0 )) || [[ -n "$SUDO_USER" ]]; then
+    user_info="@$(id -un) "
+fi
 
 # dir — mirrors __isg::current_dir: bold blue %~, and past $ISG_MAX_DIR_LEN
 # characters of $PWD the `%-1~ ... %2~` form instead. Both %-1~ and %2~ count
@@ -65,5 +69,5 @@ else
     caret=$'\033[30m>\033[0m'
 fi
 
-printf '%s\033[1;34m%s\033[0m %s\n%s %s ' \
-    "$venv" "$dir" "$git_status" "$user_info" "$caret"
+printf '%s%s\033[1;34m%s\033[0m %s\n%s ' \
+    "$venv" "$user_info" "$dir" "$git_status" "$caret"

@@ -20,7 +20,7 @@
 # ----------------------------------------------------------------------------
 
 PROMPT='$(__isg::top_line)
-$(__isg::user_info)$(__isg::current_caret) '
+$(__isg::current_caret) '
 
 PROMPT2='. '
 
@@ -32,7 +32,8 @@ __isg::top_line () {
   # here by padding; one column spare, as ZLE_RPROMPT_INDENT does.
   setopt localoptions extendedglob
   local left right lw rw
-  left="$(__isg::current_venv)$(__isg::current_dir) $(git_prompt_info)"
+  left="$(__isg::current_venv)$(__isg::user_info)$(__isg::current_dir)"
+  left+=" $(git_prompt_info)"
   right=${(%):-'%D{%Y-%m-%d %H:%M:%S %z}'}
   lw=${(m)#${${(%)left}//$'\e'\[[0-9;]#m/}}
   rw=${(m)#right}
@@ -82,11 +83,14 @@ __isg::current_dir () {
 }
 
 __isg::user_info () {
-  # Beside the caret, with the host over ssh; root's is red, as its caret.
-  local user='%n'
-  [[ -n "$SSH_TTY" || -n "$SSH_CONNECTION" ]] && user+='@%m'
-  __isg::is_root && user="%F{red}$user%f"
-  echo "$user "
+  # Nothing in your own local shell. su keeps the login user's tty, so one
+  # that isn't yours means you switched user; sudo may open a new one.
+  if [[ -n "$SSH_TTY" ]] || [[ -n "$SSH_CONNECTION" ]]; then
+    echo "%n@%m "
+  elif __isg::is_root || [[ -n "$SUDO_USER" ]] ||
+       [[ -n "$TTY" && ! -O "$TTY" ]]; then
+    echo "@%n "
+  fi
 }
 
 # ----------------------------------------------------------------------------
