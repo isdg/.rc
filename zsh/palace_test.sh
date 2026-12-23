@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs palace.zsh's shot, sw, dd, vc and rr on a throwaway vault with plc, an editor
+# Runs palace.zsh's shot, sw, dd, vv and rr on a throwaway vault with plc, an editor
 # stub recording what it opens: -i writes without opening, -o opens, and
 # -o alone opens the note at the last one, with -i at its end; a new one
 # is typed in past a blank line by nvim.
@@ -114,17 +114,17 @@ check "ww types one into the week" "$(run ww -t pr)" "<bar><-w><-t><pr>|"
 check "nn types one into a note" "$(run nn "my idea" -x a)" \
     "<bar><-n><my idea><-x><a>|"
 
-got=$(run vc)
-check "vc records, prints, opens nothing" "$got$(said)" "$today|<rec>"
-got=$(run vc -o -x "a b" -t pr)
-check "vc -o opens the note" "$got$(said)" \
+got=$(run vv)
+check "vv records, prints, opens nothing" "$got$(said)" "$today|<rec>"
+got=$(run vv -o -x "a b" -t pr)
+check "vv -o opens the note" "$got$(said)" \
     "|$today<-x><a b><-t><pr><rec>"
-check "vc -o opens it at its end" "$(cmd)" "+"
-got=$(run vc -wo "my memo.m4a")
-check "vc FILE transcribes it" "$got$(said)" \
+check "vv -o opens it at its end" "$(cmd)" "+"
+got=$(run vv -wo "my memo.m4a")
+check "vv FILE transcribes it" "$got$(said)" \
     "|$today<-w><file><my memo.m4a>"
-run vc -x -o >/dev/null
-check "vc -x takes the next word" "$(said)" "<-x><-o><rec>"
+run vv -x -o >/dev/null
+check "vv -x takes the next word" "$(said)" "<-x><-o><rec>"
 
 # An fzf that takes down its rows and picks the first matching $PICK.
 mkdir "$tmp/bin"

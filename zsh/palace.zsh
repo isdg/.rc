@@ -38,7 +38,7 @@
 #                               copier is `command dd`
 #   ww  [-x TEXT] [-t TAG]      the same, in the weekly note (plc bar -w)
 #
-#   vc  [FILE] [-w] [-o]        what you say, or FILE's speech, in the daily
+#   vv  [FILE] [-w] [-o]        what you say, or FILE's speech, in the daily
 #                               note: Enter stops; -w the weekly one, -o
 #                               opens it (plc voice)
 #
@@ -282,9 +282,9 @@ dd() { plc bar "$@"; }
 (( $+functions[compdef] )) && compdef -d dd
 ww() { plc bar -w "$@"; }
 
-# vc records until Enter, or transcribes FILE, and prints the note the text
+# vv records until Enter, or transcribes FILE, and prints the note the text
 # went to; -o opens it there, at its end, and bundles with -w (-wo, -ow).
-vc() {
+vv() {
    local -a args cmd=(rec)
    local open=0
    while (( $# )); do

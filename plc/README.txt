@@ -60,7 +60,7 @@ PIECES
                                 disk copier is `command dd`
     ww  [-x TEXT] [-t TAG]      the same, in the weekly note (plc bar -w)
 
-    vc  [FILE] [-w] [-o]        what you say, or FILE's speech, in the
+    vv  [FILE] [-w] [-o]        what you say, or FILE's speech, in the
                                 daily note: Enter stops; -w the weekly
                                 one, -o opens it (plc voice)
 
