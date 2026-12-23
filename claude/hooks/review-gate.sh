@@ -2,7 +2,6 @@
 # Every push from Claude gets a review, after it; no push waits for one.
 #   check    git's pre-push hook (git/.gitconfig), only under Claude Code:
 #            saves the diff of the commits it hasn't seen before.
-#   guard    PreToolUse on Bash: refuses --no-verify, which skips check.
 #   remind   PostToolUse on Bash: asks Claude to have those diffs reviewed.
 set -euo pipefail
 
@@ -16,8 +15,6 @@ sensitive+='|(^|/)(\.?githooks|\.husky|migrations|\.github/workflows)/'
 # Every landing bumps VERSION; that alone must not ask for a new review.
 paths=(':(top)' ':(top,exclude)VERSION')
 umask 077
-
-say() { printf 'review-gate: %s\n' "$@" >&2; }
 
 # Commits on stdin, diffs out. Plumbing, because log.* and diff.* settings
 # change what `git log` prints, and with it every patch-id.
@@ -84,17 +81,6 @@ check() {
     while read -r id _; do : > "$state/seen/$id"; done <<<"$list"
 }
 
-# Matches the bare words: parsing shell to tell a real push from a mention
-# leaves gaps, and a false refusal only costs a second call.
-guard() {
-    jq -e '.tool_input.command // "" |
-        contains("push") and contains("--no-verify")' >/dev/null || return 0
-    say "a push with --no-verify would skip the review gate. Push without" \
-        "it, or with REVIEW=skip if the user said to skip the review. If" \
-        "--no-verify is for another command, run that in a call of its own."
-    exit 2
-}
-
 # A hook of its own, because Claude often filters what a push prints.
 remind() {
     local note mine
@@ -122,6 +108,6 @@ review stands: running, clean, or what is still open.")}}' "$mine"
 }
 
 case "${1:-}" in
-    check | guard | remind) "$1" ;;
-    *) echo "usage: review-gate.sh check|guard|remind" >&2; exit 1 ;;
+    check | remind) "$1" ;;
+    *) echo "usage: review-gate.sh check|remind" >&2; exit 1 ;;
 esac

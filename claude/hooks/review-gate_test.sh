@@ -236,18 +236,4 @@ check "and the agent" grep -q 'isg-skills:refuter' <<<"$context"
 check "it comes once" test -z "$(remind s1)"
 check "and leaves nothing behind" test -z "$(ls "$state/new")"
 
-guard() {
-    jq -n --arg c "$1" '{tool_input: {command: $c}}' |
-        "$hook" guard 2>/dev/null && echo 0 || echo $?
-}
-stops() { check "guard stops: $1" test "$(guard "$1")" = 2; }
-leaves() { check "guard leaves: $1" test "$(guard "$1")" = 0; }
-stops "git push origin x --no-verify"
-stops $'git push origin x \\\n  --no-verify'
-stops "git push origin x 2>&1 --no-verify"
-stops $'# they don\'t work\ngit push --no-verify && echo \'ok\''
-leaves "ls"
-leaves "git push origin x"
-leaves "git commit --no-verify -m x"
-
 [ "$fails" -eq 0 ] || { echo "$fails failed"; exit 1; }

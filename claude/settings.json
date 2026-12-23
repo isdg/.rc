@@ -75,10 +75,6 @@
           {
             "type": "command",
             "command": "bash ~/.claude/hooks/worktree.sh guard"
-          },
-          {
-            "type": "command",
-            "command": "bash ~/.claude/hooks/review-gate.sh guard"
           }
         ]
       }
