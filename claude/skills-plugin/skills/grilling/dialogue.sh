@@ -13,48 +13,71 @@ else
     transcript="$1"
 fi
 
-# Only the user's own words count: no injected text (isMeta), no retelling
-# (compaction), no notification or other session's message posing as the
-# user, no command output; an approved plan's result repeats the plan.
+# An allowlist: a record counts as the user's only where Claude Code marks
+# it so (origin human, a rejection in toolUseResult), because any record
+# type it adds later must not speak for the user by default.
 jq -rs '
-    def body:
+    def text:
         (if type == "string" then . else map(.text? // empty) | join("\n")
          end)
         | gsub("<system-reminder>[\\s\\S]*?</system-reminder>"; "")
         | gsub("^\\s+|\\s+$"; "");
-    def noise:
-        test("^<(task-notification|local-command-std(out|err)"
-             + "|bash-std(out|err)|tool_use_error)>");
-    def line($who):
-        body | select(. != "" and (noise | not)) | "\($who): \(.)\n";
+    def line($who): text | select(. != "") | "\($who): \(.)\n";
+    def tag($name):
+        (capture("<\($name)>(?<v>[\\s\\S]*?)</\($name)>").v // "")
+        | text;
     def ids($tool):
         [.[] | select(.type == "assistant") | .message.content[]?
          | select(.type == "tool_use" and .name == $tool) | .id];
+    def rejection:
+        type == "string"
+        and (. == "User rejected tool use"
+             or startswith("Error: The user doesn'"'"'t want to proceed")
+             or startswith("The user doesn'"'"'t want to take this action"));
 
     ids("AskUserQuestion") as $asks
     | ids("ExitPlanMode") as $plans
     | .[]
-    | select((.type == "user" or .type == "assistant")
-             and (.isSidechain | not) and (.isMeta | not)
-             and (.isCompactSummary | not)
-             and (.origin.kind // "human") == "human")
-    | .type as $who
-    | .message.content
-    | if type == "string" then line($who)
-      else .[]
-        | if .type == "text" then .text | line($who)
-          elif .type == "tool_use" and .name == "AskUserQuestion" then
-            .input.questions
-            | map(.question,
-                  (.options // [] | map("  - \(.label)") | .[]))
-            | join("\n") | line("asked")
-          elif .type != "tool_result" then empty
-          elif .tool_use_id | IN($plans[]) then
-            if .is_error then .content | line("answered")
-            else "answered: plan approved\n" end
-          elif (.tool_use_id | IN($asks[]))
-               or (.content | body | startswith("The user doesn")) then
-            .content | line("answered")
+    | select((.isSidechain | not) and (.isMeta | not)
+             and (.isCompactSummary | not))
+    | if .type == "attachment" then
+        .attachment
+        | select(.type == "queued_command" and .commandMode == "prompt"
+                 and .origin.kind == "human")
+        | .prompt | line("user")
+      elif .type == "assistant" then
+        .message.content
+        | if type == "string" then line("assistant")
+          else .[]
+            | if .type == "text" then .text | line("assistant")
+              elif .type == "tool_use" and .name == "AskUserQuestion" then
+                .input.questions
+                | map(.question,
+                      (.options // [] | map("  - \(.label)") | .[]))
+                | join("\n") | line("asked")
+              else empty end
+          end
+      elif .type != "user" then empty
+      elif .origin.kind == "human" then .message.content | line("user")
+      elif (.message.content | type) == "string" then
+        .message.content
+        | if startswith("<command-name>") then
+            [tag("command-name"), tag("command-args")]
+            | map(select(. != "")) | join(" ") | line("user")
+          elif startswith("<bash-input>") then
+            "! " + tag("bash-input") | line("user")
+          else empty end
+      else
+        .toolUseResult as $result
+        | .message.content[]
+        | select(.type == "tool_result")
+        | if .is_error and ($result | rejection) then
+            .content | text | (split("the user said:")[1] // "") | text
+            | if . == "" then "answered: rejected\n"
+              else "answered: rejected: \(.)\n" end
+          elif .is_error then empty
+          elif .tool_use_id | IN($asks[]) then .content | line("answered")
+          elif .tool_use_id | IN($plans[]) then "answered: plan approved\n"
           else empty end
       end
 ' "$transcript"
