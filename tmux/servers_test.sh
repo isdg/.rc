@@ -104,4 +104,39 @@ wait "$pick" || status=$?
 check "pick moves the client" b "$(moved a)"
 check "pick succeeds after the move" 0 "$status"
 
+tmux -L outer send-keys C-b C-l
+check "prefix C-l goes back to the last server" a "$(moved b)"
+tmux -L outer send-keys C-b C-l
+check "prefix C-l again returns" b "$(moved a)"
+
+# A second terminal comes to b from elsewhere; the first still goes to a.
+tmux -L outer new-window -d "env -u TMUX tmux -L \"it's\" attach"
+first="$(client b)"
+on_quote() {
+    for _ in $(seq 50); do
+        [ -n "$(client "it's")" ] && break
+        sleep 0.1
+    done
+    client "it's"
+}
+second="$(on_quote)"
+servers_sh move "$second" "$tmp/tmux-$(id -u)/it's" b
+for _ in $(seq 50); do
+    [ "$(client b | wc -l)" -eq 2 ] && break
+    sleep 0.1
+done
+servers_sh last "$first" "$tmp/tmux-$(id -u)/b"
+for _ in $(seq 50); do
+    [ -n "$(client a)" ] && break
+    sleep 0.1
+done
+check "each terminal has its own last server" "$first" "$(client a)"
+servers_sh last "$second" "$tmp/tmux-$(id -u)/b"
+check "a quote in the last server's name" "$second" "$(on_quote)"
+
+tmux -L b kill-server
+tmux -L outer send-keys C-b C-l
+take "it's"
+check "the last server gone: the picker opens" "it's" "$(moved a)"
+
 [ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }

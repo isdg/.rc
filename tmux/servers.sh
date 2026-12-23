@@ -5,6 +5,7 @@
 #   servers.sh choose <client> <socket>    fzf over the others, then move
 #   servers.sh preview <name>              its sessions, over the newest pane
 #   servers.sh move <client> <socket> <name>
+#   servers.sh last <client> <socket>      back to the server it came from
 # switch-client cannot leave its server, so move detaches the client with -E,
 # which runs a client of the other server in the same terminal.
 set -eu
@@ -42,6 +43,8 @@ newest() { sessions "$1" | awk 'NR == 1 { print $2 }'; }
 move() {
     client="$1" here="$2" name="$3"
     sock="$(quote "$dir/$name")" target="$(quote "$(newest "$name")")"
+    # The client's name is its terminal's, so it is the same on both servers.
+    tmux -S "$dir/$name" set -g "@last_server_$client" "${here##*/}"
     tmux -S "$here" detach-client -t "$client" \
         -E "exec tmux -S $sock attach -t $target"
 }
@@ -58,6 +61,16 @@ pick() {
     tmux -S "$here" display-popup -c "$client" -E -w 100% -h 100% \
         "sh $(quote "$0") choose $(quote "$client") $(quote "$here")" ||
         [ $? -eq 129 ]
+}
+
+last() {
+    client="$1" here="$2"
+    name="$(tmux -S "$here" show -gqv "@last_server_$client")"
+    if [ -n "$name" ] && tmux -S "$dir/$name" has-session 2>/dev/null; then
+        move "$client" "$here" "$name"
+    else
+        pick "$client" "$here"
+    fi
 }
 
 preview() {
