@@ -6,10 +6,10 @@
 #   ┄┴─┴─┴─┴─┴─┴┄
 #   δ(q₀,0)=⟨B,1,R⟩
 #
-#     % tm  · *default:9 (rc*)
-#     % cc  · [!] 1  [*] 2  [=] 6
-#     % pr  · [!] 1  [✓] 4 · 2h
-#     % ssh · delos-new · ed25519 SHA256:x2/Eb39 · loaded
+#     $ tm  · *default:9 (rc*)
+#     $ cc  · [!] 1  [*] 2  [=] 6
+#     $ pr  · [!] 1  [✓] 4 · 2h
+#     $ ssh · delos-new · ed25519 SHA256:x2/Eb39 · loaded
 #
 # Modes
 #   BANNER_MODE holds words from three independent choices; unset, it is
@@ -23,7 +23,7 @@
 #              the .rc version, startup time and session kind
 #     tiny     one line: the head with the symbol it reads, .rc version,
 #              identity and startup time, with no blank line above it
-#   nomascot   the mascot's place goes to %_, in the prompt's directory blue
+#   nomascot   the mascot's place goes to $_, in the prompt's directory blue
 #   nologs     drops the logs
 #   long       the logs in detail: tm a line per client, cc and pr a line
 #              per session and per repo; without it, one line each
@@ -34,7 +34,7 @@
 #
 #   BANNER_MODE='nomascot nologs'
 #
-#     %_  isg@zsh
+#     $_  isg@zsh
 #         .rc (v0.11.0) · 77 ms · local
 #         Wed 11 Jun 2026 · 20:42
 #
@@ -45,7 +45,7 @@
 #
 #   BANNER_MODE='mini nomascot nologs'
 #
-#     %_  isg@zsh
+#     $_  isg@zsh
 #         .rc (v0.11.0) · 77 ms · local
 #
 #   BANNER_MODE='tiny nologs'
@@ -54,7 +54,7 @@
 #
 #   BANNER_MODE='tiny nomascot nologs' (the default)
 #
-#   %_  .rc (v0.11.0) · isg@zsh · 77 ms
+#   $_  .rc (v0.11.0) · isg@zsh · 77 ms
 #
 #   Without nologs, each keeps its logs below, as the banner above does.
 #
@@ -282,7 +282,8 @@ banner_render() {
     local -i i rows width nomascot off=${BANNER_INFO_OFFSET:-1}
     local fn mascot info line head label accent
     # the prompt's directory colour (isg.zsh-theme), so it follows tt
-    local prompt='%B%F{blue}%%_%f%b'
+    # %B splits $ from _: prompt_subst would expand $_, the last argument
+    local prompt='%F{blue}%B$%B_%f%b'
     local -a shell
     local -a mode=( ${=BANNER_MODE:-tiny nomascot nologs} )
     {
@@ -307,7 +308,7 @@ banner_render() {
             # the identity, then info_shell's line
             head="${(j: :)${=_banner_mascot[1]}}  ${_banner_mascot[-1]}"
             mascot="${accent}${head}%f"
-            (( nomascot )) && head='%_' mascot=$prompt
+            (( nomascot )) && head='$_' mascot=$prompt
             print -P -- "  ${mascot}  ${_banner_info_lines[1]}"
             info="${accent}(v$_banner_rc)%f"
             shell=( ${_banner_rc:+".rc $info"}
@@ -347,7 +348,7 @@ banner_render() {
                 label=${line%% · *}
                 [[ $label != $line && $label != *' '* ]] \
                     && line="${(r:width:)label} · ${line#* · }"
-                print -P -- "    %% ${line//\%/%%}"
+                print -P -- "    \$ ${line//\%/%%}"
             done
         fi
         print

@@ -13,6 +13,7 @@ unset SSH_CONNECTION SSH_TTY SUDO_USER _BANNER_T0
 
 render() {
     BANNER_MODE="$1" zsh -f -c '
+        setopt prompt_subst
         source "$1/zsh/banner.zsh"
         BANNER_LOG_FUNCS=( fake_shell fake_log )
         fake_shell() {
@@ -46,7 +47,7 @@ check "mini nologs: head, δ, identity, version, time and kind" \
 
 check "mini beats full" "$(render 'full mini nologs')"$'\n' "$want"
 
-want+=$'\n    % a log line\n'
+want+=$'\n    $ a log line\n'
 check "mini alone keeps the logs" "$(render mini)"$'\n' "$want"
 
 # the trailing . keeps the blank line that $(...) would strip
@@ -58,7 +59,7 @@ check "tiny beats mini and full" \
     "$(render 'tiny mini full nologs'; echo .)" "$want"
 
 want="v qB  .rc (v9.9.9) · $user@box · 42 ms"
-want+=$'\n\n    % a log line\n\n.'
+want+=$'\n\n    $ a log line\n\n.'
 check "tiny alone keeps the logs, no blank above" \
     "$(render tiny; echo .)" "$want"
 
@@ -66,25 +67,25 @@ want="v (qB,0)  .rc (v9.9.9) · $user@box · 42 ms"$'\n\n.'
 check "tiny: the head with its symbol, when the mascot names one" \
     "$(render 'tiny nologs' 'v (qB,0)'; echo .)" "$want"
 
-want="%_  .rc (v9.9.9) · $user@box · 42 ms"$'\n\n.'
-check "tiny nomascot: %_ for the head" \
+want="\$_  .rc (v9.9.9) · $user@box · 42 ms"$'\n\n.'
+check "tiny nomascot: \$_ for the head" \
     "$(render 'tiny nomascot nologs'; echo .)" "$want"
 
 check "unset: tiny nomascot nologs" "$(render ''; echo .)" "$want"
 
-want="%_  .rc (v9.9.9) · $user@box · 42 ms"
-want+=$'\n\n    % a log line\n\n.'
+want="\$_  .rc (v9.9.9) · $user@box · 42 ms"
+want+=$'\n\n    $ a log line\n\n.'
 check "tiny nomascot keeps the logs" \
     "$(render 'tiny nomascot'; echo .)" "$want"
 
-want=$'\n'"  %_  $user@box"$'\n'
+want=$'\n'"  \$_  $user@box"$'\n'
 want+=$'      .rc (v9.9.9) · 42 ms · local\n'
-check "mini nomascot: %_ for the head and its δ" \
+check "mini nomascot: \$_ for the head and its δ" \
     "$(render 'mini nomascot nologs')"$'\n' "$want"
 
-want=$'\n'"  %_  $user@box"$'\n'"      Mon 01 Jan"$'\n'
+want=$'\n'"  \$_  $user@box"$'\n'"      Mon 01 Jan"$'\n'
 want+=$'      .rc (v9.9.9) · 42 ms · local\n'
-check "nomascot: %_ beside the info lines" \
+check "nomascot: \$_ beside the info lines" \
     "$(render 'nomascot nologs')"$'\n' "$want"
 
 week="$(zsh -f -c '
@@ -132,7 +133,7 @@ redraw="$(ISGRC="$tmp/rc" BANNER_MODE=tiny zsh -f -c '
     rcbanner nomascot nologs
     print -r -- "mode $BANNER_MODE"
 ' _ "$repo" | sed -e $'s/\e\\[[0-9;]*m//g' -e 4d)"
-want=$'\n'"  %_  $user@$host"$'\n'"      .rc (v9.9.9) · local"$'\n\n'"mode tiny"
+want=$'\n'"  \$_  $user@$host"$'\n'"      .rc (v9.9.9) · local"$'\n\n'"mode tiny"
 check "rcbanner: redraws in the modes given, leaves BANNER_MODE" \
     "$redraw" "$want"
 
@@ -298,8 +299,8 @@ aligned="$(BANNER_MODE='tiny nomascot' zsh -f -c '
     }
     banner_render
 ' _ "$repo" | sed -e $'s/\e\\[[0-9;]*m//g' -e 1,2d)"
-want=$'    % tm  · a:1\n    % ssh · k · loaded'
-want+=$'\n    % Identity added: x · y\n    % 100%'
+want=$'    $ tm  · a:1\n    $ ssh · k · loaded'
+want+=$'\n    $ Identity added: x · y\n    $ 100%'
 check "logs: one-word labels padded so the dots line up" "$aligned" "$want"
 
 exit "$fail"
