@@ -7,4 +7,4 @@ else
     alias ls='ls --color=tty'
 fi
 alias grep='grep --color=auto --exclude-dir={.bzr,CVS,.git,.hg,.svn,.idea,.tox,.venv,venv}'
-alias history='fc -li 1'
+alias history='fc -l 1'
