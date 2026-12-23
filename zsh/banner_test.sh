@@ -46,7 +46,7 @@ check "mini nologs: head, δ, identity, version, time and kind" \
 
 check "mini beats full" "$(render 'full mini nologs')"$'\n' "$want"
 
-want+=$'\n    > a log line\n'
+want+=$'\n    % a log line\n'
 check "mini alone keeps the logs" "$(render mini)"$'\n' "$want"
 
 # the trailing . keeps the blank line that $(...) would strip
@@ -58,7 +58,7 @@ check "tiny beats mini and full" \
     "$(render 'tiny mini full nologs'; echo .)" "$want"
 
 want="v qB  .rc (v9.9.9) · $user@box · 42 ms"
-want+=$'\n\n    > a log line\n\n.'
+want+=$'\n\n    % a log line\n\n.'
 check "tiny alone keeps the logs, no blank above" \
     "$(render tiny; echo .)" "$want"
 
@@ -73,7 +73,7 @@ check "tiny nomascot: %_ for the head" \
 check "unset: tiny nomascot nologs" "$(render ''; echo .)" "$want"
 
 want="%_  .rc (v9.9.9) · $user@box · 42 ms"
-want+=$'\n\n    > a log line\n\n.'
+want+=$'\n\n    % a log line\n\n.'
 check "tiny nomascot keeps the logs" \
     "$(render 'tiny nomascot'; echo .)" "$want"
 
@@ -298,8 +298,8 @@ aligned="$(BANNER_MODE='tiny nomascot' zsh -f -c '
     }
     banner_render
 ' _ "$repo" | sed -e $'s/\e\\[[0-9;]*m//g' -e 1,2d)"
-want=$'    > tm  · a:1\n    > ssh · k · loaded'
-want+=$'\n    > Identity added: x · y\n    > 100%'
+want=$'    % tm  · a:1\n    % ssh · k · loaded'
+want+=$'\n    % Identity added: x · y\n    % 100%'
 check "logs: one-word labels padded so the dots line up" "$aligned" "$want"
 
 exit "$fail"

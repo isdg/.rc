@@ -6,10 +6,10 @@
 #   ┄┴─┴─┴─┴─┴─┴┄
 #   δ(q₀,0)=⟨B,1,R⟩
 #
-#     > tm  · *default:9 (rc*)
-#     > cc  · [!] 1  [*] 2  [=] 6
-#     > pr  · [!] 1  [✓] 4 · 2h
-#     > ssh · delos-new · ed25519 SHA256:x2/Eb39 · loaded
+#     % tm  · *default:9 (rc*)
+#     % cc  · [!] 1  [*] 2  [=] 6
+#     % pr  · [!] 1  [✓] 4 · 2h
+#     % ssh · delos-new · ed25519 SHA256:x2/Eb39 · loaded
 #
 # Modes
 #   BANNER_MODE holds words from three independent choices; unset, it is
@@ -347,7 +347,7 @@ banner_render() {
                 label=${line%% · *}
                 [[ $label != $line && $label != *' '* ]] \
                     && line="${(r:width:)label} · ${line#* · }"
-                print -P -- "    > ${line//\%/%%}"
+                print -P -- "    %% ${line//\%/%%}"
             done
         fi
         print
