@@ -41,8 +41,8 @@ selection-foreground = ffffff
 # widening the text column never shows up as a diff in this tracked one.
 # Larger padding = narrower text. Reload with cmd+shift+, to apply.
 config-file = width-active.conf
-# Likewise `wh` (12/120, `wh N`) writes window-padding-y into
-# height-active.conf. Optional: until the first `wh`, the 12 here holds,
+# Likewise `wy` (12/120, `wy N`) writes window-padding-y into
+# height-active.conf. Optional: until the first `wy`, the 12 here holds,
 # since an include loads after this file and wins.
 window-padding-y = 12
 config-file = ?height-active.conf

@@ -122,7 +122,7 @@ end
 -- the terminal grid. That inset is not a rounding detail here: padding.sh
 -- writes window-padding-x for the `wx` alias and it runs to hundreds of
 -- points — a quarter of the window on each side — so treating the frame as
--- the grid would aim the pointer outside the terminal entirely. `wh` writes
+-- the grid would aim the pointer outside the terminal entirely. `wy` writes
 -- window-padding-y the same way.
 local function ghosttyPadding()
     local dir = repoDir() .. "ghostty/"

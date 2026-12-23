@@ -1,6 +1,6 @@
 #!/bin/bash
 # Set or toggle Ghostty's window padding on one axis — the knob that decides
-# how wide (x) or tall (y) the text column is. Aliases: `wx` (x), `wh` (y).
+# how wide (x) or tall (y) the text column is. Aliases: `wx` (x), `wy` (y).
 #
 #   padding.sh x       -> toggle between the x presets (400 <-> 600)
 #   padding.sh y 80    -> any value you like, not just a preset
@@ -21,7 +21,7 @@ usage() {
 
 case "${1:-}" in
     x) PRESETS=(400 600); FILE=width-active.conf; alias_name=wx ;;
-    y) PRESETS=(12 120); FILE=height-active.conf; alias_name=wh ;;
+    y) PRESETS=(12 120); FILE=height-active.conf; alias_name=wy ;;
     *) usage ;;
 esac
 axis="$1"

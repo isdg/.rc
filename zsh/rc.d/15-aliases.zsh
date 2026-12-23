@@ -39,7 +39,7 @@ ost() { oui stat "$@"; }  # oui's recorded tests, as pst is plc stat
 alias tt='bash "${ISGRC:-$HOME/.rc}/sh/toggle_theme.sh"'
 alias ttd='tt'  # its old name, when tt alone kept the list back
 alias wx='bash "${ISGRC:-$HOME/.rc}/sh/padding.sh" x'  # ghostty padding-x
-alias wh='bash "${ISGRC:-$HOME/.rc}/sh/padding.sh" y'  # ghostty padding-y
+alias wy='bash "${ISGRC:-$HOME/.rc}/sh/padding.sh" y'  # ghostty padding-y
 alias rcversion='bash "${ISGRC:-$HOME/.rc}/sh/rcversion.sh"'
 
 # gjobs — cross-terminal "jobs". The `jobs` builtin only sees the current
