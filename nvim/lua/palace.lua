@@ -33,11 +33,35 @@ function M.owner(bufnr)
     end
 end
 
---- `[[name]]` for each note path, by basename as wikilinks resolve it.
-function M.links(paths)
-    return vim.tbl_map(function(path)
-        return ("[[%s]]"):format(vim.fn.fnamemodify(path, ":t:r"))
-    end, paths)
+-- What an @ may follow, what ends a bare name, and what it can't end in:
+-- plc's rule (plc-core/src/at.rs).
+local OPENERS = [[^[%s(%[{<"'*|]$]]
+local STOPS = [=[[%s%[%](){}<>"`|*,;\\]]=]
+local QUOTES = { "“", "”", "«", "»", "„" }
+
+local function fits(name)
+    for _, quote in ipairs(QUOTES) do
+        if name:find(quote, 1, true) then return false end
+    end
+    return name:find("^[%w_\128-\255]") ~= nil and not name:find(STOPS)
+        and not name:find("[.:!?'/#^]$")
+        and not (vim.endswith(name, "’") or vim.endswith(name, "…"))
+end
+
+--- Links to the note paths, by basename as plc resolves it, to go between
+--- the texts before and rest: `@name`, or `[[name]]` where that would not
+--- read back as the name.
+function M.links(paths, before, rest)
+    local opens = before == "" or before:sub(-1):find(OPENERS) ~= nil
+    local tail = rest:gsub("^[.:!?]+", "")
+    local ends = tail == "" or tail:sub(1, 1):find(STOPS) ~= nil
+    local out = {}
+    for i, path in ipairs(paths) do
+        local name = vim.fn.fnamemodify(path, ":t:r")
+        local bare = fits(name) and (i > 1 or opens) and (i < #paths or ends)
+        out[i] = (bare and "@%s" or "[[%s]]"):format(name)
+    end
+    return out
 end
 
 -- plc's stdout, or nil once its error is shown.
@@ -254,8 +278,13 @@ function M.link(after)
     local function put(paths)
         if #paths == 0 or not vim.api.nvim_win_is_valid(win) then return end
         vim.api.nvim_win_call(win, function()
-            vim.api.nvim_put({ table.concat(M.links(paths), " ") },
-                "c", after, true)
+            local line = vim.api.nvim_get_current_line()
+            local at = vim.api.nvim_win_get_cursor(0)[2]
+            if after and line ~= "" then
+                at = at + vim.str_utf_end(line, at + 1) + 1
+            end
+            local links = M.links(paths, line:sub(1, at), line:sub(at + 1))
+            vim.api.nvim_put({ table.concat(links, " ") }, "c", after, true)
         end)
     end
     local name = after and "link" or "link before"

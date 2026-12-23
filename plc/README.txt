@@ -92,7 +92,7 @@ PIECES
                                 shots taken last, 100 or N, and open it
                                 at the shot (plc recent lists them); -x
                                 TEXT or -t TAG keeps those with +TEXT or
-                                [[TAG]]
+                                @TAG
 
         pst [DD [MM [YY]] | +N | -N] [-f FORMAT]
                                 bytes written (plc stat): a day lists its
@@ -104,7 +104,7 @@ PIECES
 
    daily, weekly, shot, note, todo -n and isg pass plc's creation
    flags through: -x TEXT appends a filename postfix, -t TAG seeds a
-   [[TAG]] link. For dl, wk, sd and sw, TEXT stamps a block in the
+   @TAG link. For dl, wk, sd and sw, TEXT stamps a block in the
    day's or week's note instead, unless -n.
 
    plc cd [DIR] cds into the vault, or DIR inside it: a zsh function,
@@ -114,10 +114,10 @@ PIECES
    plc help lists them all.
 
 3. plc-lsp in nvim (nvim/lua/plugins/lsp.lua): attached to markdown
-   buffers under the vault only. gd follows the [[link]] under the cursor
+   buffers under the vault only. gd follows the @link under the cursor
    (to a note, a #heading, or a ledger name's line in .plc/config), gr
-   lists a link's uses or the note's backlinks, and typing [[ completes
-   note and ledger names.
+   lists a link's uses or the note's backlinks, and typing @ or [[
+   completes note and ledger names.
 
 4. nvim palace layer (nvim/rc.d/10-keys-plugins.lua): <leader><leader>p,
    then the zsh aliases above, typed the same and run with no arguments:
@@ -128,7 +128,7 @@ PIECES
    as in zsh: :Plc dl 27 09 25, :Plc ig -n; -l picks in fzf-lua, td -l
    too, and -L marks. tS / ts insert an "isg" timestamp / a bare one at
    the cursor, and a / A pick notes in fzf, newest first, and put
-   [[links]] to them after / before the cursor, as p and P paste;
+   @links to them after / before the cursor, as p and P paste;
    Ctrl+A there links the typed name instead, its note found or made in
    the triage as nt does (nvim/lua/palace.lua). Its tests need plc, and
    rg and fzf-lua for the links:

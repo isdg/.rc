@@ -197,7 +197,7 @@ return {
                 root_markers = { "build.zig", "build.zig.zon", ".git" },
             })
 
-            -- plc-lsp (~/plc) serves [[wikilink]] gd, gr and completion, so it
+            -- plc-lsp (~/plc) serves @link gd, gr and completion, so it
             -- attaches only to notes inside the vault (lua/palace.lua).
             local function palace_root(bufnr, on_dir)
                 local vault = require("palace").owner(bufnr)

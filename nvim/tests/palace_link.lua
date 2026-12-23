@@ -87,6 +87,36 @@ local ok, err = pcall(function()
     check("A: several picks go before the cursor, space-separated",
         line() == "[[two words]] [[old]]a[[дар]]b", line())
 
+    local function put(text, col, after, entries)
+        vim.api.nvim_set_current_line(text)
+        vim.api.nvim_win_set_cursor(0, { 1, col })
+        palace.link(after)
+        picked.actions.enter(entries, picked)
+        return line()
+    end
+    for _, case in ipairs({
+        { "", 0, true, { listed[1] }, "@дар" },
+        { "see ", 3, true, { listed[1], listed[3] }, "see @дар @old" },
+        { "see .", 4, false, { listed[3] }, "see @old." },
+        { "()", 0, true, { listed[3] }, "(@old)" },
+        { "x y", 2, false, { listed[3] }, "x [[old]]y" },
+        { "д ", 0, true, { listed[3] }, "д[[old]] " },
+        { "x ", 1, true, { listed[2], listed[3] }, "x [[two words]] @old" },
+    }) do
+        local got = put(unpack(case, 1, 4))
+        check(("bare where it reads back: %s"):format(case[5]),
+            got == case[5], got)
+    end
+    for name, want in pairs({
+        ["2026-07-19T14.03+x"] = "@2026-07-19T14.03+x", ["a(1)"] = "[[a(1)]]",
+        ["a,b"] = "[[a,b]]", ["a!"] = "[[a!]]", ["-a"] = "[[-a]]",
+        ["a“b"] = "[[a“b]]", ["a\\b"] = "[[a\\b]]",
+    }) do
+        local got = palace.links({ name .. ".md" }, "", "")[1]
+        check("links: " .. want, got == want, got)
+    end
+
+    vim.api.nvim_set_current_line("ab")
     local before = line()
     palace.link(true)
     picked.actions.enter({}, picked)

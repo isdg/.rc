@@ -121,7 +121,7 @@ local PALACE = {
     ts = { desc = "stamp bare", run = stamp("%Y-%m-%d %H:%M:%S %z") },
     -- format: isg 2026-06-04 13:15:42 +0200  (local time + local UTC offset)
     tS = { desc = "stamp", run = stamp("isg %Y-%m-%d %H:%M:%S %z") },
-    -- [[links]] to notes picked in fzf (lua/palace.lua), put like p and P.
+    -- @links to notes picked in fzf (lua/palace.lua), put like p and P.
     a = { desc = "link", run = function() require("palace").link(true) end },
     A = {
         desc = "link before",

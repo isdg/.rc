@@ -66,7 +66,7 @@
 #   rr  recent [-n N]           fzf-pick among the notes changed and the
 #                               shots taken last, 100 or N, and open it at
 #                               the shot (plc recent lists them); -x TEXT
-#                               or -t TAG keeps those with +TEXT or [[TAG]]
+#                               or -t TAG keeps those with +TEXT or @TAG
 #
 #   pd                          cd into the vault, stage it all, show the
 #                               diff against HEAD
@@ -80,7 +80,7 @@
 #                               back (3m, 2w, 30d), either left off
 #
 # daily, weekly, shot, note, todo -n and isg pass plc's creation flags
-# through: -x TEXT appends a filename postfix, -t TAG seeds a [[TAG]]
+# through: -x TEXT appends a filename postfix, -t TAG seeds a @TAG
 # link. For dl, wk, sd and sw, TEXT stamps a block in the day's or week's
 # note instead, unless -n.
 #
