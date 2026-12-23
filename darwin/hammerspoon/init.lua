@@ -78,7 +78,8 @@ require("displays").bind({ "alt" }, { "alt", "shift" }, "s")
 require("lockmirror").bind({ "ctrl", "cmd" }, "l", { exposure = 0.3 })
 
 -- Auto-reload this config when any file in it changes (so editing is live).
-hs.pathwatcher
+-- Global on purpose: Lua collects a watcher nothing refers to, and it stops.
+configWatcher = hs.pathwatcher
     .new(hs.configdir, function(files)
         for _, f in ipairs(files) do
             if f:sub(-4) == ".lua" then
