@@ -4,9 +4,11 @@
 check STORE          report index drift; exits 1 when it finds any
 stage STORE WORK     copy the store to WORK/old and WORK/new
 apply STORE WORK     back the store up, then put WORK/new in its place
+remember STORE FILE  save FILE as what past dreams of the store read
 """
 
 import argparse
+import json
 import re
 import shutil
 import sys
@@ -14,6 +16,7 @@ from datetime import datetime
 from pathlib import Path
 
 INDEX = "MEMORY.md"
+STATE = ".dream.json"
 # Claude Code loads the index up to 200 lines or 25 KB; the rest is dropped.
 MAX_LINES = 200
 MAX_BYTES = 25_000
@@ -27,7 +30,7 @@ def snapshot(store: Path) -> dict[str, bytes]:
     return {
         str(p.relative_to(store)): p.read_bytes()
         for p in store.rglob("*")
-        if p.is_file()
+        if p.is_file() and p.name != STATE
     }
 
 
@@ -101,6 +104,10 @@ def apply(store: Path, work: Path) -> Path:
     # Compared once moved, so a write during the copy can't slip through.
     try:
         moved = snapshot(backup) != staged
+        # The state is not a note: a dream saves it on its own, at any time.
+        (incoming / STATE).unlink(missing_ok=True)
+        if (backup / STATE).is_file():
+            shutil.copy2(backup / STATE, incoming / STATE)
     except BaseException:
         backup.rename(store)
         shutil.rmtree(incoming)
@@ -115,6 +122,50 @@ def apply(store: Path, work: Path) -> Path:
     return backup
 
 
+def strings(value: object) -> bool:
+    return isinstance(value, list) and all(isinstance(v, str) for v in value)
+
+
+def valid(state: object) -> bool:
+    if not isinstance(state, dict):
+        return False
+    read = state.get("read")
+    rejected = state.get("rejected")
+    try:
+        for marks in read.values():
+            for time in marks.values():
+                datetime.fromisoformat(time.replace("Z", "+00:00"))
+    except (AttributeError, ValueError):
+        return False
+    return (
+        set(state) == {"read", "folders", "queued", "rejected"}
+        and set(read) <= {"normal", "deep"}
+        and strings(state["folders"])
+        and strings(state["queued"])
+        and isinstance(rejected, list)
+        and all(
+            isinstance(r, dict)
+            and isinstance(r.get("date"), str)
+            and isinstance(r.get("proposal"), str)
+            and strings(r.get("sessions"))
+            for r in rejected
+        )
+    )
+
+
+def remember(store: Path, file: Path) -> None:
+    try:
+        state = json.loads(file.read_text())
+    except json.JSONDecodeError as err:
+        sys.exit(f"{file}: {err}")
+    if not valid(state):
+        sys.exit(f"{file}: not a dream state, see SKILL.md")
+    store.mkdir(parents=True, exist_ok=True)
+    draft = store / f"{STATE}.new"
+    draft.write_text(json.dumps(state, indent=1, ensure_ascii=False) + "\n")
+    draft.replace(store / STATE)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__,
@@ -126,9 +177,15 @@ def main() -> None:
         p = sub.add_parser(name)
         p.add_argument("store", type=Path)
         p.add_argument("work", type=Path)
+    p = sub.add_parser("remember")
+    p.add_argument("store", type=Path)
+    p.add_argument("file", type=Path)
     args = parser.parse_args()
 
     store = args.store.resolve()
+    if args.cmd == "remember":
+        remember(store, args.file)
+        return
     if not store.is_dir():
         sys.exit(f"no such store: {store}")
     if args.cmd == "check":

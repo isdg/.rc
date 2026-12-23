@@ -85,4 +85,29 @@ check "apply keeps the old store as a backup" \
 check "apply leaves nothing else behind" \
     test "$(ls "$tmp/proj" | wc -l | tr -d ' ')" = 2
 
+good='{"read": {"normal": {"mac/claude": "2026-12-01T10:00:00.000Z"}},
+    "folders": ["/a"], "queued": ["s1"],
+    "rejected": [{"date": "2026-12-01", "proposal": "p", "sessions": []}]}'
+echo "$good" > "$tmp/state"
+same() { diff <(jq -S . "$1") <(jq -S . "$2"); }
+"$mem" remember "$tmp/none/memory" "$tmp/state"
+check "remember creates a missing store" \
+    same "$tmp/state" "$tmp/none/memory/.dream.json"
+echo '- [Gone](gone.md)' > "$tmp/none/memory/MEMORY.md"
+"$mem" remember "$tmp/none/memory" "$tmp/state"
+check "remember doesn't mind faulty notes" \
+    same "$tmp/state" "$tmp/none/memory/.dream.json"
+for bad in '[]' '{"read": {}}' "${good/normal/usual}" "${good/2026-12-01T/x}" \
+    "${good/\"s1\"/1}" "${good/proposal/idea}" '{'; do
+    echo "$bad" > "$tmp/bad"
+    check "remember refuses ${bad:0:24}..." \
+        fails_with "$tmp/bad" "$mem" remember "$store" "$tmp/bad"
+done
+"$mem" stage "$store" "$tmp/work2"
+"$mem" remember "$store" "$tmp/state"
+sleep 1
+"$mem" apply "$store" "$tmp/work2" > /dev/null
+check "apply keeps the state saved since staging" \
+    same "$tmp/state" "$store/.dream.json"
+
 [ "$fails" -eq 0 ] || { echo "$fails failed"; exit 1; }
