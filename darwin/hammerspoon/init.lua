@@ -12,6 +12,21 @@
 -- config, which is the only way to test a hotkey's effects without pressing it.
 require("hs.ipc")
 
+-- Auto-reload this config when any file in it changes (so editing is live).
+-- Global on purpose: Lua collects a watcher nothing refers to, and it stops.
+-- First on purpose: a module that fails to load must not stop the reload that
+-- its fix needs.
+configWatcher = hs.pathwatcher
+    .new(hs.configdir, function(files)
+        for _, f in ipairs(files) do
+            if f:sub(-4) == ".lua" then
+                hs.reload()
+                return
+            end
+        end
+    end)
+    :start()
+
 local translate = require("translate")
 
 -- Hotkey: ⌘⌃T opens the popup. Change the mods/key here.
@@ -76,19 +91,6 @@ require("displays").bind({ "alt" }, { "alt", "shift" }, "s")
 -- left, so locked and unlocked look the same until a key is pressed. The
 -- exposure cancels the saver's dimming, tuned by eye on an LG HDR 4K.
 require("lockmirror").bind({ "ctrl", "cmd" }, "l", { exposure = 0.3 })
-
--- Auto-reload this config when any file in it changes (so editing is live).
--- Global on purpose: Lua collects a watcher nothing refers to, and it stops.
-configWatcher = hs.pathwatcher
-    .new(hs.configdir, function(files)
-        for _, f in ipairs(files) do
-            if f:sub(-4) == ".lua" then
-                hs.reload()
-                return
-            end
-        end
-    end)
-    :start()
 
 hs.alert.show("Hammerspoon: config loaded (⌘⌃T translate · ⌃⇧J scroll"
     .. " · ⌥1-8 slots · ⌥9 ⌥; last · ⌥- max · ⌥W splits · ⌥Tab windows"

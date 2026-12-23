@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs init.lua in nvim's Lua with every module and `hs` stubbed: the reload
-# watcher must outlive a garbage collection and answer to .lua files only.
+# watcher must outlive a garbage collection and a module that fails to load,
+# and answer to .lua files only.
 set -euo pipefail
 
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -53,6 +54,18 @@ if watcher then
     watcher.changed({ "/config/a.lua", "/config/b.lua" })
     check("a .lua change reloads once", 1, reloads)
 end
+
+configWatcher, watcher = nil, nil
+collectgarbage()
+collectgarbage()
+require = function(name)
+    if name ~= "hs.ipc" then error(name .. " is broken") end
+end
+check("a broken module fails the load", false,
+    (pcall(dofile, arg[1] .. "/init.lua")))
+collectgarbage()
+collectgarbage()
+check("and the watcher is there for its fix", true, next(alive) ~= nil)
 
 os.exit(fails == 0 and 0 or 1)
 LUA
