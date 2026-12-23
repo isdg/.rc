@@ -177,8 +177,12 @@ end
 
 -- Pick among the notes changed and shots taken last, opened at the shot.
 local function recent(args)
-    if #args == 0 then args = { "-n", "100" } end
-    local out = plc(vim.list_extend({ "recent", "-f", "tsv" }, args))
+    local cmd = { "recent", "-f", "tsv" }
+    local counted = vim.iter(args):any(function(arg)
+        return vim.startswith(arg, "-n") or vim.startswith(arg, "--number")
+    end)
+    if not counted then vim.list_extend(cmd, { "-n", "100" }) end
+    local out = plc(vim.list_extend(cmd, args))
     if not out or out == "" then return end
     require("fzf-lua").fzf_exec(vim.split(out, "\n", { trimempty = true }), {
         prompt = "recent > ",

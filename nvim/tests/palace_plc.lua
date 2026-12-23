@@ -158,6 +158,11 @@ local ok, err = pcall(function()
         vim.fn.getline("."))
     Plc({ "rr", "-n", "1" })
     check("rr -n: as many as asked", #picked.names == 1, picked.names)
+    for i = 1, 12 do plc("add", "many " .. i, "-x", "many") end
+    Plc({ "rr", "-x", "many" })
+    check("rr -x: over plc's own 10", #picked.names == 12, picked.names)
+    Plc({ "rr", "-x", "many", "--number=2" })
+    check("rr -x: takes a number too", #picked.names == 2, picked.names)
 end)
 if not ok then
     failed = failed + 1
