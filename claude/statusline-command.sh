@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# statusLine command for Claude Code — mirrors the prompt built by
-# zsh/isg.zsh-theme's PROMPT (venv → user → dir → git → caret).
+# statusLine command for Claude Code — mirrors zsh/isg.zsh-theme's top line
+# (venv → user → dir → git) and its insert caret.
 # Kept in sync with that theme by hand — when the prompt changes, change here.
 
 input=$(cat)
@@ -13,13 +13,13 @@ if [[ -n "$VIRTUAL_ENV" && ":$PATH:" == *":$VIRTUAL_ENV/bin:"* ]]; then
     venv="($(basename "$VIRTUAL_ENV")) "
 fi
 
-# user — mirrors __isg::user_info: shown over ssh, or as a non-default user.
-# Only the `#` is green there; the name itself takes the default foreground.
+# user — mirrors __isg::user_info: with the host over ssh, or as root. Its
+# third case, another user's tty, can't be told here: there is no tty.
 user_info=''
 if [[ -n "$SSH_TTY" || -n "$SSH_CONNECTION" ]]; then
-    user_info=$'\033[32m#\033[0m'"${USER} "
-elif [[ -n "$ISG_DEFAULT_USER" && "$USER" != "$ISG_DEFAULT_USER" ]]; then
-    user_info="@${USER} "
+    user_info="$(id -un)@${HOSTNAME%%.*} "
+elif (( EUID == 0 )); then
+    user_info='@root '
 fi
 
 # dir — mirrors __isg::current_dir: bold blue %~, and past $ISG_MAX_DIR_LEN
@@ -57,16 +57,16 @@ if git --no-optional-locks rev-parse --git-dir >/dev/null 2>&1; then
     git_status=$'\033[32m'"${ref}"$'\033[0m'" ${marker}"
 fi
 
-# caret — mirrors __isg::current_caret: red # for root, else » colored for
+# caret — mirrors __isg::current_caret: red # for root, else > colored for
 # the saved theme mode (dark|light), read from the same file isg.zsh-theme
 # reads at shell start.
 theme_mode=$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/isg/theme" 2>/dev/null || echo light)
-if [[ "$USER" == root ]] || [[ "$(id -u "$USER" 2>/dev/null)" == 0 ]]; then
+if (( EUID == 0 )); then
     caret=$'\033[31m#\033[0m'
 elif [[ "$theme_mode" == dark ]]; then
-    caret=$'\033[37m»\033[0m'
+    caret=$'\033[37m>\033[0m'
 else
-    caret=$'\033[30m»\033[0m'
+    caret=$'\033[30m>\033[0m'
 fi
 
 printf '%s%s\033[1;34m%s\033[0m %s\n%s ' \
