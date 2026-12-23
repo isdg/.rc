@@ -30,4 +30,9 @@ act on it until they confirm you're there.
   question and move on.
 - **Close with the shared picture.** When the tree is exhausted, list the
   decisions by number and ask the user to confirm them before acting. In
-  plan mode, that comes before you write the plan and call `ExitPlanMode`.
+  plan mode, that comes before you write the plan.
+- **Then let it be refuted.** Once the plan is written (the plan file in
+  plan mode, or a spec), give the `isg-skills:plan-refuter` agent the
+  plan's path and this skill's `dialogue.sh` path, nothing else. Fix each
+  *restore* finding, put each *ask* finding to the user in a round, then
+  `ExitPlanMode` or act.
