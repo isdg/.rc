@@ -136,7 +136,8 @@ the pick in nvim instead of inserting it.
 
 Normal and visual mode work without switching layout (rc.d/24-russian.zsh):
 the first Esc gives every binding a twin on the same physical keys, so вц is
-dw, вшц is diw, Space нн is Space yy. In insert mode оО leaves it, like jJ.
+dw, вшц is diw, Space нн is Space yy. In insert mode оО leaves it, like jJ,
+and the emacs keys work too: Ctrl+ф is Ctrl+A, Alt+и is Alt+B.
 
 ASCII that the layout moves has no twin, since it is a vi command already:
 on Apple's Russian layout Shift-4 types % (not $) and Shift-6 types , (not

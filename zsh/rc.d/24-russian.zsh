@@ -39,3 +39,11 @@ function _ru_mirror() {
 
 bindkey -M viins 'о' vi-insert-j
 bindkey -M viins 'О' vi-escape-jJ
+
+# Alt letters outside tmux, which sends the Latin ones (tmux/russian.sh).
+# Ctrl needs nothing there: the terminal sends the same byte on any layout.
+bindkey -M viins '^[и' backward-word
+bindkey -M viins '^[а' forward-word
+bindkey -M viins '^[в' kill-word
+bindkey -M viins '^[ю' insert-last-word
+(( $+widgets[fzf-cd-widget] )) && bindkey -M viins '^[с' fzf-cd-widget

@@ -71,8 +71,9 @@ keys() {
 
 wait_for '[[ -f $tmp/startup ]]'
 keys $'\e\C-t'
-keys $'print aaa bbb ccc ddd\eиивц'
-keys $'echo one two\eвшц'
+# The $ keeps Esc and the letter, typed at once, from being an Alt letter.
+keys $'print aaa bbb ccc ddd\e$иивц'
+keys $'echo one two\e$вшц'
 keys $'echo one two\eмшцв'
 keys $'echo b\eшa\e'
 keys $'echo x\eФZ\e'
@@ -82,6 +83,8 @@ keys 'echo jО'
 keys 'echo хорошо'
 keys $'echo abcd\e0wRjоJО\e'
 keys $'echo abc\e0wRjJ\e'
+keys $'echo one two\eиX'
+keys $'echo one two\C-a\eа\eв'
 zpty -d sh
 EOF
 
@@ -125,5 +128,7 @@ check "jО is typed as is" 'echo jО' "$(line 9)"
 check "Russian text is typed as is" 'echo хорошо' "$(line 10)"
 check "R overwrites with j, о, J and О" 'echo jоJО' "$(line 11)"
 check "jJ leaves R mode too" 'echo bc' "$(line 12)"
+check "Alt-и is Alt-b" 'echo one Xtwo' "$(line 13)"
+check "Alt-а and Alt-в are Alt-f and Alt-d" 'echo  two' "$(line 14)"
 
 [ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }
