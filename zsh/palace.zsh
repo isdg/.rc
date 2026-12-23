@@ -284,22 +284,30 @@ dd() { plc bar "$@"; }
 ww() { plc bar -w "$@"; }
 
 # vv is plc voice, printing the note the text went to; -o opens it there, at
-# its end, and bundles with -w and -n (-wo, -on).
+# its end, and bundles with plc's own flags (-wo, -ox TEXT).
 vv() {
    local -a args
-   local open=0
+   local open=0 flags
    while (( $# )); do
-      case $1 in
-         -x|-t|-f|--postfix|--tag|--file)
-            args+=("$1" "${@[2]}"); shift ;;
-         -o|-oo|-ooo) open=1 ;;
-         -[wno][wno]|-[wno][wno][wno])
-            [[ $1 == *o* ]] && open=1
-            args+=("${1//o}") ;;
-         --) args+=("$@"); break ;;
-         *)  args+=("$1") ;;
-      esac
-      (( $# )) && shift
+      flags=${1#-}
+      if [[ $1 == -- ]]; then
+         args+=("$@")
+         break
+      elif [[ $1 == --(postfix|tag|file) ]]; then
+         args+=("${@[1,2]}")
+         (( $# > 1 )) && shift
+      elif [[ $1 == -?* && ${flags%[xtf]} != *[^wno]* ]]; then
+         [[ $flags == *o* ]] && open=1
+         flags=${flags//o}
+         [[ -n $flags ]] && args+=("-$flags")
+         if [[ $flags == *[xtf] ]] && (( $# > 1 )); then
+            args+=("$2")
+            shift
+         fi
+      else
+         args+=("$1")
+      fi
+      shift
    done
    if (( open )); then
       _plc_edit + plc voice "${args[@]}"

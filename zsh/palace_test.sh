@@ -129,6 +129,23 @@ got=$(run vv -won)
 check "vv bundles -o with -w and -n" "$got$(said)" "|$today<-wn>"
 got=$(run vv -oo)
 check "vv -oo is -o, no name" "$got$(said)" "|$today<>"
+while read -r given want; do
+    got=$(run vv $given)
+    check "vv $given" "$got$(said)" "$want"
+done <<EOF
+-oooo |$today<>
+-wono |$today<-wn>
+EOF
+for flag in x t f; do
+    run vv "-w$flag" -o a >/dev/null
+    check "vv -w$flag takes the next word" "$(said)" "<-w$flag><-o><a>"
+    got=$(run vv "-o$flag" "a b")
+    check "vv -o$flag opens it too" "$got$(said)" "|$today<-$flag><a b>"
+done
+run vv --file -o -xo >/dev/null
+check "vv leaves a value in one word" "$(said)" "<--file><-o><-xo>"
+run vv -t >/dev/null
+check "vv adds no value" "$(said)" "<-t>"
 got=$(run vv -o -x a -- -o)
 check "vv -- ends the flags" "$got$(said)" "|$today<-x><a><--><-o>"
 run vv -x -o >/dev/null
