@@ -83,8 +83,9 @@ __isg::current_dir () {
 }
 
 __isg::user_info () {
-  # Nothing in your own local shell. su keeps the login user's tty, so one
-  # that isn't yours means you switched user; sudo may open a new one.
+  # Nothing in your own local shell. su, without --pty, keeps the login
+  # user's tty, so one that isn't yours means you switched user; sudo may
+  # open a new one.
   if [[ -n "$SSH_TTY" ]] || [[ -n "$SSH_CONNECTION" ]]; then
     echo "%n@%m "
   elif __isg::is_root || [[ -n "$SUDO_USER" ]] ||

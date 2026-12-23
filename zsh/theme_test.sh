@@ -3,6 +3,7 @@
 # mode, for a user and for root; then types into an interactive zsh with
 # rc.d/17-vimode.zsh and checks each line's caret and top line.
 set -euo pipefail
+unset SSH_CONNECTION SSH_TTY SUDO_USER
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
