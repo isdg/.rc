@@ -1,6 +1,6 @@
 {
   "name": "isg-skills",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "description": "Personal agent skills, maintained locally in .rc.",
   "author": {
     "name": "Isai Gordeev"
@@ -19,6 +19,7 @@
     "./skills/landing-on-main",
     "./skills/capturing-config",
     "./skills/ascii-schemas",
-    "./skills/blast-radius"
+    "./skills/blast-radius",
+    "./skills/dreaming"
   ]
 }
