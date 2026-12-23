@@ -296,6 +296,7 @@ vv() {
          -[wno][wno]|-[wno][wno][wno])
             [[ $1 == *o* ]] && open=1
             args+=("${1//o}") ;;
+         --) args+=("$@"); break ;;
          *)  args+=("$1") ;;
       esac
       (( $# )) && shift

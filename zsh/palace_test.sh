@@ -129,6 +129,8 @@ got=$(run vv -won)
 check "vv bundles -o with -w and -n" "$got$(said)" "|$today<-wn>"
 got=$(run vv -oo)
 check "vv -oo is -o, no name" "$got$(said)" "|$today<>"
+got=$(run vv -o -x a -- -o)
+check "vv -- ends the flags" "$got$(said)" "|$today<-x><a><--><-o>"
 run vv -x -o >/dev/null
 check "vv -x takes the next word" "$(said)" "<-x><-o>"
 
