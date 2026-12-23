@@ -234,6 +234,33 @@ claude_log off "$json" >/dev/null
 check "claude: orchbus not run when no log is shown" \
     "$([[ -e $tmp/bin/calls ]] && echo called)" ""
 
+cat > "$tmp/bin/tmux" <<'EOF'
+#!/bin/sh
+echo "called" >> "$(dirname "$0")/tmux-calls"
+echo "1 rc"
+EOF
+chmod +x "$tmp/bin/tmux"
+mkdir -p "$tmp/sockets/tmux-$(id -u)"
+zsh -f -c 'zmodload zsh/net/socket; zsocket -l "$1"' _ \
+    "$tmp/sockets/tmux-$(id -u)/a"
+
+tmux_log() {
+    BANNER_MODE="$1" PATH="$tmp/bin:$PATH" TMUX= \
+        TMUX_TMPDIR="$tmp/sockets" zsh -f -c '
+        source "$1/zsh/banner.zsh"
+        log_tmux
+        print -rl -- "${_banner_log_lines[@]}"
+    ' _ "$repo"
+}
+check "tmux: a server with its attached session" \
+    "$(tmux_log tiny)" "tm · a:1 (rc*)"
+
+rm -f "$tmp/bin/tmux-calls"
+tmux_log 'tiny nologs' >/dev/null
+tmux_log off >/dev/null
+check "tmux: not run when no log is shown" \
+    "$([[ -e $tmp/bin/tmux-calls ]] && echo called)" ""
+
 pr_log() {
     BANNER_MODE="$1" XDG_CACHE_HOME="$tmp/cache" zsh -f -c '
         source "$1/zsh/banner.zsh"

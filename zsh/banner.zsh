@@ -518,6 +518,7 @@ banner_net_info() {
 # $TMUX is "<socket>,<pid>,<session>"; both sides go through :A because
 # /tmp is a symlink on darwin and the glob and $TMUX spell it differently.
 # Silent when tmux is absent or no server is alive.
+# Skipped when no log is shown: every socket, dead ones too, costs a fork.
 #
 # Remoteness is not a tmux fact: none of the #{client_*} formats expose the
 # peer, so it comes from utmp the same way banner_host_info gets it — match
@@ -527,8 +528,9 @@ banner_net_info() {
 # every ordinary local login: one fork, and both the "#" and the per-host lines
 # below stay quiet.
 log_tmux() {
-    (( $+commands[tmux] )) || return 0
     local -a mode=( ${=BANNER_MODE:-tiny nomascot nologs} )
+    (( ${mode[(Ie)nologs]} || ${mode[(Ie)off]} )) && return 0
+    (( $+commands[tmux] )) || return 0
     local -i long=${mode[(Ie)long]}
     local sock line mark here self tty sess host
     local fmt=$'#{client_tty}\t#{client_session}\t'
