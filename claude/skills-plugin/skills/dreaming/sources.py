@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Find what a dream can read: the user's words, by project.
 
+list               every project: words, sessions, dates, memory stores
+plans PROJECT...   the plans written in its sessions
 said PROJECT...    print what the user typed there, oldest first
 
 A project is a repo with its worktrees and subfolders, a folder outside git,
@@ -335,10 +337,91 @@ def iso(time: float) -> str:
     return when.isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
-def said(args: argparse.Namespace) -> None:
-    projects = {project(os.path.abspath(p)) for p in args.projects}
+def stores() -> dict[str, list[Path]]:
+    """Memory stores by project slug; rcstate's copy only when none is live."""
+    out: dict[str, list[Path]] = {}
+    for path in sorted((CLAUDE / "projects").glob("*/memory")):
+        if any(path.glob("*.md")) and not vault_slug(path.parent.name):
+            out[path.parent.name] = [path]
+    for path in sorted(RCSTATE.glob("*/claude/memory/*")):
+        if any(path.glob("*.md")) and not vault_slug(path.name):
+            if not any(under(str(p), str(CLAUDE)) for p in
+                       out.get(path.name, [])):
+                out.setdefault(path.name, []).append(path)
+    return out
+
+
+def list_projects(_: argparse.Namespace) -> None:
+    groups: dict[str, list[list[Said]]] = {}
+    slugs: dict[str, str] = {}
+    for group in statements():
+        groups.setdefault(project(group[0].folder), []).append(group)
+        for s in group:
+            slugs[slug(s.folder)] = project(s.folder)
+    slugs.update({slug(root): root for root in groups})
+    left = stores()
+    for root, said_there in sorted(
+        groups.items(), key=lambda item: -len(item[1])
+    ):
+        live = CLAUDE / "projects" / slug(root) / "memory"
+        state = load_state(live)
+        sessions = {g[0].session for g in said_there}
+        first, last = said_there[0][0].time, said_there[-1][0].time
+        unseen = " ".join(
+            f"{sum(unread(g, state, depth) for g in said_there)} {depth}"
+            for depth in ("normal", "deep")
+        )
+        gone = "" if Path(root).is_dir() else "  GONE"
+        print(f"{root}{gone}")
+        print(
+            f"    {len(said_there)} said in {len(sessions)} sessions,"
+            f" {iso(first)[:10]} to {iso(last)[:10]}; unread: {unseen}"
+        )
+        for name in [n for n in left if slugs.get(n) == root]:
+            for path in left.pop(name):
+                loaded = path == live and not gone
+                count = len(list(path.glob("*.md")))
+                mark = "store" if loaded else "left behind"
+                print(f"    {mark}: {path} ({count} files)")
+    for name, paths in left.items():
+        for path in paths:
+            print(f"unknown project, left behind: {path}")
+
+
+def plans(args: argparse.Namespace) -> None:
+    projects = named_projects(args.projects)
+    found: set[str] = set()
+    live = re.compile(
+        r'"(?:file_path|planFilePath)":"[^"]*/plans/([^"/]+\.md)"'
+    )
+    rendered = re.compile(r"^\s*\[(?:Write|Edit)\] \S*/plans/([^/\s]+\.md)")
+    for path in transcripts():
+        # A session keeps its project; its first folder names it.
+        cwd = next((e["cwd"] for e in records(path) if e.get("cwd")), "")
+        if project(cwd) in projects:
+            found.update(live.findall(path.read_text(errors="replace")))
+    for path in RCSTATE.glob("*/claude/conversations/*/*.txt"):
+        if vault_slug(path.parent.name):
+            continue
+        if project(header(path).get("cwd", "")) in projects:
+            with path.open(errors="replace") as lines:
+                found.update(m[1] for m in map(rendered.match, lines) if m)
+    for name in sorted(found):
+        homes = [CLAUDE / "plans", *sorted(RCSTATE.glob("*/claude/plans"))]
+        path = next((h / name for h in homes if (h / name).is_file()), None)
+        if path:
+            print(path)
+
+
+def named_projects(names: list[str]) -> set[str]:
+    projects = {project(os.path.abspath(name)) for name in names}
     if "" in projects:
         sys.exit("a project is in the notes vault or a temporary folder")
+    return projects
+
+
+def said(args: argparse.Namespace) -> None:
+    projects = named_projects(args.projects)
     state = load_state(args.store) if args.store else {}
     since = seconds(args.since) if args.since else 0
     groups = statements(projects)
@@ -369,6 +452,10 @@ def main() -> None:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     sub = parser.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("list").set_defaults(run=list_projects)
+    p = sub.add_parser("plans")
+    p.add_argument("projects", nargs="+")
+    p.set_defaults(run=plans)
     p = sub.add_parser("said")
     p.add_argument("projects", nargs="+")
     p.add_argument("--store", type=Path, help="skip what past dreams read")

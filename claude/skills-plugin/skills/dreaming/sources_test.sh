@@ -69,14 +69,14 @@ prompt 10 s2 app/web "from a subfolder" >> "$two/claude/history.jsonl"
     prompt 90 s9 app "look [Pasted text #1 +9 lines]"
 } > "$live/history.jsonl"
 
+command='"<command-name>/grill\n<command-args>with args</command-args>"'
 rejection="the user said:\nuse a PR\n\nNote: The user's next message may"
 result() {
     jq -cn --arg text "$(printf '%b' "$1")" \
         '[{type: "tool_result", is_error: true, content: $text}]'
 }
 {
-    entry 31 s3 '"<command-name>/grill\n<command-args>with args</command-args>"' \
-        '{}'
+    entry 31 s3 "$command" '{}'
     entry 4000 s4 '"typed early"' "$human"
     entry 51 s55 '"resumed"' "$human"
     entry 92 s9 '"look <pasted_content id=1>all of it</pasted_content id=1>"' \
@@ -159,6 +159,56 @@ check "what it syncs after its own mark is still read" \
     is $'even later\n' words "$HOME/app" --store "$store"
 check "a project not dreamed before is read from its start" \
     is $'folder is gone\n' words "$HOME/old" --store "$store"
+
+slug() { printf '%s' "$HOME/$1" | tr -c 'A-Za-z0-9' -; }
+note() { mkdir -p "$1" && echo x > "$1/MEMORY.md"; }
+for folder in app app-oda old vault unheard; do
+    note "$live/projects/$(slug "$folder")/memory"
+done
+note "$two/claude/memory/$(slug plain)"
+note "$two/claude/memory/$(slug app)"
+note "$two/claude/memory/$(slug vault)"
+"$src" list > "$tmp/list"
+row() { grep -A 4 -x -- "$HOME/$1" "$tmp/list"; }
+check "list marks the store sessions load" \
+    grep -q " store: .*$(slug app)/memory" <(row app)
+check "and a worktree's own store as left behind" \
+    grep -q "left behind: .*$(slug app-oda)/memory" <(row app)
+check "a folder that is gone is marked, with its store" \
+    grep -q "left behind: .*$(slug old)/memory" <(row "old  GONE")
+check "a store only rcstate has is left behind" \
+    grep -q "left behind: $two" <(row plain)
+check "a live store hides rcstate's copy of it" \
+    test "$(grep -c -- "$(slug app)/memory" "$tmp/list")" = 1
+check "a store no session explains is unknown" \
+    grep -q "^unknown project.*$(slug unheard)" "$tmp/list"
+check "list never names the vault" \
+    test "$(grep -c -e vault -e palace "$tmp/list")" = 0
+
+plan() { mkdir -p "$1/plans" && echo x > "$1/plans/$2.md"; }
+plan "$live" fresh
+plan "$live" private
+plan "$live" mentioned
+plan "$one/claude" expired
+wrote() {
+    jq -cn --arg cwd "$HOME/$1" --arg f "$HOME/.claude/plans/$2.md" \
+        '{type: "assistant", $cwd, message: {content: [
+          {type: "tool_use", name: "Write", input: {file_path: $f}}]}}'
+}
+wrote app fresh >> "$live/projects/app/s9.jsonl"
+entry 140 s9 '"see plans/mentioned.md"' "$human" \
+    >> "$live/projects/app/s9.jsonl"
+mkdir -p "$live/projects/$(slug vault)" "$one/claude/conversations/app"
+wrote vault private > "$live/projects/$(slug vault)/v.jsonl"
+{
+    echo "  cwd         : $HOME/app"
+    echo "─── assistant"
+    echo "  [Write] $HOME/.claude/plans/expired.md"
+} > "$one/claude/conversations/app/old.txt"
+check "plans are the ones a project's sessions wrote" \
+    is "$one/claude/plans/expired.md"$'\n'"$live/plans/fresh.md"$'\n' \
+    "$src" plans "$HOME/app"
+sed -i.bak '/plans\//d' "$live/projects/app/s9.jsonl"
 
 mv "$HOME/.rcstate" "$tmp/away"
 check "without rcstate the live logs serve" \
