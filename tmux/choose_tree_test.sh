@@ -68,5 +68,7 @@ check "window titles line up" \
 colons="$(printf '%s\n' "$rows" | grep -e '"~/.rc"' -e '"NvimTree_1"' |
     grep -c ': "' || true)"
 check "no colon before a title" 0 "$colons"
+counts="$(printf '%s\n' "$rows" | grep -c '[0-9] windows' || true)"
+check "no window counts in prefix w" 0 "$counts"
 
 [ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }
