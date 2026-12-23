@@ -13,3 +13,6 @@ week_start = saturday
 
 # The speech model of `plc voice`, a plugin: .rcboot/plc/voice.sh gets both.
 voice.model = ~/.local/share/plc/gigaam-v4-e2e-rnnt-Q8_0.gguf
+
+# How `plc bar` (dd, ww) and `plc voice` (vc) look: claude or fx.
+bar.style = fx
