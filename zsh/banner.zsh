@@ -2,7 +2,7 @@
 #
 #          v q₀        isg@zsh
 #   ┄┬─┬─┬─┬─┬─┬┄      .rc (v0.11.0) · 77 ms · local
-#   ┄┤0│1│1│0│1├┄      Wed 11 Jun 2026 · 20:42
+#   ┄┤0│1│1│0│1├┄      Wed 11 Jun 2026 20:42:07
 #   ┄┴─┴─┴─┴─┴─┴┄
 #   δ(q₀,0)=⟨B,1,R⟩
 #
@@ -19,10 +19,10 @@
 #
 #   size       full (when none is given), mini or tiny; the smallest wins
 #     full     the mascot beside the info lines, as above
-#     mini     two lines: the mascot's head and its δ, the identity; then
-#              the .rc version, startup time, session kind and date
-#     tiny     one line: the head with the symbol it reads, .rc version,
-#              identity, startup time and date, with no blank line above
+#     mini     three lines: the mascot's head and its δ, the identity; the
+#              .rc version, startup time and session kind; the date
+#     tiny     two lines: the head with the symbol it reads, .rc version,
+#              identity and startup time; the date. No blank line above
 #   nomascot   the mascot's place goes to %_, in the prompt's directory blue
 #   nologs     drops the logs
 #   long       the logs in detail: tm a line per client, cc and pr a line
@@ -36,25 +36,29 @@
 #
 #     %_  isg@zsh
 #         .rc (v0.11.0) · 77 ms · local
-#         Wed 11 Jun 2026 · 20:42
+#         Wed 11 Jun 2026 20:42:07
 #
 #   BANNER_MODE='mini nologs'
 #
 #     v q₀  δ(q₀,0)=⟨B,1,R⟩  isg@zsh
-#                            .rc (v0.11.0) · 77 ms · local · <date>
+#                            .rc (v0.11.0) · 77 ms · local
+#                            Wed 11 Jun 2026 20:42:07
 #
 #   BANNER_MODE='mini nomascot nologs'
 #
 #     %_  isg@zsh
-#         .rc (v0.11.0) · 77 ms · local · <date>
+#         .rc (v0.11.0) · 77 ms · local
+#         Wed 11 Jun 2026 20:42:07
 #
 #   BANNER_MODE='tiny nologs'
 #
-#   v (q₀,0)  .rc (v0.11.0) · isg@zsh · 77 ms · <date>
+#   v (q₀,0)  .rc (v0.11.0) · isg@zsh · 77 ms
+#             Wed 11 Jun 2026 20:42:07
 #
 #   BANNER_MODE='tiny nomascot nologs' (the default)
 #
-#   %_  .rc (v0.11.0) · isg@zsh · 77 ms · <date>
+#   %_  .rc (v0.11.0) · isg@zsh · 77 ms
+#       Wed 11 Jun 2026 20:42:07
 #
 #   Without nologs, each keeps its logs below, as the banner above does.
 #
@@ -111,9 +115,9 @@ rcbanner() {
             local d dow hour now day
             strftime -s dow '%u' $EPOCHSECONDS
             strftime -s hour '%H' $EPOCHSECONDS
-            strftime -s now '%H:%M' $EPOCHSECONDS
+            strftime -s now '%H:%M:%S' $EPOCHSECONDS
             info_date() {
-                _banner_date="$day · $now"
+                _banner_date="$day $now"
                 banner_info "$_banner_date"
             }
             BANNER_LOG_FUNCS=( info_shell info_date )
@@ -299,16 +303,18 @@ banner_render() {
         accent="%F{${BANNER_ACCENT:-244}}"
         (( ${mode[(Ie)tiny]} )) || print
         if (( ${mode[(Ie)tiny]} )); then
-            head="${accent}${_banner_head:-${(j: :)${=_banner_mascot[1]}}}%f"
-            (( nomascot )) && head=$prompt
+            head=${_banner_head:-${(j: :)${=_banner_mascot[1]}}}
+            mascot="${accent}${head}%f"
+            (( nomascot )) && head='%_' mascot=$prompt
             info="${accent}(v$_banner_rc)%f"
             shell=( ${_banner_rc:+".rc $info"}
                     ${_banner_info_lines[1]:+"$_banner_info_lines[1]"}
-                    ${_banner_ms:+"$_banner_ms ms"}
-                    ${_banner_date:+"$_banner_date"} )
-            print -P -- "${head}  ${(j: · :)shell}"
+                    ${_banner_ms:+"$_banner_ms ms"} )
+            print -P -- "${mascot}  ${(j: · :)shell}"
+            [[ -n $_banner_date ]] \
+                && print -P -- "${(l:${#head}+2:)}$_banner_date"
         elif (( ${mode[(Ie)mini]} )); then
-            # the identity, then info_shell's line and the date
+            # the identity, info_shell's line, then the date
             head="${(j: :)${=_banner_mascot[1]}}  ${_banner_mascot[-1]}"
             mascot="${accent}${head}%f"
             (( nomascot )) && head='%_' mascot=$prompt
@@ -316,9 +322,10 @@ banner_render() {
             info="${accent}(v$_banner_rc)%f"
             shell=( ${_banner_rc:+".rc $info"}
                     ${_banner_ms:+"$_banner_ms ms"}
-                    ${_banner_session:+"$_banner_session"}
-                    ${_banner_date:+"$_banner_date"} )
+                    ${_banner_session:+"$_banner_session"} )
             print -P -- "  ${(l:${#head}+2:)}${(j: · :)shell}"
+            [[ -n $_banner_date ]] \
+                && print -P -- "  ${(l:${#head}+2:)}$_banner_date"
         elif (( nomascot )); then
             for (( i = 1; i <= ${#_banner_info_lines}; i++ )); do
                 head='  '
@@ -404,7 +411,7 @@ info_shell() {
 }
 
 info_date() {
-    _banner_date="%D{%a %d %b %Y · %H:%M}"
+    _banner_date="%D{%a %d %b %Y %H:%M:%S}"
     banner_info "$_banner_date"
 }
 
