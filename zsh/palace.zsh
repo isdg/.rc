@@ -38,9 +38,10 @@
 #                               copier is `command dd`
 #   ww  [-x TEXT] [-t TAG]      the same, in the weekly note (plc bar -w)
 #
-#   vv  [FILE] [-w] [-o]        what you say, or FILE's speech, in the daily
-#                               note: Enter stops; -w the weekly one, -o
-#                               opens it (plc voice)
+#   vv  [NAME | -w -n] [-o]     what you say, in the daily note or the note
+#                               NAME: Enter stops; -w the weekly one, -n a
+#                               +voice file, -o opens it (plc voice)
+#       vv -f FILE              the speech in FILE
 #
 #   nt  note NAME               NAME in the notes dir (plc add)
 #   nn  NAME [-x TEXT] [-t TAG] a shot typed in dd's bar into that note,
@@ -91,7 +92,7 @@
 #   plc ledger | lr             double-entry ledger in +ledger notes (a
 #                               plugin)
 #
-#   plc voice rec | file PATH   what you say into the daily note (a plugin)
+#   plc voice                   what you say into the daily note (a plugin)
 #
 #   plc graph | orphans         the link graph | notes with no links
 #                               (plugins)
@@ -282,25 +283,27 @@ dd() { plc bar "$@"; }
 (( $+functions[compdef] )) && compdef -d dd
 ww() { plc bar -w "$@"; }
 
-# vv records until Enter, or transcribes FILE, and prints the note the text
-# went to; -o opens it there, at its end, and bundles with -w (-wo, -ow).
+# vv is plc voice, printing the note the text went to; -o opens it there, at
+# its end, and bundles with -w and -n (-wo, -on).
 vv() {
-   local -a args cmd=(rec)
+   local -a args
    local open=0
    while (( $# )); do
       case $1 in
-         -x|-t|--postfix|--tag) args+=("$1" "${@[2]}"); shift ;;
-         -o)                    open=1 ;;
-         -wo|-ow)               open=1; args+=(-w) ;;
-         -*)                    args+=("$1") ;;
-         *)                     cmd=(file "$1") ;;
+         -x|-t|-f|--postfix|--tag|--file)
+            args+=("$1" "${@[2]}"); shift ;;
+         -o) open=1 ;;
+         -[wno][wno]|-[wno][wno][wno])
+            [[ $1 == *o* ]] && open=1
+            args+=("${1//o}") ;;
+         *)  args+=("$1") ;;
       esac
       (( $# )) && shift
    done
    if (( open )); then
-      _plc_edit + plc voice "${args[@]}" "${cmd[@]}"
+      _plc_edit + plc voice "${args[@]}"
    else
-      plc voice "${args[@]}" "${cmd[@]}"
+      plc voice "${args[@]}"
    fi
 }
 nt() { note "$@"; }

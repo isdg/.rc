@@ -115,16 +115,20 @@ check "nn types one into a note" "$(run nn "my idea" -x a)" \
     "<bar><-n><my idea><-x><a>|"
 
 got=$(run vv)
-check "vv records, prints, opens nothing" "$got$(said)" "$today|<rec>"
+check "vv records, prints, opens nothing" "$got$(said)" "$today|<>"
 got=$(run vv -o -x "a b" -t pr)
 check "vv -o opens the note" "$got$(said)" \
-    "|$today<-x><a b><-t><pr><rec>"
+    "|$today<-x><a b><-t><pr>"
 check "vv -o opens it at its end" "$(cmd)" "+"
-got=$(run vv -wo "my memo.m4a")
-check "vv FILE transcribes it" "$got$(said)" \
-    "|$today<-w><file><my memo.m4a>"
+got=$(run vv -wo -f "my memo.m4a")
+check "vv -f transcribes a file" "$got$(said)" \
+    "|$today<-w><-f><my memo.m4a>"
+got=$(run vv "my idea")
+check "vv NAME takes a note" "$got$(said)" "$today|<my idea>"
+got=$(run vv -won)
+check "vv bundles -o with -w and -n" "$got$(said)" "|$today<-wn>"
 run vv -x -o >/dev/null
-check "vv -x takes the next word" "$(said)" "<-x><-o><rec>"
+check "vv -x takes the next word" "$(said)" "<-x><-o>"
 
 # An fzf that takes down its rows and picks the first matching $PICK.
 mkdir "$tmp/bin"

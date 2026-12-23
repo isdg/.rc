@@ -21,7 +21,7 @@ PIECES
    plc ledger (plc lr), graph, orphans and bar are plugins from the same
    checkout, which plc.sh installs and enables.
    On Darwin .rcboot/plc/voice.sh adds plc-voice, a plugin, and its speech
-   model: plc voice rec writes what you say, in Russian or English, into
+   model: plc voice writes what you say, in Russian or English, into
    the daily note, -w into the week's, signed voice (-x TEXT: voice+TEXT).
 
 2. zsh/palace.zsh: thin wrappers around plc that open the path it prints
@@ -60,9 +60,11 @@ PIECES
                                 disk copier is `command dd`
     ww  [-x TEXT] [-t TAG]      the same, in the weekly note (plc bar -w)
 
-    vv  [FILE] [-w] [-o]        what you say, or FILE's speech, in the
-                                daily note: Enter stops; -w the weekly
-                                one, -o opens it (plc voice)
+    vv  [NAME | -w -n] [-o]     what you say, in the daily note or the
+                                note NAME: Enter stops; -w the weekly
+                                one, -n a +voice file, -o opens it (plc
+                                voice)
+        vv -f FILE              the speech in FILE
 
     nt  note NAME               NAME in the notes dir that plc config
                                 notes names (plc add)
