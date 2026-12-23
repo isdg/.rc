@@ -66,25 +66,25 @@ want="v (qB,0)  .rc (v9.9.9) · $user@box · 42 ms"$'\n\n.'
 check "tiny: the head with its symbol, when the mascot names one" \
     "$(render 'tiny nologs' 'v (qB,0)'; echo .)" "$want"
 
-want=">_  .rc (v9.9.9) · $user@box · 42 ms"$'\n\n.'
-check "tiny nomascot: >_ for the head" \
+want="%_  .rc (v9.9.9) · $user@box · 42 ms"$'\n\n.'
+check "tiny nomascot: %_ for the head" \
     "$(render 'tiny nomascot nologs'; echo .)" "$want"
 
 check "unset: tiny nomascot nologs" "$(render ''; echo .)" "$want"
 
-want=">_  .rc (v9.9.9) · $user@box · 42 ms"
+want="%_  .rc (v9.9.9) · $user@box · 42 ms"
 want+=$'\n\n    > a log line\n\n.'
 check "tiny nomascot keeps the logs" \
     "$(render 'tiny nomascot'; echo .)" "$want"
 
-want=$'\n'"  >_  $user@box"$'\n'
+want=$'\n'"  %_  $user@box"$'\n'
 want+=$'      .rc (v9.9.9) · 42 ms · local\n'
-check "mini nomascot: >_ for the head and its δ" \
+check "mini nomascot: %_ for the head and its δ" \
     "$(render 'mini nomascot nologs')"$'\n' "$want"
 
-want=$'\n'"  >_  $user@box"$'\n'"      Mon 01 Jan"$'\n'
+want=$'\n'"  %_  $user@box"$'\n'"      Mon 01 Jan"$'\n'
 want+=$'      .rc (v9.9.9) · 42 ms · local\n'
-check "nomascot: >_ beside the info lines" \
+check "nomascot: %_ beside the info lines" \
     "$(render 'nomascot nologs')"$'\n' "$want"
 
 week="$(zsh -f -c '
@@ -132,7 +132,7 @@ redraw="$(ISGRC="$tmp/rc" BANNER_MODE=tiny zsh -f -c '
     rcbanner nomascot nologs
     print -r -- "mode $BANNER_MODE"
 ' _ "$repo" | sed -e $'s/\e\\[[0-9;]*m//g' -e 4d)"
-want=$'\n'"  >_  $user@$host"$'\n'"      .rc (v9.9.9) · local"$'\n\n'"mode tiny"
+want=$'\n'"  %_  $user@$host"$'\n'"      .rc (v9.9.9) · local"$'\n\n'"mode tiny"
 check "rcbanner: redraws in the modes given, leaves BANNER_MODE" \
     "$redraw" "$want"
 
