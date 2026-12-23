@@ -292,7 +292,7 @@ vv() {
       case $1 in
          -x|-t|-f|--postfix|--tag|--file)
             args+=("$1" "${@[2]}"); shift ;;
-         -o) open=1 ;;
+         -o|-oo|-ooo) open=1 ;;
          -[wno][wno]|-[wno][wno][wno])
             [[ $1 == *o* ]] && open=1
             args+=("${1//o}") ;;
