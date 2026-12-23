@@ -15,8 +15,8 @@ viins` list every binding, `bindkey -M vicmd ' '` shows one.
 The line editor runs in vi mode (`bindkey -v`). A new line starts in insert
 mode; Esc goes to normal mode. The prompt caret and cursor show which:
 
-    >  bar cursor      insert mode   (root: @)
-    %  block cursor    normal mode   (root: #)
+    >  bar cursor      insert mode   (root: #)
+    %  block cursor    normal mode   (root: @)
 
 KEYTIMEOUT is 100 ms: Esc lands fast, and multi-byte sequences (arrows,
 bracketed paste) still have time to arrive whole.
@@ -126,6 +126,8 @@ the pick in nvim instead of inserting it.
 -------------
 
     Up / Down    history search by what is already typed
+    Ctrl-L       clear the screen, keeping the directory and git line, which
+                 otherwise shows only when it changes
     Shift-Tab    step back through zsh's own completion menu, which Tab
                  opens only where fzf-tab is not installed
 

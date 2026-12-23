@@ -6,4 +6,3 @@ _isg_theme_file="${XDG_CONFIG_HOME:-$HOME/.config}/isg/theme"
 ISG_THEME_MODE=light
 [[ -r $_isg_theme_file ]] && ISG_THEME_MODE="$(<$_isg_theme_file)"
 unset _isg_theme_file
-ISG_DEFAULT_USER=true # show user name
