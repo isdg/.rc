@@ -182,6 +182,11 @@ prefix %  /  prefix "        split right / down — tmux's own keys, kept
 prefix Z                     zoom the pane (z is zen mode: hide the status bar)
 prefix x                     kill the pane
 prefix Up Down Left Right    walk panes; -r, so prefix Up Up Up repeats
+layer z                      zoom the pane, and again to put it back: Alt+W f.
+                             The same as prefix Z
+layer Z                      take the pane out into its own window, right after
+                             this one, and go with it: Alt+W F. A pane alone
+                             in its window stays put
 layer p l                    PULL: a pane you pick arrives here as a split
 layer p s                    PUSH: send this pane at a picked target —
                              join-pane into a pane, break-pane -d -a into a
@@ -213,11 +218,11 @@ Alt+W x                      take the window out, like break-pane -d: it drops
                              focus goes to the window that took its space
 Alt+W F                      take it out maximized, like break-pane without
                              -d: it stays focused and fills the screen, the
-                             rest close the gap behind it
+                             rest close the gap behind it. tmux: layer Z
 Alt+W f                      zoom: maximize the window inside the layout; f
                              again puts it back in its tile. Moving to another
                              member, or any layout change, also ends it, as
-                             leaving a zoomed pane does in tmux (prefix Z)
+                             leaving a zoomed pane does in tmux (layer z)
 Alt+-                        maximize, a slots key: on a member it lasts until
                              focus next arrives at a member
 Alt+;  (or Alt+9)            the last window, a slots key. It counts the layout
