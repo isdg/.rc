@@ -290,7 +290,7 @@ ww() { plc bar -w "$@"; }
 # many notes, and opens none.
 vv() {
    local -a args
-   local open=0 inbox=0 flags
+   local open=0 inbox=0 flags value
    while (( $# )); do
       flags=${1#-}
       if [[ $1 == -- ]]; then
@@ -299,12 +299,15 @@ vv() {
       elif [[ $1 == --(postfix|tag|file) ]]; then
          args+=("${@[1,2]}")
          (( $# > 1 )) && shift
-      elif [[ $1 == -?* && ${flags%[xtf]} != *[^wnio]* ]]; then
+      elif [[ $1 == -?* && ${flags%%[xtf]*} != *[^wnio]* ]]; then
+         # Past -x, -t or -f the rest of the word is its value, or the next.
+         value=${flags#${flags%%[xtf]*}}
+         flags=${flags%%[xtf]*}
          [[ $flags == *o* ]] && open=1
          [[ $flags == *i* ]] && inbox=1
-         flags=${flags//o}
+         flags=${flags//o}$value
          [[ -n $flags ]] && args+=("-$flags")
-         if [[ $flags == *[xtf] ]] && (( $# > 1 )); then
+         if (( $#value == 1 && $# > 1 )); then
             args+=("$2")
             shift
          fi
