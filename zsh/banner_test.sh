@@ -16,7 +16,7 @@ render() {
         setopt prompt_subst
         source "$1/zsh/banner.zsh"
         BANNER_LOG_FUNCS=( fake_info info_date fake_log )
-        fake_info() { banner_info "SYSTEM"; banner_info ".rc" "#42 ms" }
+        fake_info() { banner_info "SYSTEM"; banner_info ".rc" "42 ms" }
         fake_log() { banner_log "a log line" }
         _banner_mascot=( "      v qB" "tape" "δ(qB,0)=⟨A,1,L⟩" )
         _banner_head=$2
@@ -36,7 +36,7 @@ check() {
 }
 
 want=$'\n  v qB  δ(qB,0)=⟨A,1,L⟩  SYSTEM\n'
-want+=$'                         .rc #42 ms\n'
+want+=$'                         .rc 42 ms\n'
 check "mini nologs: head, δ and the info lines, undated" \
     "$(render 'mini nologs')"$'\n' "$want"
 
@@ -46,22 +46,22 @@ want+=$'\n    $ a log line\n'
 check "mini alone keeps the logs" "$(render mini)"$'\n' "$want"
 
 # the trailing . keeps the blank line that $(...) would strip
-want=$'v qB  SYSTEM\n      .rc #42 ms\n\n.'
+want=$'v qB  SYSTEM\n      .rc 42 ms\n\n.'
 check "tiny nologs: head and the info lines; no blank above" \
     "$(render 'tiny nologs'; echo .)" "$want"
 
 check "tiny beats mini and full" \
     "$(render 'tiny mini full nologs'; echo .)" "$want"
 
-want=$'v qB  SYSTEM\n      .rc #42 ms\n\n    $ a log line\n\n.'
+want=$'v qB  SYSTEM\n      .rc 42 ms\n\n    $ a log line\n\n.'
 check "tiny alone keeps the logs, no blank above" \
     "$(render tiny; echo .)" "$want"
 
-want=$'v (qB,0)  SYSTEM\n          .rc #42 ms\n\n.'
+want=$'v (qB,0)  SYSTEM\n          .rc 42 ms\n\n.'
 check "tiny: the head with its symbol, when the mascot names one" \
     "$(render 'tiny nologs' 'v (qB,0)'; echo .)" "$want"
 
-want=$'$_  SYSTEM\n    .rc #42 ms\n\n.'
+want=$'$_  SYSTEM\n    .rc 42 ms\n\n.'
 check "tiny nomascot: \$_ for the head" \
     "$(render 'tiny nomascot nologs'; echo .)" "$want"
 
@@ -70,11 +70,11 @@ check "unset: tiny nomascot nologs" "$(render ''; echo .)" "$want"
 check "root: #_ for the head" \
     "$(render 'tiny nomascot nologs' '' root; echo .)" "${want/\$_/#_}"
 
-want=$'$_  SYSTEM\n    .rc #42 ms\n\n    $ a log line\n\n.'
+want=$'$_  SYSTEM\n    .rc 42 ms\n\n    $ a log line\n\n.'
 check "tiny nomascot keeps the logs" \
     "$(render 'tiny nomascot'; echo .)" "$want"
 
-want=$'\n  $_  SYSTEM\n      .rc #42 ms\n'
+want=$'\n  $_  SYSTEM\n      .rc 42 ms\n'
 check "mini nomascot: \$_ for the head and its δ" \
     "$(render 'mini nomascot nologs')"$'\n' "$want"
 
@@ -83,7 +83,7 @@ check "nomascot: \$_ beside the info lines, dated" \
 
 check "full: the info lines beside the mascot, dated" \
     "$(render 'full nologs' | sed -E 's/^.{21}//' | sed '/^ *$/d')" \
-    $'SYSTEM\n.rc #42 ms\nDATE'
+    $'SYSTEM\n.rc 42 ms\nDATE'
 
 check "off: nothing" "$(render off; echo .)" "."
 
@@ -119,7 +119,7 @@ echo 9.9.9 > "$tmp/rc/VERSION"
 # off a terminal, as in CI, there is no tty to name
 got="$(info "$tmp/rc" 42 | sed -E 's/ \((tty|pts)[^)]*\)$//')"
 check "local: the system and user@host, version and time, no origin" \
-    "$got" "\$_  $system"$'\n    .rc 9.9.9 #42 ms'
+    "$got" "\$_  $system"$'\n    .rc 9.9.9 42 ms'
 
 check "no VERSION, no time: the bare .rc" \
     "$(info "$tmp" | sed -n 2p)" "    .rc"
@@ -162,7 +162,7 @@ redraw_week() {
 want=""
 for head in '(qA,0)' '(qB,0)' '(qA,1)' '(qC,0)' '(qB,1)' '(qC,1)' HALT; do
     want+="v $head  $system"$'\n'
-    want+="$(printf '%*s' $((${#head} + 4)) '').rc 9.9.9 #42 ms"$'\n\n'
+    want+="$(printf '%*s' $((${#head} + 4)) '').rc 9.9.9 42 ms"$'\n\n'
 done
 check "rcbanner week: a frame a day, Monday to Sunday, the startup time" \
     "$(redraw_week week tiny nologs |

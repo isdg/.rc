@@ -2,7 +2,7 @@
 #
 #          v q₀
 #   ┄┬─┬─┬─┬─┬─┬┄      Darwin 25.6.0 (isg@zsh) (ttys004)
-#   ┄┤0│1│1│0│1├┄      .rc 0.11.0 #77 ms
+#   ┄┤0│1│1│0│1├┄      .rc 0.11.0 77 ms
 #   ┄┴─┴─┴─┴─┴─┴┄      Wed 11 Jun 2026 20:42
 #   δ(q₀,0)=⟨B,1,R⟩
 #
@@ -38,23 +38,23 @@
 #   BANNER_MODE='nomascot nologs'
 #
 #     $_  Darwin 25.6.0 (isg@zsh) (ttys004)
-#         .rc 0.11.0 #77 ms
+#         .rc 0.11.0 77 ms
 #         Wed 11 Jun 2026 20:42
 #
 #   BANNER_MODE='mini nologs'
 #
 #     v q₀  δ(q₀,0)=⟨B,1,R⟩  Darwin 25.6.0 (isg@zsh) (ttys004)
-#                            .rc 0.11.0 #77 ms
+#                            .rc 0.11.0 77 ms
 #
 #   BANNER_MODE='tiny nologs'
 #
 #   v (q₀,0)  Darwin 25.6.0 (isg@zsh) (ttys004)
-#             .rc 0.11.0 #77 ms
+#             .rc 0.11.0 77 ms
 #
 #   BANNER_MODE='tiny nomascot nologs' (the default)
 #
 #   $_  Darwin 25.6.0 (isg@zsh) (ttys004)
-#       .rc 0.11.0 #77 ms
+#       .rc 0.11.0 77 ms
 #
 #   Without nologs, each keeps its logs below, as the banner above does.
 #
@@ -382,7 +382,7 @@ info_system() {
     banner_info "$(command uname -sr) (%n@%m)${TTY:+ (%y)}"
 }
 
-# .rc version + startup time, e.g. ".rc 0.11.0 #61 ms"; the version in the
+# .rc version + startup time, e.g. ".rc 0.11.0 61 ms"; the version in the
 # mascot's grey.
 # _BANNER_T0 is stamped on .zshrc line 1; unset, the timing is the one rcbanner
 # kept, or dropped; the version too if VERSION is unreadable. $(<file) reads it
@@ -396,7 +396,7 @@ info_shell() {
         _banner_ms=$ms
     fi
     banner_info ".rc${rc:+ %F{${BANNER_ACCENT:-244}\}$rc%f}" \
-        ${_banner_ms:+"#$_banner_ms ms"}
+        ${_banner_ms:+"$_banner_ms ms"}
 }
 
 # The prompt's top line sits right under tiny and mini, with the date.
