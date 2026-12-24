@@ -230,11 +230,11 @@ esac
 EOF
 chmod +x "$tmp/bin/orchbus"
 
-ai_log() {
+claude_log() {
     ORCHBUS_JSON="$2" BANNER_MODE="$1" PATH="$tmp/bin:$PATH" TMUX= \
         ORCHBUS_JSON_B="${3-}" TMUX_TMPDIR="$tmp/sockets" zsh -f -c '
         source "$1/zsh/banner.zsh"
-        log_ai
+        log_claude
         print -rl -- "${_banner_log_lines[@]}"
     ' _ "$repo"
 }
@@ -244,25 +244,25 @@ pane() { printf '{"agent":"%s","window":"%s","glyph":"%s","topic":"a, }"}' \
 json="[$(pane CC rc/main:1 '[!]'),$(pane CC 'my box:4' '[=]'),"
 json+="$(pane CC rc/main:2 '[*]'),$(pane CX rc/main:3 '[.]'),"
 json+="$(pane CC 'my box:5' '[!]')]"
-check "ai: agent panes by state, worst first, on their server" \
-    "$(ai_log tiny "$json")" $'ai\t[!] 2  [*] 1  [=] 1  [.] 1 (a)'
+check "claude: Claude Code panes by state, worst first, on their server" \
+    "$(claude_log tiny "$json")" $'cc\t[!] 2  [*] 1  [=] 1 (a)'
 
-want=$'ai\t[!] 2  [*] 1  [=] 1  [.] 1 (a)'
-want+=$'\nai\t[!] 1  [*] 1  [.] 1        (rc/main)'
-want+=$'\nai\t[!] 1  [=] 1               (my box)'
-check "ai long: then a line per session" \
-    "$(ai_log 'tiny long' "$json")" "$want"
+want=$'cc\t[!] 2  [*] 1  [=] 1 (a)'
+want+=$'\ncc\t[!] 1  [*] 1        (rc/main)'
+want+=$'\ncc\t[!] 1  [=] 1        (my box)'
+check "claude long: then a line per session" \
+    "$(claude_log 'tiny long' "$json")" "$want"
 
-check "ai: a line per server" \
-    "$(ai_log tiny "[$(pane CC x:1 '[!]')]" "[$(pane CC y:1 '[=]')]")" \
-    $'ai\t[!] 1 (a)\nai\t[=] 1 (b)'
+check "claude: a line per server" \
+    "$(claude_log tiny "[$(pane CC x:1 '[!]')]" "[$(pane CC y:1 '[=]')]")" \
+    $'cc\t[!] 1 (a)\ncc\t[=] 1 (b)'
 
-check "ai: no panes, no line" "$(ai_log tiny '[]')" ""
+check "claude: no panes, no line" "$(claude_log tiny '[]')" ""
 
 rm -f "$tmp/bin/calls"
-ai_log 'tiny nologs' "$json" >/dev/null
-ai_log off "$json" >/dev/null
-check "ai: orchbus not run when no log is shown" \
+claude_log 'tiny nologs' "$json" >/dev/null
+claude_log off "$json" >/dev/null
+check "claude: orchbus not run when no log is shown" \
     "$([[ -e $tmp/bin/calls ]] && echo called)" ""
 
 cat > "$tmp/bin/tmux" <<'EOF'

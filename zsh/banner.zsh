@@ -7,7 +7,7 @@
 #   δ(q₀,0)=⟨B,1,R⟩
 #
 #     $ tm   *default:9 (rc*)
-#     $ ai   [!] 1  [*] 2  [=] 6 (default)
+#     $ cc   [!] 1  [*] 2  [=] 6 (default)
 #     $ pr   [!] 1  [✓] 4 (2h)
 #     $ ssh  delos-new ed25519 SHA256:x2/Eb39 (loaded)
 #
@@ -28,9 +28,9 @@
 #   nomascot   the mascot's place goes to $_, in the prompt's directory blue,
 #              or to a red #_ for root
 #   nologs     drops the logs
-#   long       the logs in detail: tm a line per client, ai and pr a line
+#   long       the logs in detail: tm a line per client, cc and pr a line
 #              per session and per repo; without it, tm and pr take one
-#              line, ai one per tmux server
+#              line, cc one per tmux server
 #   off        nothing at all
 #
 #   The log funcs run in every mode, off too: their side effects
@@ -368,7 +368,7 @@ BANNER_LOG_FUNCS=(
     info_origin
     info_date
     log_tmux
-    log_ai
+    log_claude
     log_pr
     log_ssh
 )
@@ -636,12 +636,12 @@ _banner_tally() {
     REPLY=${(j:  :)seg}
 }
 
-# Agent panes (Claude Code, Codex) by state in orchbus's marks, worst first,
-# a line per tmux server, e.g. "ai  [!] 2  [*] 1  [=] 9 (default)"; long adds
+# Claude Code panes by state in orchbus's marks, worst first, a line per
+# tmux server, e.g. "cc  [!] 2  [*] 1  [=] 9 (default)"; long adds
 # a line per session holding panes, the marks padded so the names line up.
 # orchbus scans only the server in $TMUX, at ~70 ms, a whole startup budget,
 # so it is skipped when no log is shown.
-log_ai() {
+log_claude() {
     local -a mode=( ${=BANNER_MODE:-tiny nomascot nologs} )
     (( ${mode[(Ie)nologs]} || ${mode[(Ie)off]} )) && return 0
     (( $+commands[orchbus] && $+commands[jq] )) || return 0
@@ -652,7 +652,8 @@ log_ai() {
     for sock in $reply; do
         rows=( ${(f)"$(TMUX=$sock,0,0 command orchbus scan --json \
             2>/dev/null | command jq -r \
-            '.[] | "\(.window | sub(":[0-9]+$"; ""))\t\(.glyph)"')"} )
+            '.[] | select(.agent == "CC")
+                 | "\(.window | sub(":[0-9]+$"; ""))\t\(.glyph)"')"} )
         (( ${#rows} )) || continue
         _banner_tally '' $marks
         lines+=( "$REPLY" "${sock:t}" )
@@ -666,7 +667,7 @@ log_ai() {
         (( ${#seg} > w )) && w=${#seg}
     done
     for seg sess in "${lines[@]}"; do
-        banner_log ai "${(r:w:)seg} ($sess)"
+        banner_log cc "${(r:w:)seg} ($sess)"
     done
     return 0
 }
