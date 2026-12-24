@@ -2,7 +2,8 @@
 # Splits the last window in beside this one, or takes it out again:
 #   split_toggle.sh <client> <pane>
 # Focus stays on <pane>. Panes stand in the order of their windows, and a
-# pulled pane carries its window's name in @pulled-name, for the way back.
+# pulled pane carries who pulled it in @pulled and its window's name in
+# @pulled-name, both void once the two no longer share a window.
 set -eu
 
 client="$1" pane="$2"
@@ -26,7 +27,8 @@ if [ "$(get "$pane" '#{window_panes}')" -eq 1 ]; then
     [ "$(get "$last" '#{window_index}')" -lt \
         "$(get "$pane" '#{window_index}')" ] && before=-b
     tmux join-pane -dh $before -s "$last" -t "$pane" \; \
-        set -p -t "$last" @pulled 1 \; \
+        set -p -t "$pane" -u @pulled \; \
+        set -p -t "$last" @pulled "$pane" \; \
         set -p -t "$last" @pulled-name "$name"
     exit
 fi
@@ -34,16 +36,21 @@ fi
 # Of two panes the pulled one leaves, so the window keeps its name whichever
 # has the focus. Of more, the focused one.
 out="$pane"
-if [ "$(get "$pane" '#{window_panes}')" -eq 2 ] &&
-    [ -z "$(get "$pane" '#{@pulled}')" ]; then
-    pulled="$(tmux list-panes -t "$pane" -f '#{@pulled}' -F '#{pane_id}')"
+if [ "$(get "$pane" '#{window_panes}')" -eq 2 ]; then
+    pulled="$(tmux list-panes -t "$pane" \
+        -f "#{==:#{@pulled},$pane}" -F '#{pane_id}')"
     out="${pulled:-$pane}"
 fi
 
 side=-a
 [ "$(tmux list-panes -t "$pane" -F '#{pane_id}' | head -n 1)" = "$out" ] &&
     side=-b
-name="$(get "$out" '#{@pulled-name}')"
+name=
+by="$(get "$out" '#{@pulled}')"
+if tmux list-panes -t "$pane" -F '#{pane_id}' | grep -qxF -- "${by:-none}"
+then
+    name="$(get "$out" '#{@pulled-name}')"
+fi
 # Not break-pane -d: the window has to be visited to be the last one, which
 # is where the next toggle looks.
 tmux break-pane $side ${name:+-n "$name"} -s "$out" -t "$window" \; \
