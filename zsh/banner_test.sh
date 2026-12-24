@@ -256,6 +256,14 @@ check "claude long: then a line per session" \
 check "claude: short is the default, and beats long" \
     "$(claude_log 'tiny long short' "$json")" "$(claude_log tiny "$json")"
 
+check "claude: logs pairs with long" \
+    "$(claude_log 'tiny logs long' "$json")" "$want"
+check "claude: logs alone, or with short, is short" \
+    "$(claude_log 'tiny logs' "$json"; claude_log 'logs short' "$json")" \
+    "$(claude_log tiny "$json"; claude_log tiny "$json")"
+check "claude: nologs beats logs long" \
+    "$(claude_log 'tiny logs long nologs' "$json")" ""
+
 check "claude: a line per server" \
     "$(claude_log tiny "[$(pane CC x:1 '[!]')]" "[$(pane CC y:1 '[=]')]")" \
     $'cc\t[!] 1 (a)\ncc\t[=] 1 (b)'

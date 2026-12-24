@@ -27,10 +27,11 @@
 #              blank line above
 #   nomascot   the mascot's place goes to $_, in the prompt's directory blue,
 #              or to a red #_ for root
-#   logs       short (when none is given), long or nologs; the least wins
+#   logs       paired with short (the default) or long; short beats long, and
+#              the word logs itself may be left out
 #     short    tm and pr on one line each, cc on one per tmux server
 #     long     tm a line per client, cc one per session, pr one per repo
-#     nologs   no logs
+#   nologs     no logs, whatever else is given
 #   off        nothing at all
 #
 #   The log funcs run in every mode, off too: their side effects
