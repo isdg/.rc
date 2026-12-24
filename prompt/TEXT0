@@ -46,8 +46,26 @@ Like:
 
 ## PR descriptions
 
-First line is the summary; the body follows the commit body style. With a
-merge commit it becomes that commit's message, so it has to read as one.
+With a merge commit the description becomes that commit's message, so it
+is written as a commit body:
+
+- Wrapped at 72, like any commit body. GitHub shows each line break of a
+  description, so the lines look short there: that is accepted, never a
+  reason to unwrap.
+- The first sentence is the summary: what happens now that did not before.
+  The bug, how it was found and the PR it follows come after.
+
+Like, for the lima-init commit above:
+
+    A bootstrap now runs to its end when it changes lima.nix: the new
+    lima-init unit waits for the next boot.
+
+    boot.sh runs inside lima-init, and its nixos-rebuild switch used to
+    restart that unit: two bootstraps raced and both switches failed.
+
+    To apply a changed unit sooner:
+
+        > sudo systemctl restart lima-init
 
 ## READMEs
 
@@ -95,7 +113,8 @@ THEME
 Use only these:
 
   - `code` in backticks: a literal in plain text, inline code in Markdown.
-  - Paragraphs split by a blank line; wrapped lines join harmlessly.
+  - Paragraphs split by a blank line. Wrapped lines join in a Markdown
+    file; in a PR description or comment, GitHub keeps each break.
   - `  - item` lists and `1.` steps, a blank line before them.
   - Commands indented four spaces behind `> `.
   - Code fenced in ``` with its language when longer than a few lines or
