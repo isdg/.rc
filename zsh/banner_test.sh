@@ -211,23 +211,30 @@ check "origin: sudo -E over ssh, a forged peer name ignored" \
 socks="$tmp/sockets/tmux-$(id -u)"
 mkdir -p "$tmp/bin" "$socks"
 zsh -f -c 'zmodload zsh/net/socket; zsocket -l "$1"' _ "$socks/dead"
-zsh -f -c 'zmodload zsh/net/socket
-    zsocket -l "$1/a"; zsocket -l "$1/b"; : > "$1.up"; sleep 60 & wait
-' _ "$socks" >/dev/null 2>&1 &
-listener=$!
-trap 'pkill -P "$listener"; kill "$listener"; rm -rf "$tmp"' EXIT
-until [[ -e $socks.up ]]; do sleep 0.05; done
+listeners=()
+trap 'kill "${listeners[@]}"; rm -rf "$tmp"' EXIT
+for name in a b; do
+    zsh -f -c 'zmodload zsh/net/socket; zsocket -l "$1"; fd=$REPLY
+        while zsocket -a $fd; do exec {REPLY}>&-; done
+    ' _ "$socks/$name" >/dev/null 2>&1 &
+    listeners+=( $! )
+    until [[ -S $socks/$name ]]; do sleep 0.05; done
+done
 cat > "$tmp/bin/orchbus" <<'EOF'
 #!/bin/sh
 echo "called" >> "$(dirname "$0")/calls"
-echo "$ORCHBUS_JSON"
+case "$TMUX" in
+    */a,*) echo "$ORCHBUS_JSON" ;;
+    *) echo "${ORCHBUS_JSON_B:-[]}" ;;
+esac
 EOF
 chmod +x "$tmp/bin/orchbus"
 
-claude_log() {
-    ORCHBUS_JSON="$2" BANNER_MODE="$1" PATH="$tmp/bin:$PATH" TMUX= zsh -f -c '
+ai_log() {
+    ORCHBUS_JSON="$2" BANNER_MODE="$1" PATH="$tmp/bin:$PATH" TMUX= \
+        ORCHBUS_JSON_B="${3-}" TMUX_TMPDIR="$tmp/sockets" zsh -f -c '
         source "$1/zsh/banner.zsh"
-        log_claude
+        log_ai
         print -rl -- "${_banner_log_lines[@]}"
     ' _ "$repo"
 }
@@ -237,20 +244,25 @@ pane() { printf '{"agent":"%s","window":"%s","glyph":"%s","topic":"a, }"}' \
 json="[$(pane CC rc/main:1 '[!]'),$(pane CC 'my box:4' '[=]'),"
 json+="$(pane CC rc/main:2 '[*]'),$(pane CX rc/main:3 '[.]'),"
 json+="$(pane CC 'my box:5' '[!]')]"
-check "claude: Claude Code panes by state, worst first, on their server" \
-    "$(claude_log tiny "$json")" $'cc\t[!] 2  [*] 1  [=] 1 (default)'
+check "ai: agent panes by state, worst first, on their server" \
+    "$(ai_log tiny "$json")" $'ai\t[!] 2  [*] 1  [=] 1  [.] 1 (a)'
 
-want=$'cc\t[!] 2  [*] 1  [=] 1 (default)\ncc\t[!] 1  [*] 1        (rc/main)'
-want+=$'\ncc\t[!] 1  [=] 1        (my box)'
-check "claude long: then a line per session" \
-    "$(claude_log 'tiny long' "$json")" "$want"
+want=$'ai\t[!] 2  [*] 1  [=] 1  [.] 1 (a)'
+want+=$'\nai\t[!] 1  [*] 1  [.] 1        (rc/main)'
+want+=$'\nai\t[!] 1  [=] 1               (my box)'
+check "ai long: then a line per session" \
+    "$(ai_log 'tiny long' "$json")" "$want"
 
-check "claude: no panes, no line" "$(claude_log tiny '[]')" ""
+check "ai: a line per server" \
+    "$(ai_log tiny "[$(pane CC x:1 '[!]')]" "[$(pane CC y:1 '[=]')]")" \
+    $'ai\t[!] 1 (a)\nai\t[=] 1 (b)'
+
+check "ai: no panes, no line" "$(ai_log tiny '[]')" ""
 
 rm -f "$tmp/bin/calls"
-claude_log 'tiny nologs' "$json" >/dev/null
-claude_log off "$json" >/dev/null
-check "claude: orchbus not run when no log is shown" \
+ai_log 'tiny nologs' "$json" >/dev/null
+ai_log off "$json" >/dev/null
+check "ai: orchbus not run when no log is shown" \
     "$([[ -e $tmp/bin/calls ]] && echo called)" ""
 
 cat > "$tmp/bin/tmux" <<'EOF'
