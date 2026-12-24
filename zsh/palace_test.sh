@@ -113,6 +113,13 @@ check "dd types a shot into the day" "$(run dd -x "a b")" "<bar><-x><a b>|"
 check "ww types one into the week" "$(run ww -t pr)" "<bar><-w><-t><pr>|"
 check "nn types one into a note" "$(run nn "my idea" -x a)" \
     "<bar><-n><my idea><-x><a>|"
+check "ii opens no bar with no isg note" "$(run ii 2>/dev/null || true)" "|"
+isg=$(plc isg -n)
+check "ii changes the last isg note" "$(run ii)" "<bar><-e><$isg>|"
+todo=$(plc todo -n)
+check "ttt changes the last todo note" "$(run ttt)" "<bar><-e><$todo>|"
+check "mmm asks for a name" "$(run mmm)" "<bar><-m>|"
+check "mmm takes a name" "$(run mmm "on air")" "<bar><-m><on air>|"
 
 got=$(run vv)
 check "vv records, prints, opens nothing" "$got$(said)" "$today|<>"
