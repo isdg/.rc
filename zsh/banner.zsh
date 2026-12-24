@@ -7,7 +7,7 @@
 #   δ(q₀,0)=⟨B,1,R⟩
 #
 #     $ tm   *default:9 (rc*)
-#     $ cc   [!] 1  [*] 2  [=] 6 (default)
+#     $ cc   [!] 1  [*] 2  [=] 6 (default:9)
 #     $ pr   [!] 1  [✓] 4 (2h)
 #     $ ssh  delos-new ed25519 SHA256:x2/Eb39 (loaded)
 #
@@ -638,8 +638,9 @@ _banner_tally() {
 }
 
 # Claude Code panes by state in orchbus's marks, worst first, a line per
-# tmux server, e.g. "cc  [!] 2  [*] 1  [=] 9 (default)"; long adds
-# a line per session holding panes, the marks padded so the names line up.
+# tmux server with its total, e.g. "cc  [!] 2  [*] 1  [=] 9 (default:12)";
+# long adds a line per session holding panes, the marks padded so the names
+# line up.
 # orchbus scans only the server in $TMUX, at ~70 ms, a whole startup budget,
 # so it is skipped when no log is shown.
 log_claude() {
@@ -648,7 +649,7 @@ log_claude() {
     (( $+commands[orchbus] && $+commands[jq] )) || return 0
     local -a marks=( '[!]' '[?]' '[*]' '[=]' '[o]' '[.]' ) rows lines reply
     local sock sess seg REPLY
-    local -i w
+    local -i n w
     local -i long=$(( ${mode[(Ie)long]} && ! ${mode[(Ie)short]} ))
     _banner_tmux_socks
     for sock in $reply; do
@@ -658,11 +659,12 @@ log_claude() {
                  | "\(.window | sub(":[0-9]+$"; ""))\t\(.glyph)"')"} )
         (( ${#rows} )) || continue
         _banner_tally '' $marks
-        lines+=( "$REPLY" "${sock:t}" )
+        lines+=( "$REPLY" "${sock:t}:${#rows}" )
         (( long )) || continue
         for sess in ${(u)rows%%$'\t'*}; do
             _banner_tally "$sess" $marks
-            lines+=( "$REPLY" "$sess" )
+            n=${#${(M)rows:#"$sess"$'\t'*}}
+            lines+=( "$REPLY" "$sess:$n" )
         done
     done
     for seg sess in "${lines[@]}"; do

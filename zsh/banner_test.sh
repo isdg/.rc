@@ -245,11 +245,11 @@ json="[$(pane CC rc/main:1 '[!]'),$(pane CC 'my box:4' '[=]'),"
 json+="$(pane CC rc/main:2 '[*]'),$(pane CX rc/main:3 '[.]'),"
 json+="$(pane CC 'my box:5' '[!]')]"
 check "claude: Claude Code panes by state, worst first, on their server" \
-    "$(claude_log tiny "$json")" $'cc\t[!] 2  [*] 1  [=] 1 (a)'
+    "$(claude_log tiny "$json")" $'cc\t[!] 2  [*] 1  [=] 1 (a:4)'
 
-want=$'cc\t[!] 2  [*] 1  [=] 1 (a)'
-want+=$'\ncc\t[!] 1  [*] 1        (rc/main)'
-want+=$'\ncc\t[!] 1  [=] 1        (my box)'
+want=$'cc\t[!] 2  [*] 1  [=] 1 (a:4)'
+want+=$'\ncc\t[!] 1  [*] 1        (rc/main:2)'
+want+=$'\ncc\t[!] 1  [=] 1        (my box:2)'
 check "claude long: then a line per session" \
     "$(claude_log 'tiny long' "$json")" "$want"
 
@@ -266,7 +266,7 @@ check "claude: nologs beats logs long" \
 
 check "claude: a line per server" \
     "$(claude_log tiny "[$(pane CC x:1 '[!]')]" "[$(pane CC y:1 '[=]')]")" \
-    $'cc\t[!] 1 (a)\ncc\t[=] 1 (b)'
+    $'cc\t[!] 1 (a:1)\ncc\t[=] 1 (b:1)'
 
 check "claude: no panes, no line" "$(claude_log tiny '[]')" ""
 
