@@ -47,13 +47,14 @@ Like:
 ## PR descriptions
 
 With a merge commit the description becomes that commit's message, so it
-is written as a commit body:
+follows the commit body style, except for the order:
 
 - Wrapped at 72, like any commit body. GitHub shows each line break of a
   description, so the lines look short there: that is accepted, never a
   reason to unwrap.
-- The first sentence is the summary: what happens now that did not before.
-  The bug, how it was found and the PR it follows come after.
+- Unlike a commit body, the result comes first: the first sentence is the
+  summary, what happens now that did not before. The bug, how it was found
+  and the PR it follows come after.
 
 Like, for the lima-init commit above:
 
