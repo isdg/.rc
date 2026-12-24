@@ -192,8 +192,10 @@ layer p p                    TOGGLE: the last window comes in, stacked;
                              two you split yourself, the focused one goes out
                              Of a last window with splits of its own, only
                              the active pane comes, and leaves to a new one
-prefix M-1  /  prefix M-2    every pane side by side / stacked; prefix
-                             Space cycles through all the layouts
+prefix Space                 the next layout: a stacked pair goes side by
+                             side, more presses walk the rest. tmux's own
+                             M-1 to M-7 never arrive on Darwin, where
+                             Alt+digit is a window slot
 prefix !                     the focused pane out into its own window, and
                              you go with it — tmux's own key
 layer w                      write this pane's scrollback to a file
