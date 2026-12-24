@@ -10,6 +10,8 @@ heading (version · date · name), a sentence on why it is a milestone, and a
 few lines on what changed. Patches get a line only when one deserves it.
 
 
+0.11.271 · 2026-12-24 · p p in the tmux layer splits the last window in
+                      beside this one, and again takes it out
 0.11.266 · 2026-12-24 · the prompt's caret is > in insert mode and % in
                       normal, and it names the user only over ssh or after
                       su and sudo. The banner is the system, user@host and
