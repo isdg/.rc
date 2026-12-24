@@ -190,6 +190,8 @@ layer p p                    TOGGLE: the last window comes in side by side;
                              again, and it goes back to a window next to
                              this one, name kept. Of three panes or more, or
                              two you split yourself, the focused one goes out
+                             Of a last window with splits of its own, only
+                             the active pane comes, and leaves to a new one
 prefix !                     the focused pane out into its own window, and
                              you go with it — tmux's own key
 layer w                      write this pane's scrollback to a file
