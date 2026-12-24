@@ -44,6 +44,11 @@ check "PATH is set up" 1 \
 check ".zshrc.local is read" 1 "$(sourced 'print $FROM_LOCAL')"
 check "startup prints nothing" "" "$(sourced 'cat ~/startup')"
 
+check "sd may have no completion" "" "$(zsh -fc '
+    autoload -Uz compinit && compinit -D
+    unset "_comps[sd]"
+    source $1' zsh "$repo/zsh/palace.zsh" 2>&1 < /dev/null || true)"
+
 # A function may wrap the binary it hides, through `command NAME`.
 check "no function hides a binary" "" "$(sourced '
     for name in ${(ok)functions:#_*}; do

@@ -277,7 +277,7 @@ dl() { daily "$@"; }
 wk() { weekly "$@"; }
 sd() { shot "$@"; }
 sdr() { command sd "$@"; }
-(( $+functions[compdef] )) && compdef sdr=sd && compdef -d sd
+(( $+_comps[sd] )) && compdef sdr=sd && compdef -d sd
 sw() { shot -w "$@"; }
 # dd shadows the system's disk copier (dd if=… of=…, man dd): run that as
 # `command dd` or /bin/dd. Scripts and sudo dd get it anyway.
