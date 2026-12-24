@@ -480,6 +480,19 @@ info_origin() {
     return 0
 }
 
+# reply: the sockets of the live tmux servers. Dead ones pile up by the dozen
+# and asking tmux costs a fork each, so connect to them from zsh instead.
+_banner_tmux_socks() {
+    local sock REPLY
+    reply=()
+    zmodload zsh/net/socket || return
+    for sock in ${TMUX_TMPDIR:-/tmp}/tmux-${UID}/*(=N); do
+        zsocket $sock 2>/dev/null || continue
+        exec {REPLY}>&-
+        reply+=( $sock )
+    done
+}
+
 # tmux, one laconic line — the whole server picture as slug:sessions, with the
 # attached sessions named in brackets, e.g.
 # "tm  a:1 *default:9 (rc*) misc:4". A server with nothing attached carries
@@ -495,7 +508,7 @@ info_origin() {
 # $TMUX is "<socket>,<pid>,<session>"; both sides go through :A because
 # /tmp is a symlink on darwin and the glob and $TMUX spell it differently.
 # Silent when tmux is absent or no server is alive.
-# Skipped when no log is shown: every socket, dead ones too, costs a fork.
+# Skipped when no log is shown: every live socket costs a fork.
 #
 # Remoteness is not a tmux fact: none of the #{client_*} formats expose the
 # peer, so it comes from utmp the same way info_origin gets it — match
@@ -512,7 +525,7 @@ log_tmux() {
     local sock line mark here self tty sess host
     local fmt=$'#{client_tty}\t#{client_session}\t'
     fmt+='#{window_index}:#{window_name}'
-    local -a sessions attached servers clients
+    local -a sessions attached servers clients reply
     # rsess is host -> sessions and spans every server, so a box attached to
     # sessions on two of them is named once; rcount is per server, since
     # session names only mean anything inside one.
@@ -524,7 +537,8 @@ log_tmux() {
         [[ $line == *'('*')' ]] || continue
         origin[${${=line}[2]}]=${${line##*\(}%\)}
     done
-    for sock in ${TMUX_TMPDIR:-/tmp}/tmux-${UID}/*(=N); do
+    _banner_tmux_socks
+    for sock in $reply; do
         # "<attached> <name>" per session — the count leads so a name
         # containing spaces still survives the ${line#* } split below.
         sessions=( ${(f)"$(command tmux -S $sock list-sessions \

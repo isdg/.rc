@@ -207,7 +207,16 @@ check "origin: sudo -E over ssh, a forged peer name ignored" \
     "$(origin SUDO_USER=isg "$tcp" ISG_SSH_FROM=forged)" \
     "sudo from isg, ssh from 10.0.0.2"
 
-mkdir -p "$tmp/bin"
+# two live servers and one that died
+socks="$tmp/sockets/tmux-$(id -u)"
+mkdir -p "$tmp/bin" "$socks"
+zsh -f -c 'zmodload zsh/net/socket; zsocket -l "$1"' _ "$socks/dead"
+zsh -f -c 'zmodload zsh/net/socket
+    zsocket -l "$1/a"; zsocket -l "$1/b"; : > "$1.up"; sleep 60 & wait
+' _ "$socks" >/dev/null 2>&1 &
+listener=$!
+trap 'pkill -P "$listener"; kill "$listener"; rm -rf "$tmp"' EXIT
+until [[ -e $socks.up ]]; do sleep 0.05; done
 cat > "$tmp/bin/orchbus" <<'EOF'
 #!/bin/sh
 echo "called" >> "$(dirname "$0")/calls"
@@ -246,13 +255,10 @@ check "claude: orchbus not run when no log is shown" \
 
 cat > "$tmp/bin/tmux" <<'EOF'
 #!/bin/sh
-echo "called" >> "$(dirname "$0")/tmux-calls"
+echo "$2" >> "$(dirname "$0")/tmux-calls"
 echo "1 rc"
 EOF
 chmod +x "$tmp/bin/tmux"
-mkdir -p "$tmp/sockets/tmux-$(id -u)"
-zsh -f -c 'zmodload zsh/net/socket; zsocket -l "$1"' _ \
-    "$tmp/sockets/tmux-$(id -u)/a"
 
 tmux_log() {
     BANNER_MODE="$1" PATH="$tmp/bin:$PATH" TMUX= \
@@ -262,8 +268,10 @@ tmux_log() {
         print -rl -- "${_banner_log_lines[@]}"
     ' _ "$repo"
 }
-check "tmux: a server with its attached session" \
-    "$(tmux_log tiny)" $'tm\ta:1 (rc*)'
+check "tmux: each live server with its attached session" \
+    "$(tmux_log tiny)" $'tm\ta:1 (rc*) b:1 (rc*)'
+check "tmux: not run for a dead socket" \
+    "$(grep -c /dead "$tmp/bin/tmux-calls")" 0
 
 rm -f "$tmp/bin/tmux-calls"
 tmux_log 'tiny nologs' >/dev/null
