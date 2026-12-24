@@ -253,6 +253,9 @@ want+=$'\ncc\t[!] 1  [=] 1        (my box)'
 check "claude long: then a line per session" \
     "$(claude_log 'tiny long' "$json")" "$want"
 
+check "claude: short is the default, and beats long" \
+    "$(claude_log 'tiny long short' "$json")" "$(claude_log tiny "$json")"
+
 check "claude: a line per server" \
     "$(claude_log tiny "[$(pane CC x:1 '[!]')]" "[$(pane CC y:1 '[=]')]")" \
     $'cc\t[!] 1 (a)\ncc\t[=] 1 (b)'
@@ -282,6 +285,8 @@ tmux_log() {
 }
 check "tmux: each live server with its attached session" \
     "$(tmux_log tiny)" $'tm\ta:1 (rc*) b:1 (rc*)'
+check "tmux: short is the default, and beats long" \
+    "$(tmux_log 'tiny long short')" "$(tmux_log tiny)"
 check "tmux: not run for a dead socket" \
     "$(grep -c /dead "$tmp/bin/tmux-calls")" 0
 
@@ -310,6 +315,8 @@ check "pr: counts worst first, with the list's age" \
 want=$'pr\t[c] 1  [✓] 2  a (0m)\npr\t[!] 2         long-name'
 check "pr long: a line per repo, as pr sorts them, the age on the first" \
     "$(pr_log 'full long')" "$want"
+check "pr: short is the default, and beats long" \
+    "$(pr_log 'full long short')" "$(pr_log full)"
 
 printf '%s\n' '[✓]' '[!]' > "$tmp/cache/zsh/pr"
 check "pr: a cache from before repos were saved shows nothing" \

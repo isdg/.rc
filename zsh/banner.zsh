@@ -27,10 +27,10 @@
 #              blank line above
 #   nomascot   the mascot's place goes to $_, in the prompt's directory blue,
 #              or to a red #_ for root
-#   nologs     drops the logs
-#   long       the logs in detail: tm a line per client, cc and pr a line
-#              per session and per repo; without it, tm and pr take one
-#              line, cc one per tmux server
+#   logs       short (when none is given), long or nologs; the least wins
+#     short    tm and pr on one line each, cc on one per tmux server
+#     long     tm a line per client, cc one per session, pr one per repo
+#     nologs   no logs
 #   off        nothing at all
 #
 #   The log funcs run in every mode, off too: their side effects
@@ -522,7 +522,7 @@ log_tmux() {
     local -a mode=( ${=BANNER_MODE:-tiny nomascot nologs} )
     (( ${mode[(Ie)nologs]} || ${mode[(Ie)off]} )) && return 0
     (( $+commands[tmux] )) || return 0
-    local -i long=${mode[(Ie)long]}
+    local -i long=$(( ${mode[(Ie)long]} && ! ${mode[(Ie)short]} ))
     local sock line mark here self tty sess host
     local fmt=$'#{client_tty}\t#{client_session}\t'
     fmt+='#{window_index}:#{window_name}'
@@ -648,6 +648,7 @@ log_claude() {
     local -a marks=( '[!]' '[?]' '[*]' '[=]' '[o]' '[.]' ) rows lines reply
     local sock sess seg REPLY
     local -i w
+    local -i long=$(( ${mode[(Ie)long]} && ! ${mode[(Ie)short]} ))
     _banner_tmux_socks
     for sock in $reply; do
         rows=( ${(f)"$(TMUX=$sock,0,0 command orchbus scan --json \
@@ -657,7 +658,7 @@ log_claude() {
         (( ${#rows} )) || continue
         _banner_tally '' $marks
         lines+=( "$REPLY" "${sock:t}" )
-        (( ${mode[(Ie)long]} )) || continue
+        (( long )) || continue
         for sess in ${(u)rows%%$'\t'*}; do
             _banner_tally "$sess" $marks
             lines+=( "$REPLY" "$sess" )
@@ -684,6 +685,7 @@ log_pr() {
     local -a marks=( '[!]' '[x]' '[c]' '[d]' '[~]' '[?]' '[✓]' )
     local -a rows lines mtime
     local -i s w
+    local -i long=$(( ${mode[(Ie)long]} && ! ${mode[(Ie)short]} ))
     [[ -s $cache ]] || return 0
     zmodload -F zsh/stat b:zstat && zmodload zsh/datetime || return 0
     # "owner/repo<TAB>mark" per PR, as pr sorts them
@@ -696,7 +698,7 @@ log_pr() {
     elif (( s < 86400 )); then age="$(( s / 3600 ))h"
     else age="$(( s / 86400 ))d"
     fi
-    if (( ! ${mode[(Ie)long]} )); then
+    if (( ! long )); then
         banner_log pr "$REPLY ($age)"
         return 0
     fi
