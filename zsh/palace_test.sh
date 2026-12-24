@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs palace.zsh's shot, sw, dd, vv and rr on a throwaway vault with plc, an editor
+# Runs palace.zsh's short commands on a throwaway vault with plc, an editor
 # stub recording what it opens: -i writes without opening, -o opens, and
 # -o alone opens the note at the last one, with -i at its end; a new one
 # is typed in past a blank line by nvim.
@@ -188,4 +188,13 @@ check "dl --fold again has nothing to list" "$(run daily --fold)" "|"
 got=$(run weekly --fold)
 check "wk --fold lists the notes, opens nothing" "${got: -1}" "|"
 check "wk --fold again has nothing to list" "$(run weekly --fold)" "|"
+
+where() { run eval "$1 && pwd -P"; }
+mkdir -p "$tmp/vault/sub dir"
+check "pc goes to the vault" "$(where pc)" "$tmp/vault|"
+check "pc goes to a directory in it" "$(where "pc 'sub dir'")" \
+    "$tmp/vault/sub dir|"
+plc plugin enable "$(command -v plc-ledger)" --as lr >/dev/null
+check "lr passes its arguments to the ledger" "$(run lr -h)" \
+    "$(plc lr -h)|"
 exit "$fail"

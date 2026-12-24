@@ -71,6 +71,11 @@
 #   pd                          cd into the vault, stage it all, show the
 #                               diff against HEAD
 #
+#   pc  plc cd [DIR]            cd into the vault, or DIR inside it
+#
+#   lr  plc lr [COMMAND]        today's ledger, or a ledger command: add,
+#                               report, reg, ... (a plugin)
+#
 #       pst [DD [MM [YY]] | +N | -N] [-f FORMAT]
 #                               bytes written (plc stat): a day lists its
 #                               notes, - for a whole field draws a month
@@ -85,12 +90,7 @@
 # note instead, unless -n.
 #
 # plc itself prints paths and never opens an editor:
-#   plc cd [DIR]                cd into the vault, or DIR inside it
-#
 #   plc top                     print TOP.md's path, creating it
-#
-#   plc ledger | lr             double-entry ledger in +ledger notes (a
-#                               plugin)
 #
 #   plc voice                   what you say into the daily note (a plugin)
 #
@@ -322,3 +322,5 @@ td() { todo "$@"; }
 mm() { murmur "$@"; }
 ig() { isg "$@"; }
 rr() { recent "$@"; }
+pc() { plc cd "$@"; }
+lr() { plc lr "$@"; }
