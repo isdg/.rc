@@ -142,6 +142,11 @@ for flag in x t f; do
     got=$(run vv "-o$flag" "a b")
     check "vv -o$flag opens it too" "$got$(said)" "|$today<-$flag><a b>"
 done
+for flags in "-io" "-o --inbox" "-oix a"; do
+    got=$(run vv $flags)
+    check "vv $flags opens nothing" "$got" "$today|"
+done
+check "vv -i bundles" "$(said)" "<-ix><a>"
 run vv --file -o -xo >/dev/null
 check "vv leaves a value in one word" "$(said)" "<--file><-o><-xo>"
 run vv -t >/dev/null

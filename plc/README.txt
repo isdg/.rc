@@ -65,6 +65,9 @@ PIECES
                                 one, -n a +voice file, -o opens it (plc
                                 voice)
         vv -f FILE              the speech in FILE
+        vv -i                   that in each recording synced to
+                                voice.inbox, in the note of its day
+                                (lists the notes)
 
     nt  note NAME               NAME in the notes dir that plc config
                                 notes names (plc add)

@@ -42,6 +42,8 @@
 #                               NAME: Enter stops; -w the weekly one, -n a
 #                               +voice file, -o opens it (plc voice)
 #       vv -f FILE              the speech in FILE
+#       vv -i                   that in each recording synced to voice.inbox,
+#                               in the note of its day (lists the notes)
 #
 #   nt  note NAME               NAME in the notes dir (plc add)
 #   nn  NAME [-x TEXT] [-t TAG] a shot typed in dd's bar into that note,
@@ -284,10 +286,11 @@ dd() { plc bar "$@"; }
 ww() { plc bar -w "$@"; }
 
 # vv is plc voice, printing the note the text went to; -o opens it there, at
-# its end, and bundles with plc's own flags (-wo, -ox TEXT).
+# its end, and bundles with plc's own flags (-wo, -ox TEXT). -i may print
+# many notes, and opens none.
 vv() {
    local -a args
-   local open=0 flags
+   local open=0 inbox=0 flags
    while (( $# )); do
       flags=${1#-}
       if [[ $1 == -- ]]; then
@@ -296,8 +299,9 @@ vv() {
       elif [[ $1 == --(postfix|tag|file) ]]; then
          args+=("${@[1,2]}")
          (( $# > 1 )) && shift
-      elif [[ $1 == -?* && ${flags%[xtf]} != *[^wno]* ]]; then
+      elif [[ $1 == -?* && ${flags%[xtf]} != *[^wnio]* ]]; then
          [[ $flags == *o* ]] && open=1
+         [[ $flags == *i* ]] && inbox=1
          flags=${flags//o}
          [[ -n $flags ]] && args+=("-$flags")
          if [[ $flags == *[xtf] ]] && (( $# > 1 )); then
@@ -305,11 +309,12 @@ vv() {
             shift
          fi
       else
+         [[ $1 == --inbox ]] && inbox=1
          args+=("$1")
       fi
       shift
    done
-   if (( open )); then
+   if (( open && ! inbox )); then
       _plc_edit + plc voice "${args[@]}"
    else
       plc voice "${args[@]}"
