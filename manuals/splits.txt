@@ -186,12 +186,14 @@ layer p l                    PULL: a pane you pick arrives here as a split
 layer p s                    PUSH: send this pane at a picked target —
                              join-pane into a pane, break-pane -d -a into a
                              window or a session
-layer p p                    TOGGLE: the last window comes in side by side;
+layer p p                    TOGGLE: the last window comes in, stacked;
                              again, and it goes back to a window next to
                              this one, name kept. Of three panes or more, or
                              two you split yourself, the focused one goes out
                              Of a last window with splits of its own, only
                              the active pane comes, and leaves to a new one
+prefix M-1  /  prefix M-2    every pane side by side / stacked; prefix
+                             Space cycles through all the layouts
 prefix !                     the focused pane out into its own window, and
                              you go with it — tmux's own key
 layer w                      write this pane's scrollback to a file

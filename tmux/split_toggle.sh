@@ -1,5 +1,5 @@
 #!/bin/sh
-# Splits the last window in beside this one, or takes it out again:
+# Stacks the last window with this one, or takes it out again:
 #   split_toggle.sh <client> <pane>
 # Focus stays on <pane>. Panes stand in the order of their windows, and a
 # pulled pane carries who pulled it in @pulled and its window's name in
@@ -26,7 +26,7 @@ if [ "$(get "$pane" '#{window_panes}')" -eq 1 ]; then
     before=
     [ "$(get "$last" '#{window_index}')" -lt \
         "$(get "$pane" '#{window_index}')" ] && before=-b
-    tmux join-pane -dh $before -s "$last" -t "$pane" \; \
+    tmux join-pane -dv $before -s "$last" -t "$pane" \; \
         set -p -t "$pane" -u @pulled \; \
         set -p -t "$last" @pulled "$pane" \; \
         set -p -t "$last" @pulled-name "$name"

@@ -62,23 +62,23 @@ before="$(names)"
 check "three windows" "A* B C" "$(layout)"
 
 toggle
-check "the last window comes in on the right" "A*+B C" "$(layout)"
-check "side by side" 1 "$(tmux display -p -t s: \
-    '#{?#{==:#{pane_height},#{window_height}},1,0}')"
+check "the last window comes in below" "A*+B C" "$(layout)"
+check "stacked" 1 "$(tmux display -p -t s: \
+    '#{?#{==:#{pane_width},#{window_width}},1,0}')"
 toggle
 check "and goes back out" "A* B C" "$(layout)"
 check "with its name" "$before" "$(names)"
 
 toggle
-tmux select-pane -t s:.{right}
+tmux select-pane -t s:.{bottom}
 toggle
 check "it leaves with the focus on it" "A B* C" "$(layout)"
 check "names kept" "$before" "$(names)"
 toggle
-check "from the right one, the left comes in left" "A+B* C" "$(layout)"
-tmux select-pane -t s:.{left}
+check "from the second, the first comes in above" "A+B* C" "$(layout)"
+tmux select-pane -t s:.{top}
 toggle
-check "and goes back left" "A* B C" "$(layout)"
+check "and goes back before it" "A* B C" "$(layout)"
 check "names kept again" "$before" "$(names)"
 
 tmux set -w -t s:{next} automatic-rename on
@@ -104,7 +104,7 @@ pair() {
 }
 
 pair
-tmux select-pane -t s:.{right} \; break-pane -a \; \
+tmux select-pane -t s:.{bottom} \; break-pane -a \; \
     split-window -h 'sleep 600' \; select-pane -T D
 window="$(tmux display -p -t s: '#{window_id}')"
 toggle
@@ -113,7 +113,7 @@ check "the focused one left, not it" B \
     "$(tmux display -p -t "$window" '#{pane_title}')"
 
 pair
-tmux kill-pane -t s:.{left}
+tmux kill-pane -t s:.{top}
 tmux select-window -t s:c \; select-window -t s:a
 toggle
 check "a pane whose host is gone pulls the next" "B*+C" "$(layout)"
@@ -122,13 +122,13 @@ check "and puts it back" "B* C" "$(layout)"
 check "names in place" "a,c" "$(names)"
 
 pair
-tmux select-pane -t s:.{right} \; break-pane -a -n b
+tmux select-pane -t s:.{bottom} \; break-pane -a -n b
 toggle
 toggle
 check "a pane once pulled pulls its host and back" "A B* C" "$(layout)"
 tmux select-window -t s:b
 toggle
-tmux select-pane -t s:.{left}
+tmux select-pane -t s:.{top}
 toggle
 check "whichever has the focus" "A* B C" "$(layout)"
 check "every name kept" "a,b,c" "$(names)"
