@@ -30,4 +30,14 @@ source $ISGRC/zsh/banner.zsh
 # This box's own settings (zsh/zshrc.local.example), after every fragment and
 # the banner's defaults, so they win. Then the banner, which reports them.
 [[ -r ~/.zshrc.local ]] && source ~/.zshrc.local
+
+# Claude Code runs its commands in a snapshot of this file, sourced by a
+# non-interactive shell: keep PATH and exports, drop what breaks scripts.
+if [[ ! -o interactive ]]; then
+    unalias -a
+    unfunction dd pr sd 2>/dev/null
+    setopt no_nomatch
+    return 0
+fi
+
 banner_render
