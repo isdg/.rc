@@ -67,6 +67,5 @@ Plan multi-part work up front and sort the parts by dependency:
 ## Before opening
 
 - **The PR as a whole passes the repo's checks.**
-- **Description:** the first line is the summary; the body follows the
-  commit body style (plain text, backticks around code), since it becomes
-  the merge commit's message. Never a bare "fix bug".
+- **Description:** write it per the "PR descriptions" section of the
+  `text` rule (in Codex, `rules/text.md` under the Codex home).
