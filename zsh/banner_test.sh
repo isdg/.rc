@@ -140,14 +140,19 @@ rcs_modes() {
     BANNER_MODE="$1" zsh -f -c '
         source "$1/zsh/banner.zsh"
         rcbanner() { print -r -- "[$*]" }
-        rcs
-    ' _ "$repo"
+        rcs ${=2}
+    ' _ "$repo" "${2-}"
 }
 check "rcs: BANNER_MODE's words, nologs dropped" \
     "$(rcs_modes 'mini nologs')" "[mini]"
 check "rcs: unset BANNER_MODE redraws tiny nomascot" \
     "$(rcs_modes '')" "[tiny nomascot]"
 check "rcs: nologs alone redraws the full banner" "$(rcs_modes nologs)" "[]"
+check "rcs long: BANNER_MODE's words, with long logs" \
+    "$(rcs_modes 'tiny nologs' long)" "[tiny long]"
+check "rcs long: replaces a configured short" \
+    "$(rcs_modes 'tiny logs short' long)" "[tiny logs long]"
+check "rcs: a configured long is kept" "$(rcs_modes 'tiny long')" "[tiny long]"
 
 redraw_week() {
     ISGRC="$tmp/rc" zsh -f -c '

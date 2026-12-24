@@ -73,8 +73,8 @@
 #   rcbanner [modes]          redraw it now in BANNER_MODE's words (default
 #                             full), e.g. to see the date and logs in tiny;
 #                             with week, once per day, Monday to Sunday
-#   rcs                       redraw it in BANNER_MODE's own words, logs
-#                             shown
+#   rcs [short|long]          redraw it in BANNER_MODE's own words, logs
+#                             shown, in the form given if any
 #
 # Config
 #   BANNER_MODE=modes          what to draw (default 'tiny nomascot
@@ -132,7 +132,9 @@ rcbanner() {
 # would turn `rcs()` into a parse error and stop the re-source here.
 function rcs {
     local -a mode=( ${=BANNER_MODE:-tiny nomascot nologs} )
-    rcbanner ${mode:#nologs}
+    # short beats long, so a form asked for here must replace the configured
+    (( $# )) && mode=( ${mode:#(short|long)} )
+    rcbanner ${mode:#nologs} "$@"
 }
 
 banner_run() {
