@@ -83,8 +83,9 @@ works but is invisible — tmux only learns a modifier once a whole key arrives,
 so there is no "prefix + Alt held" state to render.
 
 Sub-tables, one level deeper, because a tmux key is a single key — a sequence
-IS a table: s for splits (s v, s h), p for cross-window moves (p l, p s
-from the fuzzy switcher; p L, p S from the tree; p p with the last window).
+IS a table: s for splits (s v, s h; s V, s H rearrange what is open), p for
+cross-window moves (p l, p s from the fuzzy switcher; p L, p S from the tree;
+p p with the last window).
 
 russian.sh twins every letter binding in prefix, copy-mode-vi, plugins, splits
 and moves onto its Cyrillic key, so the whole layer answers with the keyboard
@@ -197,10 +198,10 @@ layer p p                    TOGGLE: the last window comes in, stacked;
                              two you split yourself, the focused one goes out
                              Of a last window with splits of its own, only
                              the active pane comes, and leaves to a new one
-prefix Space                 the next layout: a stacked pair goes side by
-                             side, more presses walk the rest. tmux's own
-                             M-1 to M-7 never arrive on Darwin, where
-                             Alt+digit is a window slot
+layer s V  /  layer s H      every pane already here side by side / stacked
+prefix Space                 walk all the layouts. tmux's own M-1 to M-7
+                             never arrive on Darwin, where Alt+digit is a
+                             window slot
 prefix !                     the focused pane out into its own window, and
                              you go with it — tmux's own key
 layer w                      write this pane's scrollback to a file
