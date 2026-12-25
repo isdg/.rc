@@ -81,7 +81,7 @@ PIECES
         todo -l | -L NAME       list todo notes | mark NAME last (no
                                 editor)
 
-    tg  murmur NAME             NAME as a murmur note, or the note of
+    mu  murmur NAME             NAME as a murmur note, or the note of
                                 that name anywhere in the vault
         murmur -l               fzf-pick a murmur note
 
@@ -89,7 +89,7 @@ PIECES
                                 dd's bar: Enter saves it (plc bar -e)
     ttt                         the same, of the last todo note
     mm  [NAME]                  a murmur note typed in the bar, its name
-                                asked for first; the text of the one tg
+                                asked for first; the text of the one mu
                                 finds, to change (plc bar -m)
         mm -l                   fzf-pick the murmur note to change
 
@@ -132,8 +132,8 @@ PIECES
 
 4. nvim palace layer (nvim/rc.d/10-keys-plugins.lua): <leader><leader>p,
    then the zsh aliases above, typed the same and run with no arguments:
-   dl wk sd sw nt pt td tg ig open their note, sd and sw typing past a
-   blank line at its end (nt and tg ask for the name), and rr
+   dl wk sd sw nt pt td mu ig open their note, sd and sw typing past a
+   blank line at its end (nt and mu ask for the name), and rr
    picks a recent one in fzf-lua. With arguments
    they are :Plc ALIAS [ARGS], flags
    as in zsh: :Plc dl 27 09 25, :Plc ig -n; -l picks in fzf-lua, td -l

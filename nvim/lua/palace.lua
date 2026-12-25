@@ -273,7 +273,7 @@ local ALIASES = {
     nt = run("add"),
     pt = run("top"),
     td = listed("todo", open_todo, run("todo")),
-    tg = listed("murmur", function(name) M.open({ "murmur", "-n", name }) end,
+    mu = listed("murmur", function(name) M.open({ "murmur", "-n", name }) end,
         run("murmur")),
     ig = listed("isg", function(name) M.open({ "isg", name }) end, run("isg")),
     rr = recent,

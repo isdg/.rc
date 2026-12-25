@@ -185,11 +185,11 @@ run murmur "on it" >/dev/null
 check "rr opens a note" "$(pick "on it" rr)" "|$(plc murmur "on it")"
 check "rr opens a note as it is" "$(cmd)" ""
 for list in -l --list; do
-    check "tg $list opens the pick" "$(pick "on it" tg "$list")" \
+    check "mu $list opens the pick" "$(pick "on it" mu "$list")" \
         "|$(plc murmur "on it")"
     check "mm $list changes the pick in the bar" \
         "$(pick "on it" mm "$list")" "<bar><-m><on it.md>|"
-    for alias in tg mm; do
+    for alias in mu mm; do
         check "$alias $list opens nothing when nothing is picked" \
             "$(pick "no such" "$alias" "$list" || true)" "|"
     done

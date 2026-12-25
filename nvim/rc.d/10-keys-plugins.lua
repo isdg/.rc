@@ -86,7 +86,7 @@ local HR = {
     c = { desc = "corrupt", name = "CORRUPT", keys = CORRUPT },
 }
 
--- :Plc ALIAS [ARGS] runs zsh/palace.zsh's aliases, flags and all: :Plc tg -l.
+-- :Plc ALIAS [ARGS] runs zsh/palace.zsh's aliases, flags and all: :Plc mu -l.
 vim.api.nvim_create_user_command("Plc",
     function(o) require("palace").command(o.fargs) end, {
         nargs = "+",
@@ -113,7 +113,7 @@ local PALACE = {
     nt = { desc = "note", run = plc("nt") },
     pt = { desc = "top", run = plc("pt") },
     td = { desc = "todo", run = plc("td") },
-    tg = { desc = "murmur", run = plc("tg") },
+    mu = { desc = "murmur", run = plc("mu") },
     ig = { desc = "isg", run = plc("ig") },
     rr = { desc = "recent", run = plc("rr") },
     -- The same clock as tS without the isg prefix; its desc in the old

@@ -55,7 +55,7 @@
 #       todo -n                 new todo note for this week
 #       todo -l | -L NAME       list todo notes | mark NAME last (no editor)
 #
-#   tg  murmur NAME             NAME as a murmur note, or the note of
+#   mu  murmur NAME             NAME as a murmur note, or the note of
 #                               that name anywhere in the vault
 #       murmur -l               fzf-pick a murmur note
 #
@@ -63,7 +63,7 @@
 #                               dd's bar: Enter saves it (plc bar -e)
 #   ttt                         the same, of the last todo note
 #   mm  [NAME]                  a murmur note typed in the bar, its name
-#                               asked for first; the text of the one tg
+#                               asked for first; the text of the one mu
 #                               finds, to change (plc bar -m)
 #       mm -l                   fzf-pick the murmur note to change
 #
@@ -337,7 +337,7 @@ vv() {
 }
 nt() { note "$@"; }
 nn() { plc bar -n "$@"; }
-# In the bar rather than the editor, the note ig, td or tg opens.
+# In the bar rather than the editor, the note ig, td or mu opens.
 ii() { local f; f=$(plc isg) && plc bar -e "$f" "$@"; }
 ttt() { local f; f=$(plc todo) && plc bar -e "$f" "$@"; }
 mm() {
@@ -351,7 +351,7 @@ mm() {
 }
 pt() { plctop "$@"; }
 td() { todo "$@"; }
-tg() { murmur "$@"; }
+mu() { murmur "$@"; }
 ig() { isg "$@"; }
 rr() { recent "$@"; }
 pc() { plc cd "$@"; }
