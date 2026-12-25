@@ -118,8 +118,8 @@ isg=$(plc isg -n)
 check "ii changes the last isg note" "$(run ii)" "<bar><-e><$isg>|"
 todo=$(plc todo -n)
 check "ttt changes the last todo note" "$(run ttt)" "<bar><-e><$todo>|"
-check "mmm asks for a name" "$(run mmm)" "<bar><-m>|"
-check "mmm takes a name" "$(run mmm "on air")" "<bar><-m><on air>|"
+check "mm asks for a name" "$(run mm)" "<bar><-m>|"
+check "mm takes a name" "$(run mm "on air")" "<bar><-m><on air>|"
 
 got=$(run vv)
 check "vv records, prints, opens nothing" "$got$(said)" "$today|<>"

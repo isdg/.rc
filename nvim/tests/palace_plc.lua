@@ -95,10 +95,10 @@ local ok, err = pcall(function()
     Plc({ "xx" })
     check("an unknown alias says so",
         (notes[#notes] or ""):find(
-            "xx is none of dl ig mm nt pt rr sd sw td wk"),
+            "xx is none of dl ig nt pt rr sd sw td tg wk"),
         notes)
 
-    local refusals = { nt = "<NAME>", mm = "a note name is required" }
+    local refusals = { nt = "<NAME>", tg = "a note name is required" }
     for alias, says in pairs(refusals) do
         vim.cmd.enew()
         Plc({ alias })
@@ -109,15 +109,15 @@ local ok, err = pcall(function()
     Plc({ "nt", "given" })
     check("nt NAME: opens it", base() == "given.md", name())
 
-    Plc({ "mm", "first" })
-    check("mm NAME: a new murmur note", base() == "first.md", name())
-    Plc({ "mm", "-l" })
-    check("mm -l: lists murmur notes, previewed from their dir",
+    Plc({ "tg", "first" })
+    check("tg NAME: a new murmur note", base() == "first.md", name())
+    Plc({ "tg", "-l" })
+    check("tg -l: lists murmur notes, previewed from their dir",
         vim.tbl_contains(picked.names, "first.md") and same(picked.opts.cwd,
             vim.fs.dirname(name())), picked)
     vim.cmd.enew()
     picked.opts.actions.enter({ "first.md" })
-    check("mm -l: opens the pick", base() == "first.md", name())
+    check("tg -l: opens the pick", base() == "first.md", name())
 
     local old = plc("todo", "-n")
     local new = plc("todo", "-n", "-x", "b")
