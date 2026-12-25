@@ -24,3 +24,5 @@ bar.style = fx
 # known city or LAT, LON, ZONE. Empty, home is left out.
 earth.city.curr = paris
 earth.city.home =
+earth.city.seattle = 47.61, -122.33, America/Los_Angeles
+earth.cities = paris, chamzinka, moscow, seattle
