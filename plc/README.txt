@@ -80,8 +80,8 @@ PIECES
 
     td  todo [--last]           the last todo note
         todo -n                 new todo note for this week
-        todo -l | -L NAME       list todo notes | mark NAME last (no
-                                editor)
+        todo -l | -L NAME       fzf-pick a todo note | mark NAME last
+                                (no editor)
 
     mu  murmur NAME             NAME as a murmur note, or the note of
                                 that name anywhere in the vault
@@ -90,6 +90,8 @@ PIECES
     ii                          the text of the last isg note, changed in
                                 dd's bar: Enter saves it (plc bar -e)
     dt                          the same, of the last todo note
+        ii -l | dt -l           fzf-pick the note to change, which
+                                becomes the last
     mm  [NAME]                  a murmur note typed in the bar, its name
                                 asked for first; the text of the one mu
                                 finds, to change (plc bar -m)

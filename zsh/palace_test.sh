@@ -195,6 +195,28 @@ for list in -l --list; do
             "$(pick "no such" "$alias" "$list" || true)" "|"
     done
 done
+isg=$(plc isg -n)
+plc isg -n >/dev/null
+week=$(plc config todo)/todo-2020-W01.md
+echo old > "$week"
+for list in -l --list; do
+    plc isg -L isg0 >/dev/null
+    check "ig $list opens the pick" "$(pick isg1 ig "$list")" "|$isg"
+    plc isg -L isg0 >/dev/null
+    check "ii $list changes the pick in the bar" \
+        "$(pick isg1 ii "$list")" "<bar><-e><$isg>|"
+    check "td $list opens the pick" "$(pick 2020 td "$list")" "|$week"
+    plc todo -n >/dev/null
+    check "dt $list changes the pick in the bar" \
+        "$(pick 2020 dt "$list")" "<bar><-e><$week>|"
+    for alias in ig ii td dt; do
+        check "$alias $list opens nothing when nothing is picked" \
+            "$(pick "no such" "$alias" "$list" || true)" "|"
+    done
+done
+pick 2020 td -l >/dev/null
+check "td -l lists bare names" "$(grep -c '^todo-' "$tmp/rows")" \
+    "$(grep -c '' "$tmp/rows")"
 pick . rr -n 1 >/dev/null
 check "rr -n lists as many" "$(grep -c '' "$tmp/rows")" "1"
 for i in $(seq 12); do plc add "many $i" -x many >/dev/null; done

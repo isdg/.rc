@@ -4,8 +4,8 @@
 # Sourced by ~/.rc/zsh/rc.d/15-aliases.zsh. The heavy lifting lives in the
 # `plc` binary (installed by .rcboot/plc/plc.sh): it creates/resolves
 # note files and prints their path. These wrappers just open that path in
-# $EDITOR, and add fzf pickers for murmur, isg and recent notes. The vault is
-# whatever `plc config` names: $PALACE_DIR, else the vault line of
+# $EDITOR, and add fzf pickers for the notes of a kind and recent ones. The
+# vault is whatever `plc config` names: $PALACE_DIR, else the vault line of
 # ~/.plc/.plcrc.
 #
 # Commands, short alias on the left. Each opens its note in $EDITOR,
@@ -55,7 +55,8 @@
 #
 #   td  todo [--last]           the last todo note
 #       todo -n                 new todo note for this week
-#       todo -l | -L NAME       list todo notes | mark NAME last (no editor)
+#       todo -l | -L NAME       fzf-pick a todo note | mark NAME last
+#                               (no editor)
 #
 #   mu  murmur NAME             NAME as a murmur note, or the note of
 #                               that name anywhere in the vault
@@ -64,6 +65,8 @@
 #   ii                          the text of the last isg note, changed in
 #                               dd's bar: Enter saves it (plc bar -e)
 #   dt                          the same, of the last todo note
+#       ii -l | dt -l           fzf-pick the note to change, which
+#                               becomes the last
 #   mm  [NAME]                  a murmur note typed in the bar, its name
 #                               asked for first; the text of the one mu
 #                               finds, to change (plc bar -m)
@@ -198,24 +201,36 @@ shot() {
    fi
 }
 
+# fzf-pick a note of plc SUB -l, in its order, previewed; prints its name.
+# Usage: _plc_pick SUB
+_plc_pick() {
+   local dir
+   # Preview by path: `plc isg {}` would mark every previewed note last.
+   dir=$(plc config "$1") || return
+   # plc todo -l leads each name with four columns, a * in them for the last.
+   plc "$1" -l | sed 's/^  [* ] //' | fzf --prompt="$1 > " --no-sort \
+      --preview "bat --color=always --style=plain ${(q)dir}/{} 2>/dev/null \
+         || cat ${(q)dir}/{} 2>/dev/null" \
+      --preview-window 'down:70%'
+}
+
+# plc todo takes no name, so the pick is marked last, for plc todo to print.
+_todo_pick() {
+   local pick
+   pick=$(_plc_pick todo) && [[ -n $pick ]] || return
+   plc todo -L "$pick" >/dev/null
+}
+
 # todo [-n|-l|-L NAME|--last] manage todo notes
-#   -l / -L NAME          : informational (list / re-point) — no editor
+#   -l / --list           : fzf-pick an existing note and open it
+#   -L NAME               : mark NAME last — no editor
 #   -n / --last / (none)  : create new / open last — opens in $EDITOR
 todo() {
    case "$1" in
-      -l|--list|-L|--mark) plc todo "$@" ;;
-      *)                   _plc_edit plc todo "$@" ;;
+      -l|--list) _todo_pick && _plc_edit plc todo ;;
+      -L|--mark) plc todo "$@" ;;
+      *)         _plc_edit plc todo "$@" ;;
    esac
-}
-
-# fzf-pick a murmur note by recency, previewed below the list; prints its name.
-_murmur_pick() {
-   # `plc murmur -n {}` creates nothing: every listed name already exists.
-   plc murmur -l | fzf --prompt='murmur > ' --no-sort \
-      --preview 'f=$(plc murmur -n {} 2>/dev/null)
-         bat --color=always --style=plain "$f" 2>/dev/null \
-            || cat "$f" 2>/dev/null' \
-      --preview-window 'down:70%'
 }
 
 # murmur -l | NAME   manage murmur notes
@@ -224,7 +239,7 @@ _murmur_pick() {
 murmur() {
    if [[ "$1" == -l || "$1" == --list ]]; then
       local pick
-      pick=$(_murmur_pick) && [[ -n $pick ]] || return
+      pick=$(_plc_pick murmur) && [[ -n $pick ]] || return
       _plc_edit plc murmur -n "$pick"
    else
       _plc_edit plc murmur "$@"
@@ -239,14 +254,8 @@ murmur() {
 #   NAME                 : open an existing note by basename
 isg() {
    if [[ "$1" == -l || "$1" == --list ]]; then
-      local dir pick
-      # Preview by path: `plc isg {}` would mark every previewed note last.
-      dir=$(plc config isg) || return
-      pick=$(plc isg --list | fzf --prompt='isg > ' --no-sort \
-         --preview "bat --color=always --style=plain ${(q)dir}/{} 2>/dev/null \
-            || cat ${(q)dir}/{} 2>/dev/null" \
-         --preview-window 'down:70%') || return
-      [ -n "$pick" ] || return
+      local pick
+      pick=$(_plc_pick isg) && [[ -n $pick ]] || return
       _plc_edit plc isg "$pick"
    elif [[ "$1" == -L || "$1" == --mark ]]; then
       plc isg "$@"
@@ -337,12 +346,26 @@ vv() {
 nt() { note "$@"; }
 nn() { plc bar -n "$@"; }
 # In the bar rather than the editor, the note ig, td or mu opens.
-ii() { local f; f=$(plc isg) && plc bar -e "$f" "$@"; }
-dt() { local f; f=$(plc todo) && plc bar -e "$f" "$@"; }
+ii() {
+   local f pick
+   if [[ "$1" == -l || "$1" == --list ]]; then
+      pick=$(_plc_pick isg) && [[ -n $pick ]] || return
+      shift
+   fi
+   f=$(plc isg $pick) && plc bar -e "$f" "$@"
+}
+dt() {
+   local f
+   if [[ "$1" == -l || "$1" == --list ]]; then
+      _todo_pick || return
+      shift
+   fi
+   f=$(plc todo) && plc bar -e "$f" "$@"
+}
 mm() {
    if [[ "$1" == -l || "$1" == --list ]]; then
       local pick
-      pick=$(_murmur_pick) && [[ -n $pick ]] || return
+      pick=$(_plc_pick murmur) && [[ -n $pick ]] || return
       plc bar -m "$pick"
    else
       plc bar -m "$@"
