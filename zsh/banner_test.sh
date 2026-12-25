@@ -253,8 +253,8 @@ check "claude: Claude Code panes by state, worst first, on their server" \
     "$(claude_log tiny "$json")" $'cc\t[!] 2  [*] 1  [=] 1 (a:4)'
 
 want=$'cc\t[!] 2  [*] 1  [=] 1 (a:4)'
-want+=$'\ncc\t[!] 1  [*] 1        (rc/main:2)'
-want+=$'\ncc\t[!] 1  [=] 1        (my box:2)'
+want+=$'\ncc\t[!] 1  [*] 1 (rc/main:2)'
+want+=$'\ncc\t[!] 1  [=] 1 (my box:2)'
 check "claude long: then a line per session" \
     "$(claude_log 'tiny long' "$json")" "$want"
 
@@ -289,7 +289,7 @@ EOF
 chmod +x "$tmp/bin/tmux"
 
 tmux_log() {
-    BANNER_MODE="$1" PATH="$tmp/bin:$PATH" TMUX= \
+    BANNER_MODE="$1" PATH="$tmp/bin:$PATH" TMUX="${2-}" \
         TMUX_TMPDIR="$tmp/sockets" zsh -f -c '
         source "$1/zsh/banner.zsh"
         log_tmux
@@ -298,6 +298,10 @@ tmux_log() {
 }
 check "tmux: each live server with its attached session" \
     "$(tmux_log tiny)" $'tm\ta:1 (rc*) b:1 (rc*)'
+check "tmux: a star after the server this shell is in" \
+    "$(tmux_log tiny "$socks/b,1,0")" $'tm\ta:1 (rc*) b:1* (rc*)'
+check "tmux long: the same star" \
+    "$(tmux_log 'tiny long' "$socks/b,1,0" | sed -n 1p)" $'tm\ta:1 b:1*'
 check "tmux: short is the default, and beats long" \
     "$(tmux_log 'tiny long short')" "$(tmux_log tiny)"
 check "tmux: not run for a dead socket" \
@@ -342,15 +346,18 @@ aligned="$(BANNER_MODE='tiny nomascot' zsh -f -c '
     source "$1/zsh/banner.zsh"
     BANNER_LOG_FUNCS=( fake_logs )
     fake_logs() {
-        banner_log tm "a:1"
+        banner_log tm "a:1 (rc*) b:12* (x y*)"
+        banner_log tm "a line longer than any bracketed"
         banner_log ssh "k (loaded)"
         banner_log "Identity added: x"
         banner_log "100% \$(echo ran)"
     }
     banner_render
 ' _ "$repo" | sed -e $'s/\e\\[[0-9;]*m//g' -e 1,2d)"
-want=$'    $ tm   a:1\n    $ ssh  k (loaded)'
+want=$'    $ tm   a:1 (rc*) b:12* (x y*)'
+want+=$'\n    $ tm   a line longer than any bracketed'
+want+=$'\n    $ ssh  k               (loaded)'
 want+=$'\n    $ Identity added: x\n    $ 100% $(echo ran)'
-check "logs: labels padded, the text taken literally" "$aligned" "$want"
+check "logs: labels and last brackets aligned, text literal" "$aligned" "$want"
 
 exit "$fail"

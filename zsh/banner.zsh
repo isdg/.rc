@@ -6,9 +6,9 @@
 #   ┄┴─┴─┴─┴─┴─┴┄      Wed 11 Jun 2026 20:42
 #   δ(q₀,0)=⟨B,1,R⟩
 #
-#     $ tm   *default:9 (rc*)
-#     $ cc   [!] 1  [*] 2  [=] 6 (default:9)
-#     $ pr   [!] 1  [✓] 4 (2h)
+#     $ tm   default:9*                       (rc*)
+#     $ cc   [!] 1  [*] 2  [=] 6              (default:9)
+#     $ pr   [!] 1  [✓] 4                     (2h)
 #     $ ssh  delos-new ed25519 SHA256:x2/Eb39 (loaded)
 #
 # A line above the date says where a session came from, when it is remote
@@ -67,7 +67,8 @@
 #                             each func holds one log message (below)
 #   banner_log  [label] "text"
 #                             add a dim log line, shown below the banner;
-#                             labels are padded, so the texts line up
+#                             labels are padded, so the texts line up,
+#                             and so does the (...) that ends a text
 #   banner_run  cmd ...       run a noisy command, demoting its output to logs
 #   banner_render             consume the registry and draw — call once, last
 #   rcbanner [modes]          redraw it now in BANNER_MODE's words (default
@@ -287,8 +288,8 @@ _banner_is_root() { [[ $USER == root ]] || (( EUID == 0 )) }
 banner_render() {
     # the lines carry names from git, tmux and hosts: never run a $(...)
     setopt localoptions no_prompt_subst
-    local -i i rows width nomascot off=${BANNER_INFO_OFFSET:-1}
-    local fn mascot info line head label accent pad='  '
+    local -i i rows width body nomascot off=${BANNER_INFO_OFFSET:-1}
+    local fn mascot info line head label text accent pad='  '
     local -a mode=( ${=BANNER_MODE:-tiny nomascot nologs} )
     {
         # consume the log registry — funcs run in the current shell, so
@@ -336,14 +337,20 @@ banner_render() {
             # no colour of their own: the logs take the default foreground,
             # the same as the info lines beside the mascot, in both themes.
             for line in "${_banner_log_lines[@]}"; do
-                label=${line%%$'\t'*}
-                [[ $label != $line ]] \
-                    && (( ${#label} > width )) && width=${#label}
+                label=${line%%$'\t'*} text=${line#*$'\t'}
+                [[ $label != $line ]] || continue
+                (( ${#label} > width )) && width=${#label}
+                [[ $text == *' ('*')' ]] || continue
+                text=${text% \(*}
+                (( ${#text} > body )) && body=${#text}
             done
             for line in "${_banner_log_lines[@]}"; do
-                label=${line%%$'\t'*}
-                [[ $label != $line ]] \
-                    && line="${(r:width:)label}  ${line#*$'\t'}"
+                label=${line%%$'\t'*} text=${line#*$'\t'}
+                if [[ $label != $line ]]; then
+                    [[ $text == *' ('*')' ]] \
+                        && text="${(r:body:)${text% \(*}} (${text##* \(}"
+                    line="${(r:width:)label}  $text"
+                fi
                 print -P -- "    \$ ${line//\%/%%}"
             done
         fi
@@ -499,7 +506,7 @@ _banner_tmux_socks() {
 
 # tmux, one laconic line — the whole server picture as slug:sessions, with the
 # attached sessions named in brackets, e.g.
-# "tm  a:1 *default:9 (rc*) misc:4". A server with nothing attached carries
+# "tm  a:1 default:9* (rc*) misc:4". A server with nothing attached carries
 # no bracket at all, so the eye lands on the session actually holding a client.
 # Every socket in $TMUX_TMPDIR/tmux-$UID is one server; a stale one answers
 # nothing and is skipped, so only live servers are listed, socket order.
@@ -507,7 +514,7 @@ _banner_tmux_socks() {
 # session held by two windows scores two stars: "default:9 (rc**)".
 # A client attached over ssh spends a "#" instead, so "misc*#" is one local
 # window plus one remote one and "work#" is a session nobody here is watching.
-# The server this very shell sits in gets a leading star, "*default:10 (rc*)",
+# The server this very shell sits in gets a star too, "default:10* (rc*)",
 # so the picture says which of several servers you are actually inside.
 # $TMUX is "<socket>,<pid>,<session>"; both sides go through :A because
 # /tmp is a symlink on darwin and the glob and $TMUX spell it differently.
@@ -581,7 +588,7 @@ log_tmux() {
         self=""
         [[ -n $here && ${sock:A} == $here ]] && self="*"
         if (( long )); then
-            servers+=( "${self}${sock:t}:${#sessions}" )
+            servers+=( "${sock:t}:${#sessions}${self}" )
             # tty, server, "session window" — tabs, as names may hold spaces
             for line in ${(f)"$(command tmux -S $sock list-clients \
                 -F $fmt 2>/dev/null)"}; do
@@ -591,7 +598,7 @@ log_tmux() {
                            "${host:+ from $host}" )
             done
         else
-            servers+=( "${self}${sock:t}:${#sessions}${mark}" )
+            servers+=( "${sock:t}:${#sessions}${self}${mark}" )
         fi
     done
     (( ${#servers} )) || return 0
@@ -641,17 +648,16 @@ _banner_tally() {
 
 # Claude Code panes by state in orchbus's marks, worst first, a line per
 # tmux server with its total, e.g. "cc  [!] 2  [*] 1  [=] 9 (default:12)";
-# long adds a line per session holding panes, the marks padded so the names
-# line up.
+# long adds a line per session holding panes.
 # orchbus scans only the server in $TMUX, at ~70 ms, a whole startup budget,
 # so it is skipped when no log is shown.
 log_claude() {
     local -a mode=( ${=BANNER_MODE:-tiny nomascot nologs} )
     (( ${mode[(Ie)nologs]} || ${mode[(Ie)off]} )) && return 0
     (( $+commands[orchbus] && $+commands[jq] )) || return 0
-    local -a marks=( '[!]' '[?]' '[*]' '[=]' '[o]' '[.]' ) rows lines reply
-    local sock sess seg REPLY
-    local -i n w
+    local -a marks=( '[!]' '[?]' '[*]' '[=]' '[o]' '[.]' ) rows reply
+    local sock sess REPLY
+    local -i n
     local -i long=$(( ${mode[(Ie)long]} && ! ${mode[(Ie)short]} ))
     _banner_tmux_socks
     for sock in $reply; do
@@ -661,19 +667,13 @@ log_claude() {
                  | "\(.window | sub(":[0-9]+$"; ""))\t\(.glyph)"')"} )
         (( ${#rows} )) || continue
         _banner_tally '' $marks
-        lines+=( "$REPLY" "${sock:t}:${#rows}" )
+        banner_log cc "$REPLY (${sock:t}:${#rows})"
         (( long )) || continue
         for sess in ${(u)rows%%$'\t'*}; do
             _banner_tally "$sess" $marks
             n=${#${(M)rows:#"$sess"$'\t'*}}
-            lines+=( "$REPLY" "$sess:$n" )
+            banner_log cc "$REPLY ($sess:$n)"
         done
-    done
-    for seg sess in "${lines[@]}"; do
-        (( ${#seg} > w )) && w=${#seg}
-    done
-    for seg sess in "${lines[@]}"; do
-        banner_log cc "${(r:w:)seg} ($sess)"
     done
     return 0
 }
