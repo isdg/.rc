@@ -35,6 +35,39 @@ bindkey -M viins '^[f' forward-word
 bindkey -M viins '^[d' kill-word
 bindkey -M viins '^[^?' backward-kill-word
 bindkey -M viins '^[.' insert-last-word
+bindkey -M viins '^[<' beginning-of-buffer-or-history
+bindkey -M viins '^[>' end-of-buffer-or-history
+
+# To the blank line before or after the paragraph, as in emacs; zsh has no
+# widget for it.
+backward-paragraph() {
+    local -a above=("${(@f)LBUFFER}")
+    while (( $#above )) && [[ $above[-1] != *[^[:space:]]* ]]; do
+        above[-1]=()
+    done
+    while (( $#above )) && [[ $above[-1] == *[^[:space:]]* ]]; do
+        above[-1]=()
+    done
+    (( $#above )) && above[-1]=''
+    local text="${(F)above}"
+    CURSOR=$#text
+}
+forward-paragraph() {
+    local text="${LBUFFER##*$'\n'}$RBUFFER"
+    local -a below=("${(@f)text}")
+    while (( $#below )) && [[ $below[1] != *[^[:space:]]* ]]; do
+        below[1]=()
+    done
+    while (( $#below )) && [[ $below[1] == *[^[:space:]]* ]]; do
+        below[1]=()
+    done
+    text="${(F)below}"
+    CURSOR=$(( $#BUFFER - $#text ))
+}
+zle -N backward-paragraph
+zle -N forward-paragraph
+bindkey -M viins '^[{' backward-paragraph
+bindkey -M viins '^[}' forward-paragraph
 
 # jJ leaves insert mode. A plain 'jJ' bindkey holds j back for KEYTIMEOUT
 # (100ms, too short), so j is typed at once and J within 1s takes it back.

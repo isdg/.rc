@@ -34,12 +34,16 @@ Emacs line editing, as in readline and the nvim command line:
     C-a / C-e         start / end of line
     C-b / C-f         back / forward a character
     M-b / M-f         back / forward a word
+    M-{ / M-}         back / forward a paragraph, to the blank line there
+    M-< / M->         start / end of the text; from there, the oldest /
+                      newest history line
     C-d               delete the character under the cursor; EOF when empty
     C-k / C-u         kill to the end / start of the line
     C-w / M-Backspace kill the previous word
     M-d               kill the next word
     C-y               yank the last kill
     C-_               undo
+    C-l               clear the screen, keeping the line
     C-p / C-n         history by the prefix already typed, as Up / Down
     C-s               forward history search
     M-.               insert the last word of the previous command
