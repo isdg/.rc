@@ -8,6 +8,8 @@
 #
 #     $ tm   default:9*                       (rc*)
 #     $ cc   [!] 1  [*] 2  [=] 6              (default:9)
+#     $ cx   [=] 2                            (default:2)
+#     $ fx   [*] 1                            (default:1)
 #     $ pr   [!] 1  [✓] 4                     (2h)
 #     $ ssh  delos-new ed25519 SHA256:x2/Eb39 (loaded)
 #
@@ -29,8 +31,10 @@
 #              or to a red #_ for root
 #   logs       paired with short (the default) or long; short beats long, and
 #              the word logs itself may be left out
-#     short    tm and pr on one line each, cc on one per tmux server
-#     long     tm a line per client, cc one per session, pr one per repo
+#     short    tm and pr on one line each, cc, cx and fx on one per tmux
+#              server
+#     long     tm a line per client, cc, cx and fx one per session, pr one
+#              per repo
 #   nologs     no logs, whatever else is given
 #   off        nothing at all
 #
@@ -378,7 +382,7 @@ BANNER_LOG_FUNCS=(
     info_origin
     info_date
     log_tmux
-    log_claude
+    log_agents
     log_pr
     log_ssh
 )
@@ -646,33 +650,40 @@ _banner_tally() {
     REPLY=${(j:  :)seg}
 }
 
-# Claude Code panes by state in orchbus's marks, worst first, a line per
-# tmux server with its total, e.g. "cc  [!] 2  [*] 1  [=] 9 (default:12)";
-# long adds a line per session holding panes.
+# Claude Code, Codex and fx panes by state in orchbus's marks, worst first: a
+# line per agent and tmux server with its total, e.g.
+# "cc  [!] 2  [*] 1  [=] 9 (default:12)"; long adds a line per session holding
+# panes.
 # orchbus scans only the server in $TMUX, at ~70 ms, a whole startup budget,
 # so it is skipped when no log is shown.
-log_claude() {
+log_agents() {
     local -a mode=( ${=BANNER_MODE:-tiny nomascot nologs} )
     (( ${mode[(Ie)nologs]} || ${mode[(Ie)off]} )) && return 0
     (( $+commands[orchbus] && $+commands[jq] )) || return 0
     local -a marks=( '[!]' '[?]' '[*]' '[=]' '[o]' '[.]' ) rows reply
-    local sock sess REPLY
+    local -A panes
+    local sock sess agent REPLY
     local -i n
     local -i long=$(( ${mode[(Ie)long]} && ! ${mode[(Ie)short]} ))
     _banner_tmux_socks
     for sock in $reply; do
-        rows=( ${(f)"$(TMUX=$sock,0,0 command orchbus scan --json \
-            2>/dev/null | command jq -r \
-            '.[] | select(.agent == "CC")
-                 | "\(.window | sub(":[0-9]+$"; ""))\t\(.glyph)"')"} )
-        (( ${#rows} )) || continue
-        _banner_tally '' $marks
-        banner_log cc "$REPLY (${sock:t}:${#rows})"
-        (( long )) || continue
-        for sess in ${(u)rows%%$'\t'*}; do
-            _banner_tally "$sess" $marks
-            n=${#${(M)rows:#"$sess"$'\t'*}}
-            banner_log cc "$REPLY ($sess:$n)"
+        panes[$sock]=$(TMUX=$sock,0,0 command orchbus scan --json \
+            2>/dev/null | command jq -r '.[]
+                 | "\(.agent)\t\(.window | sub(":[0-9]+$"; ""))\t\(.glyph)"')
+    done
+    for agent in CC CX FX; do
+        for sock in $reply; do
+            rows=( ${(M)${(f)panes[$sock]}:#$agent$'\t'*} )
+            rows=( ${rows#*$'\t'} )
+            (( ${#rows} )) || continue
+            _banner_tally '' $marks
+            banner_log ${(L)agent} "$REPLY (${sock:t}:${#rows})"
+            (( long )) || continue
+            for sess in ${(u)rows%%$'\t'*}; do
+                _banner_tally "$sess" $marks
+                n=${#${(M)rows:#"$sess"$'\t'*}}
+                banner_log ${(L)agent} "$REPLY ($sess:$n)"
+            done
         done
     done
     return 0

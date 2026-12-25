@@ -235,11 +235,11 @@ esac
 EOF
 chmod +x "$tmp/bin/orchbus"
 
-claude_log() {
+agents_log() {
     ORCHBUS_JSON="$2" BANNER_MODE="$1" PATH="$tmp/bin:$PATH" TMUX= \
         ORCHBUS_JSON_B="${3-}" TMUX_TMPDIR="$tmp/sockets" zsh -f -c '
         source "$1/zsh/banner.zsh"
-        log_claude
+        log_agents
         print -rl -- "${_banner_log_lines[@]}"
     ' _ "$repo"
 }
@@ -247,37 +247,49 @@ claude_log() {
 pane() { printf '{"agent":"%s","window":"%s","glyph":"%s","topic":"a, }"}' \
     "$1" "$2" "$3"; }
 json="[$(pane CC rc/main:1 '[!]'),$(pane CC 'my box:4' '[=]'),"
-json+="$(pane CC rc/main:2 '[*]'),$(pane CX rc/main:3 '[.]'),"
+json+="$(pane CC rc/main:2 '[*]'),$(pane OC rc/main:3 '[.]'),"
 json+="$(pane CC 'my box:5' '[!]')]"
 check "claude: Claude Code panes by state, worst first, on their server" \
-    "$(claude_log tiny "$json")" $'cc\t[!] 2  [*] 1  [=] 1 (a:4)'
+    "$(agents_log tiny "$json")" $'cc\t[!] 2  [*] 1  [=] 1 (a:4)'
 
 want=$'cc\t[!] 2  [*] 1  [=] 1 (a:4)'
 want+=$'\ncc\t[!] 1  [*] 1 (rc/main:2)'
 want+=$'\ncc\t[!] 1  [=] 1 (my box:2)'
 check "claude long: then a line per session" \
-    "$(claude_log 'tiny long' "$json")" "$want"
+    "$(agents_log 'tiny long' "$json")" "$want"
 
 check "claude: short is the default, and beats long" \
-    "$(claude_log 'tiny long short' "$json")" "$(claude_log tiny "$json")"
+    "$(agents_log 'tiny long short' "$json")" "$(agents_log tiny "$json")"
 
 check "claude: logs pairs with long" \
-    "$(claude_log 'tiny logs long' "$json")" "$want"
+    "$(agents_log 'tiny logs long' "$json")" "$want"
 check "claude: logs alone, or with short, is short" \
-    "$(claude_log 'tiny logs' "$json"; claude_log 'logs short' "$json")" \
-    "$(claude_log tiny "$json"; claude_log tiny "$json")"
+    "$(agents_log 'tiny logs' "$json"; agents_log 'logs short' "$json")" \
+    "$(agents_log tiny "$json"; agents_log tiny "$json")"
 check "claude: nologs beats logs long" \
-    "$(claude_log 'tiny logs long nologs' "$json")" ""
+    "$(agents_log 'tiny logs long nologs' "$json")" ""
 
 check "claude: a line per server" \
-    "$(claude_log tiny "[$(pane CC x:1 '[!]')]" "[$(pane CC y:1 '[=]')]")" \
+    "$(agents_log tiny "[$(pane CC x:1 '[!]')]" "[$(pane CC y:1 '[=]')]")" \
     $'cc\t[!] 1 (a:1)\ncc\t[=] 1 (b:1)'
 
-check "claude: no panes, no line" "$(claude_log tiny '[]')" ""
+json="[$(pane CX m:1 '[=]'),$(pane OC m:2 '[.]'),$(pane FX m:3 '[*]'),"
+json+="$(pane CC m:4 '[=]'),$(pane CX n:1 '[!]')]"
+want=$'cc\t[=] 1 (a:1)\ncx\t[!] 1  [=] 1 (a:2)\ncx\t[=] 1 (b:1)'
+want+=$'\nfx\t[*] 1 (a:1)'
+check "agents: cc, cx, then fx, each on every server" \
+    "$(agents_log tiny "$json" "[$(pane CX x:1 '[=]')]")" "$want"
+want=$'cc\t[=] 1 (a:1)\ncc\t[=] 1 (m:1)\ncx\t[!] 1  [=] 1 (a:2)'
+want+=$'\ncx\t[=] 1 (m:1)\ncx\t[!] 1 (n:1)'
+want+=$'\nfx\t[*] 1 (a:1)\nfx\t[*] 1 (m:1)'
+check "agents long: each agent's sessions under it" \
+    "$(agents_log 'tiny long' "$json")" "$want"
+
+check "claude: no panes, no line" "$(agents_log tiny '[]')" ""
 
 rm -f "$tmp/bin/calls"
-claude_log 'tiny nologs' "$json" >/dev/null
-claude_log off "$json" >/dev/null
+agents_log 'tiny nologs' "$json" >/dev/null
+agents_log off "$json" >/dev/null
 check "claude: orchbus not run when no log is shown" \
     "$([[ -e $tmp/bin/calls ]] && echo called)" ""
 
