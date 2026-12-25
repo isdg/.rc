@@ -25,4 +25,4 @@ bar.style = fx
 earth.city.curr = paris
 earth.city.home =
 earth.city.seattle = 47.61, -122.33, America/Los_Angeles
-earth.cities = paris, chamzinka, moscow, seattle
+earth.cities = paris, chamzinka, moscow, new york, seattle
