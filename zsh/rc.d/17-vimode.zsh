@@ -60,7 +60,8 @@ bindkey -M viins '^[>' end-of-text-or-history
 # To the blank line before or after the paragraph, as in emacs; zsh has no
 # widget for it.
 backward-paragraph() {
-    local -a above=("${(@f)LBUFFER}")
+    local text="$LBUFFER${RBUFFER%%$'\n'*}"
+    local -a above=("${(@f)text}")
     while (( $#above )) && [[ $above[-1] != *[^[:space:]]* ]]; do
         above[-1]=()
     done
@@ -68,7 +69,7 @@ backward-paragraph() {
         above[-1]=()
     done
     (( $#above )) && above[-1]=''
-    local text="${(F)above}"
+    text="${(F)above}"
     CURSOR=$#text
 }
 forward-paragraph() {

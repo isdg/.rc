@@ -15,7 +15,10 @@ cat > "$tmp/cases" <<'EOF'
 < a\nb|c |a\nbc
 > a|b\nc ab\nc|
 { a\n\nb\nc| a\n|\nb\nc
-{ a\n\n|b |a\n\nb
+{ a\n\n|b a\n|\nb
+{ a\n\n\x20|b a\n|\n\x20b
+{ a\n\n|\nb |a\n\n\nb
+{{ a\n\n|b |a\n\nb
 { a\n\t\nb| a\n|\t\nb
 { | |
 } a|\nb\n\nc a\nb\n|\nc
