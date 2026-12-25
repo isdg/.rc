@@ -61,7 +61,7 @@
 #
 #   ii                          the text of the last isg note, changed in
 #                               dd's bar: Enter saves it (plc bar -e)
-#   ttt                         the same, of the last todo note
+#   dt                          the same, of the last todo note
 #   mm  [NAME]                  a murmur note typed in the bar, its name
 #                               asked for first; the text of the one mu
 #                               finds, to change (plc bar -m)
@@ -336,7 +336,7 @@ nt() { note "$@"; }
 nn() { plc bar -n "$@"; }
 # In the bar rather than the editor, the note ig, td or mu opens.
 ii() { local f; f=$(plc isg) && plc bar -e "$f" "$@"; }
-ttt() { local f; f=$(plc todo) && plc bar -e "$f" "$@"; }
+dt() { local f; f=$(plc todo) && plc bar -e "$f" "$@"; }
 mm() {
    if [[ "$1" == -l || "$1" == --list ]]; then
       local pick

@@ -87,7 +87,7 @@ PIECES
 
     ii                          the text of the last isg note, changed in
                                 dd's bar: Enter saves it (plc bar -e)
-    ttt                         the same, of the last todo note
+    dt                          the same, of the last todo note
     mm  [NAME]                  a murmur note typed in the bar, its name
                                 asked for first; the text of the one mu
                                 finds, to change (plc bar -m)

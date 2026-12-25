@@ -117,7 +117,7 @@ check "ii opens no bar with no isg note" "$(run ii 2>/dev/null || true)" "|"
 isg=$(plc isg -n)
 check "ii changes the last isg note" "$(run ii)" "<bar><-e><$isg>|"
 todo=$(plc todo -n)
-check "ttt changes the last todo note" "$(run ttt)" "<bar><-e><$todo>|"
+check "dt changes the last todo note" "$(run dt)" "<bar><-e><$todo>|"
 check "mm asks for a name" "$(run mm)" "<bar><-m>|"
 check "mm takes a name" "$(run mm "on air")" "<bar><-m><on air>|"
 
