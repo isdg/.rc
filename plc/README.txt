@@ -133,7 +133,7 @@ PIECES
 4. nvim palace layer (nvim/rc.d/10-keys-plugins.lua): <leader><leader>p,
    then the zsh aliases above, typed the same and run with no arguments:
    dl wk ds ws nt pt td mu ig open their note, ds and ws typing past a
-   blank line at its end (nt and mu ask for the name), and rr
+   blank line at its end (nt and mu need a name, so :Plc), and rr
    picks a recent one in fzf-lua. With arguments
    they are :Plc ALIAS [ARGS], flags
    as in zsh: :Plc dl 27 09 25, :Plc ig -n; -l picks in fzf-lua, td -l
