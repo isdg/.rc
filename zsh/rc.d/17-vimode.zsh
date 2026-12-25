@@ -165,7 +165,8 @@ function zle-keymap-select {
                   (( $+functions[_ru_mirror] )) && _ru_mirror ;;
       main|viins) VI_MODE=ins; print -n '\e[6 q' ;;
    esac
-   zle reset-prompt
+   # Undrawn, a second reset would climb a line and erase the output above.
+   zle reset-prompt; zle -R
 }
 function zle-line-init {
    # Ctrl+C in another precmd hook, a slow direnv's, skips _vi_mode_reset.
