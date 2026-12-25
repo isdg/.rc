@@ -113,6 +113,7 @@ check "dd types a shot into the day" "$(run dd -x "a b")" "<bar><-x><a b>|"
 check "ww types one into the week" "$(run ww -t pr)" "<bar><-w><-t><pr>|"
 check "nn types one into a note" "$(run nn "my idea" -x a)" \
     "<bar><-n><my idea><-x><a>|"
+check "nn asks for a name" "$(run nn -x a)" "<bar><-n><-x><a>|"
 check "ii opens no bar with no isg note" "$(run ii 2>/dev/null || true)" "|"
 isg=$(plc isg -n)
 check "ii changes the last isg note" "$(run ii)" "<bar><-e><$isg>|"
