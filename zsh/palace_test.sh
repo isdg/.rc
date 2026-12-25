@@ -83,13 +83,13 @@ got=$(run daily)
 check "dl opens today's note" "$got" "|$(plc daily)"
 check "dl opens it as it is" "$(cmd)" ""
 
-got=$(run sw -i three)
-check "sw -i writes into the weekly note" "$got" "$(plc weekly)|"
-check "sw -i writes the text" "$(tail -n 1 "${got%|}")" "three"
+got=$(run ws -i three)
+check "ws -i writes into the weekly note" "$got" "$(plc weekly)|"
+check "ws -i writes the text" "$(tail -n 1 "${got%|}")" "three"
 run shot -i four >/dev/null
-check "sw -o opens the last weekly shot's note" "$(run sw -o)" "|${got%|}"
-got=$(run sw -n -i five)
-check "sw -n writes beside the weekly notes" "${got%/*}" \
+check "ws -o opens the last weekly shot's note" "$(run ws -o)" "|${got%|}"
+got=$(run ws -n -i five)
+check "ws -n writes beside the weekly notes" "${got%/*}" \
     "$(plc config weekly)"
 
 # A plc-voice that takes down its arguments and leaves a shot.

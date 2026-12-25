@@ -268,8 +268,8 @@ end
 local ALIASES = {
     dl = dated("daily"),
     wk = dated("weekly"),
-    sd = shot,
-    sw = weekly_shot,
+    ds = shot,
+    ws = weekly_shot,
     nt = run("add"),
     pt = run("top"),
     td = listed("todo", open_todo, run("todo")),

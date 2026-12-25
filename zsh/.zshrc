@@ -35,7 +35,7 @@ source $ISGRC/zsh/banner.zsh
 # non-interactive shell: keep PATH and exports, drop what breaks scripts.
 if [[ ! -o interactive ]]; then
     unalias -a
-    unfunction dd pr sd 2>/dev/null
+    unfunction dd pr 2>/dev/null
     setopt no_nomatch
     return 0
 fi

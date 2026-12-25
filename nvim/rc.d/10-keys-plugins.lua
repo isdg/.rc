@@ -108,8 +108,8 @@ end
 local PALACE = {
     dl = { desc = "daily", run = plc("dl") },
     wk = { desc = "weekly", run = plc("wk") },
-    sd = { desc = "shot", run = plc("sd") },
-    sw = { desc = "weekly shot", run = plc("sw") },
+    ds = { desc = "shot", run = plc("ds") },
+    ws = { desc = "weekly shot", run = plc("ws") },
     nt = { desc = "note", run = plc("nt") },
     pt = { desc = "top", run = plc("pt") },
     td = { desc = "todo", run = plc("td") },

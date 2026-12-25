@@ -30,30 +30,30 @@ PIECES
    command with PALACE_DIR=PATH.
 
    Short alias on the left; each command opens its note, creating it
-   first if it does not exist yet; a new sd or sw shot opens typing past
+   first if it does not exist yet; a new ds or ws shot opens typing past
    a blank line at its end, -o opens at the last one:
 
     dl  daily [DD MM YY|YYYY]   daily note, today by default
         daily +N | -N           the note N days ahead | back
-        daily --fold [DATE]     fold the sd -n shots into their day's note
+        daily --fold [DATE]     fold the ds -n shots into their day's note
                                 and list them, opening nothing:
                                 every day's up to today, or
                                 DATE's, a range too
 
     wk  weekly [+N | -N]        this week's note, N weeks ahead | back
-        weekly --fold [+N|-N]   fold the sw -n shots into their week's
+        weekly --fold [+N|-N]   fold the ws -n shots into their week's
                                 note and list them, opening
                                 nothing: every week's up to this
                                 one, or that week's
 
-    sd  shot [-i TEXT] [-n|-p DIR|-H]
+    ds  shot [-i TEXT] [-n|-p DIR|-H]
                                 timestamped block in the daily note, -i
                                 its text; -n a file beside the note,
                                 -p in DIR, -H with no header
         shot -i TEXT [-o]       write it, not opened unless -o (-oi,
                                 -io TEXT the same)
         shot -o                 the last shot, in its note
-    sw  [-i TEXT|-n|-H|-o]      the same, in the weekly note (shot -w)
+    ws  [-i TEXT|-n|-H|-o]      the same, in the weekly note (shot -w)
 
     dd  [-x TEXT] [-t TAG]      a shot typed in a bar in the terminal, no
                                 editor: Enter saves it (plc bar); the
@@ -115,7 +115,7 @@ PIECES
 
    daily, weekly, shot, note, todo -n and isg pass plc's creation
    flags through: -x TEXT appends a filename postfix, -t TAG seeds a
-   @TAG link. For dl, wk, sd and sw, TEXT stamps a block in the
+   @TAG link. For dl, wk, ds and ws, TEXT stamps a block in the
    day's or week's note instead, unless -n.
 
    plc cd [DIR] cds into the vault, or DIR inside it: a zsh function,
@@ -132,7 +132,7 @@ PIECES
 
 4. nvim palace layer (nvim/rc.d/10-keys-plugins.lua): <leader><leader>p,
    then the zsh aliases above, typed the same and run with no arguments:
-   dl wk sd sw nt pt td mu ig open their note, sd and sw typing past a
+   dl wk ds ws nt pt td mu ig open their note, ds and ws typing past a
    blank line at its end (nt and mu ask for the name), and rr
    picks a recent one in fzf-lua. With arguments
    they are :Plc ALIAS [ARGS], flags
