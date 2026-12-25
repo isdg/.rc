@@ -65,6 +65,7 @@
 #   mm  [NAME]                  a murmur note typed in the bar, its name
 #                               asked for first; the text of the one tg
 #                               finds, to change (plc bar -m)
+#       mm -l                   fzf-pick the murmur note to change
 #
 #   ig  isg [--last]            the last isg note (isg0, isg1, …)
 #       isg -n                  new isg note, the next number
@@ -205,19 +206,23 @@ todo() {
    esac
 }
 
+# fzf-pick a murmur note by recency, previewed below the list; prints its name.
+_murmur_pick() {
+   # `plc murmur -n {}` creates nothing: every listed name already exists.
+   plc murmur -l | fzf --prompt='murmur > ' --no-sort \
+      --preview 'f=$(plc murmur -n {} 2>/dev/null)
+         bat --color=always --style=plain "$f" 2>/dev/null \
+            || cat "$f" 2>/dev/null' \
+      --preview-window 'down:70%'
+}
+
 # murmur -l | NAME   manage murmur notes
 #   -l   : fzf-pick an existing note (by recency) and open it
 #   NAME : open NAME, as plc murmur resolves it; no NAME is plc's error
 murmur() {
-   if [ "$1" = -l ]; then
+   if [[ "$1" == -l || "$1" == --list ]]; then
       local pick
-      # Preview the note below the list. `plc murmur -n {}` resolves an existing
-      # name to its path (no creation, since every listed name already exists) --
-      # the same resolver _plc_edit uses to open.
-      pick=$(plc murmur -l | fzf --prompt='murmur > ' --no-sort \
-         --preview 'f=$(plc murmur -n {} 2>/dev/null); bat --color=always --style=plain "$f" 2>/dev/null || cat "$f" 2>/dev/null' \
-         --preview-window 'down:70%') || return
-      [ -n "$pick" ] || return
+      pick=$(_murmur_pick) && [[ -n $pick ]] || return
       _plc_edit plc murmur -n "$pick"
    else
       _plc_edit plc murmur "$@"
@@ -335,7 +340,15 @@ nn() { plc bar -n "$@"; }
 # In the bar rather than the editor, the note ig, td or tg opens.
 ii() { local f; f=$(plc isg) && plc bar -e "$f" "$@"; }
 ttt() { local f; f=$(plc todo) && plc bar -e "$f" "$@"; }
-mm() { plc bar -m "$@"; }
+mm() {
+   if [[ "$1" == -l || "$1" == --list ]]; then
+      local pick
+      pick=$(_murmur_pick) && [[ -n $pick ]] || return
+      plc bar -m "$pick"
+   else
+      plc bar -m "$@"
+   fi
+}
 pt() { plctop "$@"; }
 td() { todo "$@"; }
 tg() { murmur "$@"; }

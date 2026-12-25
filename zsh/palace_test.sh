@@ -184,6 +184,16 @@ check "rr opens at the shot" \
 run murmur "on it" >/dev/null
 check "rr opens a note" "$(pick "on it" rr)" "|$(plc murmur "on it")"
 check "rr opens a note as it is" "$(cmd)" ""
+for list in -l --list; do
+    check "tg $list opens the pick" "$(pick "on it" tg "$list")" \
+        "|$(plc murmur "on it")"
+    check "mm $list changes the pick in the bar" \
+        "$(pick "on it" mm "$list")" "<bar><-m><on it.md>|"
+    for alias in tg mm; do
+        check "$alias $list opens nothing when nothing is picked" \
+            "$(pick "no such" "$alias" "$list" || true)" "|"
+    done
+done
 pick . rr -n 1 >/dev/null
 check "rr -n lists as many" "$(grep -c '' "$tmp/rows")" "1"
 for i in $(seq 12); do plc add "many $i" -x many >/dev/null; done

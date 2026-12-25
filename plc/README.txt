@@ -91,6 +91,7 @@ PIECES
     mm  [NAME]                  a murmur note typed in the bar, its name
                                 asked for first; the text of the one tg
                                 finds, to change (plc bar -m)
+        mm -l                   fzf-pick the murmur note to change
 
     ig  isg [--last]            the last isg note (isg0, isg1, ...)
         isg -n                  new isg note, the next number
