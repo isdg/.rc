@@ -19,3 +19,8 @@ voice.inbox = ~/voice
 
 # How `plc bar` (dd, ww) and `plc voice` (vv) look: claude or fx.
 bar.style = fx
+
+# The cities of `plc earth`: curr is where you are, home where you live, a
+# known city or LAT, LON, ZONE. Empty, home is left out.
+earth.city.curr = paris
+earth.city.home =

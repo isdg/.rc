@@ -18,8 +18,8 @@ PIECES
 1. The plc and plc-lsp binaries, installed by .rcboot/plc/plc.sh (clones
    github.com/isdg/plc, cargo installs both). plc creates/resolves note
    files and prints their path; it never opens an editor itself.
-   plc ledger (plc lr), graph, orphans and bar are plugins from the same
-   checkout, which plc.sh installs and enables.
+   plc ledger (plc lr), graph, orphans, bar and earth are plugins from the
+   same checkout, which plc.sh installs and enables.
    On Darwin .rcboot/plc/voice.sh adds plc-voice, a plugin, and its speech
    model: plc voice writes what you say, in Russian or English, into
    the daily note, -w into the week's, signed voice (-x TEXT: voice+TEXT).
