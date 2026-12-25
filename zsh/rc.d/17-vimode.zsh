@@ -35,8 +35,27 @@ bindkey -M viins '^[f' forward-word
 bindkey -M viins '^[d' kill-word
 bindkey -M viins '^[^?' backward-kill-word
 bindkey -M viins '^[.' insert-last-word
-bindkey -M viins '^[<' beginning-of-buffer-or-history
-bindkey -M viins '^[>' end-of-buffer-or-history
+
+# zsh's own beginning-of-buffer-or-history leaves for history from anywhere on
+# the first line, so on a one-line command it never goes to the start.
+beginning-of-text-or-history() {
+    if (( CURSOR )); then
+        CURSOR=0
+    else
+        zle beginning-of-history
+    fi
+}
+end-of-text-or-history() {
+    if (( CURSOR < $#BUFFER )); then
+        CURSOR=$#BUFFER
+    else
+        zle end-of-history
+    fi
+}
+zle -N beginning-of-text-or-history
+zle -N end-of-text-or-history
+bindkey -M viins '^[<' beginning-of-text-or-history
+bindkey -M viins '^[>' end-of-text-or-history
 
 # To the blank line before or after the paragraph, as in emacs; zsh has no
 # widget for it.

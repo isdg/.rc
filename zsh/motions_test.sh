@@ -10,7 +10,7 @@ trap 'rm -rf "$tmp"' EXIT
 LC_ALL="$(locale -a | grep -i -E '^(en_US|C)\.utf-?8$' | sed -n 1p)"
 export LC_ALL HOME="$tmp" ZDOTDIR="$tmp"
 
-# The key, the text with | for the cursor, and the text wanted after it.
+# The Alt keys, the text with | for the cursor, and the text wanted after it.
 cat > "$tmp/cases" <<'EOF'
 < a\nb|c |a\nbc
 > a|b\nc ab\nc|
@@ -26,6 +26,14 @@ cat > "$tmp/cases" <<'EOF'
 Ю a|b\nc ab\nc|
 Х a\n\nb| a\n|\nb
 Ъ a|\n\nb a\n|\nb
+< ab|c |abc
+> a|bc abc|
+< a|\nb |a\nb
+> a\n|b a\nb|
+< |abc oldest|
+<< |abc |oldest
+<> |abc abc|
+Б |abc oldest|
 EOF
 
 cat > "$ZDOTDIR/.zshrc" <<EOF
@@ -33,12 +41,15 @@ source "$repo/zsh/rc.d/01-options.zsh"
 source "$repo/zsh/rc.d/17-vimode.zsh"
 source "$repo/zsh/rc.d/24-russian.zsh"
 PS1='> '
+print -s oldest
+print -s newest
 load-text() {
     local text="\$(<"$tmp/text")"
     LBUFFER=\${text%%'|'*} RBUFFER=\${text#*'|'}
 }
 dump-text() {
     print -r -- "\$LBUFFER|\$RBUFFER" > "$tmp/new"
+    zle end-of-history
     BUFFER=
     mv "$tmp/new" "$tmp/got"
 }
@@ -68,7 +79,7 @@ wait_for $tmp/startup
 while read -r key text want; do
     rm -f $tmp/got
     print -r -- "${(g::)text}" > $tmp/text
-    zpty -wn sh $'\C-t\e'$key$'\C-g'
+    zpty -wn sh $'\C-t\e'${(pj:\e:)${(s::)key}}$'\C-g'
     got=nothing
     wait_for $tmp/got && got=$(<$tmp/got)
     if [[ $got == "${(g::)want}" ]]; then

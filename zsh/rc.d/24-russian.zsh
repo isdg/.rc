@@ -46,8 +46,8 @@ bindkey -M viins '^[и' backward-word
 bindkey -M viins '^[а' forward-word
 bindkey -M viins '^[в' kill-word
 bindkey -M viins '^[ю' insert-last-word
-bindkey -M viins '^[Б' beginning-of-buffer-or-history
-bindkey -M viins '^[Ю' end-of-buffer-or-history
+bindkey -M viins '^[Б' beginning-of-text-or-history
+bindkey -M viins '^[Ю' end-of-text-or-history
 bindkey -M viins '^[Х' backward-paragraph
 bindkey -M viins '^[Ъ' forward-paragraph
 (( $+widgets[fzf-cd-widget] )) && bindkey -M viins '^[с' fzf-cd-widget
