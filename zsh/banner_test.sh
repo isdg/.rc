@@ -346,9 +346,7 @@ check "tmux: a star after the server this shell is in" \
     "$(tmux_log tiny "$socks/b,1,0")" $'tm\ta:1 b:1* (a:rc*, b:rc*)'
 check "tmux: brackets at the end, on the first server or the last" \
     "$(tmux_log tiny "$socks/a,1,0" b; tmux_log tiny "$socks/b,1,0" a)" \
-    $'tm\ta:1* b:1 (rc*)\ntm\ta:1 b:1* (rc*)'
-check "tmux: attached elsewhere, the server is named" \
-    "$(tmux_log tiny "$socks/b,1,0" b)" $'tm\ta:1 b:1* (a:rc*)'
+    $'tm\ta:1* b:1 (a:rc*)\ntm\ta:1 b:1* (b:rc*)'
 check "tmux: nothing attached, no brackets" \
     "$(tmux_log tiny "$socks/b,1,0" 'a b')" $'tm\ta:1 b:1*'
 check "tmux long: the same star" \
@@ -410,5 +408,29 @@ want+=$'\n    $ tm   a line longer than any bracketed'
 want+=$'\n    $ ssh  k               (loaded)'
 want+=$'\n    $ Identity added: x\n    $ 100% $(echo ran)'
 check "logs: labels and last brackets aligned, text literal" "$aligned" "$want"
+
+# wrapped <columns> <text>: the line under a cc one that sets the column
+wrapped() {
+    COLUMNS="$1" BANNER_MODE='tiny nomascot' zsh -f -c '
+        source "$1/zsh/banner.zsh"
+        BANNER_LOG_FUNCS=( fake_logs )
+        fake_logs() { banner_log tm "$logged"; banner_log cc "0123456789 (d:5)" }
+        logged=$2
+        banner_render
+    ' _ "$repo" "$2" | sed -n '/ tm /,/ cc /p' | sed '$d'
+}
+want=$'    $ tm  a:1        (a:1*, a:2*, a:3*)\n'
+want+=$'                     (a:4*, b:1*, b:2*)\n'
+want+=$'                     (b:3*)'
+check "logs: three items a bracket, the rest below it" \
+    "$(wrapped 100 'a:1 (a:1*, a:2*, a:3*, a:4*, b:1*, b:2*, b:3*)')" "$want"
+name=0123456789012345678901234
+want="    \$ tm  a:1        (a:$name, b:$name)"$'\n'
+want+="                     (c:$name)"
+check "logs: at most 100 columns" \
+    "$(wrapped 200 "a:1 (a:$name, b:$name, c:$name)")" "$want"
+want=$'    $ tm  a:1        (a:01234567)\n                     (b:01234567)'
+check "logs: or the terminal's, if narrower" \
+    "$(wrapped 40 'a:1 (a:01234567, b:01234567)')" "$want"
 
 exit "$fail"

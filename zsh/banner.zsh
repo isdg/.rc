@@ -72,7 +72,8 @@
 #   banner_log  [label] "text"
 #                             add a dim log line, shown below the banner;
 #                             labels are padded, so the texts line up,
-#                             and so does the (...) that ends a text
+#                             and so does the (...) that ends a text; it
+#                             continues below past three items or 100 columns
 #   banner_run  cmd ...       run a noisy command, demoting its output to logs
 #   banner_render             consume the registry and draw — call once, last
 #   rcbanner [modes]          redraw it now in BANNER_MODE's words (default
@@ -294,7 +295,9 @@ banner_render() {
     setopt localoptions no_prompt_subst
     local -i i rows width body nomascot ms off=${BANNER_INFO_OFFSET:-1}
     local -a psvar
-    local fn mascot info line head label text accent pad='  '
+    local -i limit=100 room n
+    local fn mascot info line head label text accent pad='  ' item part
+    local -a parts
     local -a mode=( ${=BANNER_MODE:-tiny nomascot nologs} )
     {
         # consume the log registry — funcs run in the current shell, so
@@ -356,14 +359,31 @@ banner_render() {
                 text=${text% \(*}
                 (( ${#text} > body )) && body=${#text}
             done
+            (( COLUMNS && COLUMNS < limit )) && limit=COLUMNS
+            # what "    $ ", the label, the text and the brackets leave
+            room=$(( limit - width - body - 11 ))
             for line in "${_banner_log_lines[@]}"; do
-                label=${line%%$'\t'*} text=${line#*$'\t'}
+                label=${line%%$'\t'*} text=${line#*$'\t'} parts=()
                 if [[ $label != $line ]]; then
-                    [[ $text == *' ('*')' ]] \
-                        && text="${(r:body:)${text% \(*}} (${text##* \(}"
+                    if [[ $text == *' ('*')' ]]; then
+                        part= n=0
+                        for item in "${(@s:, :)${text##* \(}%\)}"; do
+                            if (( n == 3 || n && $#part + 2 + $#item > room ))
+                            then
+                                parts+=( "$part" ) part= n=0
+                            fi
+                            part+="${part:+, }$item"
+                            (( ++n ))
+                        done
+                        parts+=( "$part" )
+                        text="${(r:body:)${text% \(*}} ($parts[1])"
+                    fi
                     line="${(r:width:)label}  $text"
                 fi
                 print -P -- "    \$ ${line//\%/%%}"
+                for part in "${(@)parts[2,-1]}"; do
+                    print -P -- "${(l:width+body+9:)}(${part//\%/%%})"
+                done
             done
         fi
         print
@@ -510,10 +530,9 @@ _banner_tmux_socks() {
 }
 
 # tmux, one laconic line — the whole server picture as slug:sessions, with the
-# attached sessions named in brackets at its end, e.g.
-# "tm  a:1 default:9* misc:4 (rc*)". They name their server too, as in
-# "(a:x*, misc:y*)", unless it is the only one or they are all on this
-# shell's. With nothing attached there is no bracket at all.
+# attached sessions in brackets at its end, each with its server, e.g.
+# "tm  a:1 default:9* misc:4 (default:rc*, misc:work*)". With nothing attached
+# there is no bracket at all.
 # Every socket in $TMUX_TMPDIR/tmux-$UID is one server; a stale one answers
 # nothing and is skipped, so only live servers are listed, socket order.
 # list-sessions prints a client count per session — 0 means detached, and a
@@ -543,7 +562,6 @@ log_tmux() {
     local fmt=$'#{client_tty}\t#{client_session}\t'
     fmt+='#{window_index}:#{window_name}'
     local -a sessions attached servers clients reply
-    local -i elsewhere
     # rsess is host -> sessions and spans every server, so a box attached to
     # sessions on two of them is named once; rcount is per server, since
     # session names only mean anything inside one.
@@ -573,6 +591,7 @@ log_tmux() {
                 [[ -n $host ]] || continue
                 (( rcount[$sess]++ ))
                 # two windows from one box are two marks but one mention
+                sess="${sock:t}:$sess"
                 [[ ,${rsess[$host]}, == *,$sess,* ]] \
                     || rsess[$host]+="${rsess[$host]:+,}$sess"
             done
@@ -590,8 +609,7 @@ log_tmux() {
             # clamp: list-sessions and list-clients are two calls, so a client
             # that attached between them would otherwise overrun the count
             (( r > n )) && r=n
-            attached+=( "${sock:t}" "${sess}${(l:n-r::*:)}${(l:r::#:)}" )
-            [[ -n $self ]] || elsewhere=1
+            attached+=( "${sock:t}:${sess}${(l:n-r::*:)}${(l:r::#:)}" )
         done
         if (( long )); then
             # tty, server, "session window" — tabs, as names may hold spaces
@@ -605,21 +623,13 @@ log_tmux() {
         fi
     done
     (( ${#servers} )) || return 0
-    if (( ! long )); then
-        for line sess in "${attached[@]}"; do
-            (( elsewhere && ${#servers} > 1 )) && sess="$line:$sess"
-            mark+="${mark:+, }$sess"
-        done
-    fi
+    (( long )) || mark=${(j:, :)attached}
     banner_log tm "${(j: :)servers}${mark:+ ($mark)}"
     if (( long )); then
         # pairs: "tty<TAB>server<TAB>session window", then " from host" or ""
         for line host in "${clients[@]}"; do
             tty=${line%%$'\t'*} line=${line#*$'\t'}
-            sess=${line#*$'\t'}
-            # with one server, its name on every client says nothing
-            (( ${#servers} > 1 )) && sess="${line%%$'\t'*}:$sess"
-            banner_log tm "$tty $sess$host"
+            banner_log tm "$tty ${line/$'\t'/:}$host"
         done
         return 0
     fi
