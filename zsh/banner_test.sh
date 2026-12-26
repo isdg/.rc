@@ -137,6 +137,19 @@ for mode in full 'tiny nomascot nologs'; do
         "$((${ms:-0} >= 200))" 1
 done
 
+# .zshrc's clock: a .zshenv that takes 300 ms counts, until a re-source
+mkdir "$tmp/clock"
+echo 'sleep 0.3' > "$tmp/clock/.zshenv"
+got="$(HOME="$tmp/clock" ZDOTDIR="$tmp/clock" zsh -c '
+    source "$1/zsh/.zshrc" >/dev/null 2>&1
+    first=$_BANNER_T0 now=$EPOCHREALTIME
+    print "$(( now - first >= 0.3 )) ${(t)SECONDS}"
+    source "$1/zsh/.zshrc" >/dev/null 2>&1
+    print "$(( _BANNER_T0 >= now )) ${(t)SECONDS}"
+' _ "$repo")"
+check "the clock starts with the shell, a re-source restarts it" \
+    "$got" $'1 integer-special\n1 integer-special'
+
 check "no VERSION, no time: the bare .rc" \
     "$(info "$tmp" | sed -n 2p)" "    .rc"
 
