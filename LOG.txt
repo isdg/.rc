@@ -10,6 +10,8 @@ heading (version · date · name), a sentence on why it is a milestone, and a
 few lines on what changed. Patches get a line only when one deserves it.
 
 
+0.11.319 · 2026-12-26 · rcs and rcbanner add their own time to the
+                      startup's
 0.11.316 · 2026-12-26 · rcs names every tmux connection as
                       server:session, three to a line
 0.11.314 · 2026-12-26 · the banner times the whole startup, logs
