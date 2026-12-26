@@ -509,16 +509,17 @@ _banner_tmux_socks() {
 }
 
 # tmux, one laconic line — the whole server picture as slug:sessions, with the
-# attached sessions named in brackets, e.g.
-# "tm  a:1 default:9* (rc*) misc:4". A server with nothing attached carries
-# no bracket at all, so the eye lands on the session actually holding a client.
+# attached sessions named in brackets at its end, e.g.
+# "tm  a:1 default:9* misc:4 (rc*)". They name their server too, as in
+# "(a:x*, misc:y*)", unless it is the only one or they are all on this
+# shell's. With nothing attached there is no bracket at all.
 # Every socket in $TMUX_TMPDIR/tmux-$UID is one server; a stale one answers
 # nothing and is skipped, so only live servers are listed, socket order.
 # list-sessions prints a client count per session — 0 means detached, and a
 # session held by two windows scores two stars: "default:9 (rc**)".
 # A client attached over ssh spends a "#" instead, so "misc*#" is one local
 # window plus one remote one and "work#" is a session nobody here is watching.
-# The server this very shell sits in gets a star too, "default:10* (rc*)",
+# The server this very shell sits in gets a star too, "default:10*",
 # so the picture says which of several servers you are actually inside.
 # $TMUX is "<socket>,<pid>,<session>"; both sides go through :A because
 # /tmp is a symlink on darwin and the glob and $TMUX spell it differently.
@@ -541,6 +542,7 @@ log_tmux() {
     local fmt=$'#{client_tty}\t#{client_session}\t'
     fmt+='#{window_index}:#{window_name}'
     local -a sessions attached servers clients reply
+    local -i elsewhere
     # rsess is host -> sessions and spans every server, so a box attached to
     # sessions on two of them is named once; rcount is per server, since
     # session names only mean anything inside one.
@@ -574,7 +576,9 @@ log_tmux() {
                     || rsess[$host]+="${rsess[$host]:+,}$sess"
             done
         fi
-        attached=()
+        self=""
+        [[ -n $here && ${sock:A} == $here ]] && self="*"
+        servers+=( "${sock:t}:${#sessions}${self}" )
         for line in $sessions; do
             # #{session_attached} is a client COUNT, not a flag, so spend one
             # mark per client: two windows on the same session read "rc**".
@@ -585,14 +589,10 @@ log_tmux() {
             # clamp: list-sessions and list-clients are two calls, so a client
             # that attached between them would otherwise overrun the count
             (( r > n )) && r=n
-            attached+=( "${sess}${(l:n-r::*:)}${(l:r::#:)}" )
+            attached+=( "${sock:t}" "${sess}${(l:n-r::*:)}${(l:r::#:)}" )
+            [[ -n $self ]] || elsewhere=1
         done
-        mark=""
-        (( ${#attached} )) && mark=" (${(j:,:)attached})"
-        self=""
-        [[ -n $here && ${sock:A} == $here ]] && self="*"
         if (( long )); then
-            servers+=( "${sock:t}:${#sessions}${self}" )
             # tty, server, "session window" — tabs, as names may hold spaces
             for line in ${(f)"$(command tmux -S $sock list-clients \
                 -F $fmt 2>/dev/null)"}; do
@@ -601,12 +601,16 @@ log_tmux() {
                 clients+=( "$tty"$'\t'"${sock:t}"$'\t'"${line/$'\t'/ }"
                            "${host:+ from $host}" )
             done
-        else
-            servers+=( "${sock:t}:${#sessions}${self}${mark}" )
         fi
     done
     (( ${#servers} )) || return 0
-    banner_log tm "${(j: :)servers}"
+    if (( ! long )); then
+        for line sess in "${attached[@]}"; do
+            (( elsewhere && ${#servers} > 1 )) && sess="$line:$sess"
+            mark+="${mark:+, }$sess"
+        done
+    fi
+    banner_log tm "${(j: :)servers}${mark:+ ($mark)}"
     if (( long )); then
         # pairs: "tty<TAB>server<TAB>session window", then " from host" or ""
         for line host in "${clients[@]}"; do

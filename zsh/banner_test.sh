@@ -296,12 +296,15 @@ check "claude: orchbus not run when no log is shown" \
 cat > "$tmp/bin/tmux" <<'EOF'
 #!/bin/sh
 echo "$2" >> "$(dirname "$0")/tmux-calls"
-echo "1 rc"
+case " $DETACHED " in
+    *" ${2##*/} "*) echo "0 rc" ;;
+    *) echo "1 rc" ;;
+esac
 EOF
 chmod +x "$tmp/bin/tmux"
 
 tmux_log() {
-    BANNER_MODE="$1" PATH="$tmp/bin:$PATH" TMUX="${2-}" \
+    BANNER_MODE="$1" PATH="$tmp/bin:$PATH" TMUX="${2-}" DETACHED="${3-}" \
         TMUX_TMPDIR="$tmp/sockets" zsh -f -c '
         source "$1/zsh/banner.zsh"
         log_tmux
@@ -309,9 +312,16 @@ tmux_log() {
     ' _ "$repo"
 }
 check "tmux: each live server with its attached session" \
-    "$(tmux_log tiny)" $'tm\ta:1 (rc*) b:1 (rc*)'
+    "$(tmux_log tiny)" $'tm\ta:1 b:1 (a:rc*, b:rc*)'
 check "tmux: a star after the server this shell is in" \
-    "$(tmux_log tiny "$socks/b,1,0")" $'tm\ta:1 (rc*) b:1* (rc*)'
+    "$(tmux_log tiny "$socks/b,1,0")" $'tm\ta:1 b:1* (a:rc*, b:rc*)'
+check "tmux: brackets at the end, on the first server or the last" \
+    "$(tmux_log tiny "$socks/a,1,0" b; tmux_log tiny "$socks/b,1,0" a)" \
+    $'tm\ta:1* b:1 (rc*)\ntm\ta:1 b:1* (rc*)'
+check "tmux: attached elsewhere, the server is named" \
+    "$(tmux_log tiny "$socks/b,1,0" b)" $'tm\ta:1 b:1* (a:rc*)'
+check "tmux: nothing attached, no brackets" \
+    "$(tmux_log tiny "$socks/b,1,0" 'a b')" $'tm\ta:1 b:1*'
 check "tmux long: the same star" \
     "$(tmux_log 'tiny long' "$socks/b,1,0" | sed -n 1p)" $'tm\ta:1 b:1*'
 check "tmux: short is the default, and beats long" \
