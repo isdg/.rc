@@ -202,6 +202,20 @@ check "rcbanner week: a frame a day, Monday to Sunday, the startup time" \
     "$(redraw_week week tiny nologs |
         sed -E 's/ \((tty|pts)[^)]*\)$//'; echo .)" "$want."
 
+# twice: a redraw's time must not add up into the next one's
+got="$(ISGRC="$tmp/rc" zsh -f -c '
+    source $ISGRC/zsh/banner.zsh
+    _banner_ms=5000
+    log_slow() { sleep 0.2 }
+    # rcbanner sources the banner again, which resets the registry
+    print "BANNER_LOG_FUNCS=( info_shell log_slow )" >> $ISGRC/zsh/banner.zsh
+    rcbanner; rcbanner; print "kept $_banner_ms"
+' | sed -nE 's/.*\.rc.* ([0-9]+) ms.*/\1/p; /^kept/p')"
+{ read -r one; read -r two; read -r kept; } <<< "$got"
+check "rcbanner: the startup time plus the redraw's own" \
+    "$((one >= 5200 && one < 9000)) $((two >= 5200 && two < 9000)) $kept" \
+    "1 1 kept 5000"
+
 # the date and weekday of each frame, from the line nomascot puts it on
 dates="$(redraw_week nomascot week | sed -n 's/^      \(.*\) ..:..$/\1/p' | grep -v rc)"
 want="$(zsh -f -c '

@@ -103,15 +103,21 @@ banner_info() { _banner_info_lines+=("$*") }
 banner_log()  { _banner_log_lines+=("${(pj:\t:)argv}") }
 
 # A subshell, so the re-source and the log funcs' exports stay out of this
-# shell. The time is this shell's own startup, kept from before the re-source.
-# unset, not emptied: .zshrc types _BANNER_T0 a float, which reads "" as 0.
+# shell. The time is this shell's own startup plus the redraw: about what a
+# startup in these modes costs, the work both share counted twice.
 #
-# week leaves out the logs, which are not the day's, and dates each frame
-# from that day's noon, so a DST change in the week can't shift it a day.
+# week keeps the startup time alone. It leaves out the logs, which are not the
+# day's, and dates each frame from that day's noon, so a DST change in the
+# week can't shift it a day.
 rcbanner() {
     (
+        # unset, not emptied: .zshrc types it a float, which reads "" as 0
         unset _BANNER_T0
         _banner_startup_ms=$_banner_ms
+        if [[ -n $_banner_ms ]] && (( ! $argv[(Ie)week] )); then
+            zmodload zsh/datetime
+            typeset -gF _BANNER_T0=$(( EPOCHREALTIME - _banner_ms / 1000. ))
+        fi
         source ${ISGRC:-$HOME/.rc}/zsh/banner.zsh
         local mode=${(j: :)argv:#week}
         if (( ! $argv[(Ie)week] )); then
@@ -427,8 +433,9 @@ info_system() {
 # .rc version + startup time, e.g. ".rc 0.11.0 61 ms"; the version in the
 # mascot's grey.
 # %1v is the time, which banner_render fills in once every func has run: from
-# _BANNER_T0 (.zshrc), else the one rcbanner kept, else dropped. The version is
-# dropped too if VERSION is unreadable. $(<file) reads it without a fork.
+# _BANNER_T0 (.zshrc, rcbanner), else the one week kept, else dropped. The
+# version is dropped too if VERSION is unreadable. $(<file) reads it without a
+# fork.
 info_shell() {
     local rc
     [[ -n $ISGRC && -r $ISGRC/VERSION ]] && rc=$(<$ISGRC/VERSION)
