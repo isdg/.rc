@@ -325,12 +325,20 @@ check "claude: orchbus not run when no log is shown" \
 cat > "$tmp/bin/tmux" <<'EOF'
 #!/bin/sh
 echo "$2" >> "$(dirname "$0")/tmux-calls"
+case "$3 $5" in
+    list-clients*window_name*) printf '/dev/ttys9\trc\t2:vim\n'; exit ;;
+    list-clients*) echo "/dev/ttys9 rc"; exit ;;
+esac
 case " $DETACHED " in
     *" ${2##*/} "*) echo "0 rc" ;;
     *) echo "1 rc" ;;
 esac
 EOF
-chmod +x "$tmp/bin/tmux"
+cat > "$tmp/bin/who" <<'EOF'
+#!/bin/sh
+echo "$WHO"
+EOF
+chmod +x "$tmp/bin/tmux" "$tmp/bin/who"
 
 tmux_log() {
     BANNER_MODE="$1" PATH="$tmp/bin:$PATH" TMUX="${2-}" DETACHED="${3-}" \
@@ -351,6 +359,12 @@ check "tmux: nothing attached, no brackets" \
     "$(tmux_log tiny "$socks/b,1,0" 'a b')" $'tm\ta:1 b:1*'
 check "tmux long: the same star" \
     "$(tmux_log 'tiny long' "$socks/b,1,0" | sed -n 1p)" $'tm\ta:1 b:1*'
+check "tmux long: a line per connection, its server named" \
+    "$(tmux_log 'tiny long')" \
+    $'tm\ta:1 b:1\ntm\tttys9 a:rc 2:vim\ntm\tttys9 b:rc 2:vim'
+check "tmux: over ssh, marked # and listed by host, servers named" \
+    "$(WHO='isg ttys9 Dec 26 19:00 (box)' tmux_log tiny)" \
+    $'tm\ta:1 b:1 (a:rc#, b:rc#)\ntm\ta:rc, b:rc from box'
 check "tmux: short is the default, and beats long" \
     "$(tmux_log 'tiny long short')" "$(tmux_log tiny)"
 check "tmux: not run for a dead socket" \
