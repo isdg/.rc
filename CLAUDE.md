@@ -11,6 +11,10 @@ bootstrap; this file holds the rules for changing them.
   for slow machines and million-line codebases. `time zsh -i -c exit`
   stays under 80 ms: measure it before and after touching a startup file,
   and nothing heavy goes in one.
+- **Profiled.** Time matters across the whole setup: startup, each prompt,
+  each key, each command. Profile before optimizing, part by part, and give
+  the median before and after. Count the processes first: starting one costs
+  about 5 ms, reading a file next to nothing.
 - **Simple first.** Code is for the human who maintains it: the plainest
   version that is still complete, read top to bottom, in the tool's
   everyday idiom. A few repeated lines beat a helper, a flag or a layer of
