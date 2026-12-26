@@ -2,9 +2,17 @@
 # plugins or highlighting; a bare shell for testing
 [[ -n $ZSH_BARE ]] && return
 
-# startup timing — read by info_shell (banner.zsh)
+# startup timing — read by banner_render (banner.zsh). A new shell counts from
+# its own start ($SECONDS), so .zshenv and .zprofile are in; a re-source counts
+# from here.
 zmodload zsh/datetime
-typeset -gF _BANNER_T0=$EPOCHREALTIME
+if (( ${+_BANNER_T0} )); then
+    typeset -gF _BANNER_T0=$EPOCHREALTIME
+else
+    typeset -F SECONDS
+    typeset -gF _BANNER_T0=$(( EPOCHREALTIME - SECONDS ))
+    typeset -i SECONDS
+fi
 
 # Repo root, resolved from THIS file's real path so the config works under any
 # directory name (~/.rc, ~/.dotfiles, …) — not just a hardcoded one. %x = the

@@ -292,7 +292,8 @@ _banner_is_root() { [[ $USER == root ]] || (( EUID == 0 )) }
 banner_render() {
     # the lines carry names from git, tmux and hosts: never run a $(...)
     setopt localoptions no_prompt_subst
-    local -i i rows width body nomascot off=${BANNER_INFO_OFFSET:-1}
+    local -i i rows width body nomascot ms off=${BANNER_INFO_OFFSET:-1}
+    local -a psvar
     local fn mascot info line head label text accent pad='  '
     local -a mode=( ${=BANNER_MODE:-tiny nomascot nologs} )
     {
@@ -301,6 +302,13 @@ banner_render() {
         for fn in "${BANNER_LOG_FUNCS[@]}"; do
             (( $+functions[$fn] )) && $fn
         done
+        # read only now, so the time holds whatever the funcs above cost
+        _banner_ms=$_banner_startup_ms
+        if [[ -n $_BANNER_T0 ]]; then
+            ms=$(( (EPOCHREALTIME - _BANNER_T0) * 1000 ))
+            _banner_ms=$ms
+        fi
+        psvar=( $_banner_ms )
         (( ${mode[(Ie)off]} )) && return 0
         (( nomascot = ${mode[(Ie)nomascot]} ))
         accent="%F{${BANNER_ACCENT:-244}}"
@@ -373,8 +381,7 @@ banner_render() {
 # Add a func below and list it in the registry; remove a line to silence it.
 #
 # The info_* funcs feed the info lines beside the mascot instead, in this
-# order. They run at render time too: the timing must be read after
-# ~/.zshrc.local.
+# order.
 
 BANNER_LOG_FUNCS=(
     info_system
@@ -399,19 +406,13 @@ info_system() {
 
 # .rc version + startup time, e.g. ".rc 0.11.0 61 ms"; the version in the
 # mascot's grey.
-# _BANNER_T0 is stamped on .zshrc line 1; unset, the timing is the one rcbanner
-# kept, or dropped; the version too if VERSION is unreadable. $(<file) reads it
-# without a fork.
+# %1v is the time, which banner_render fills in once every func has run: from
+# _BANNER_T0 (.zshrc), else the one rcbanner kept, else dropped. The version is
+# dropped too if VERSION is unreadable. $(<file) reads it without a fork.
 info_shell() {
     local rc
-    _banner_ms=$_banner_startup_ms
     [[ -n $ISGRC && -r $ISGRC/VERSION ]] && rc=$(<$ISGRC/VERSION)
-    if [[ -n $_BANNER_T0 ]]; then
-        local -i ms=$(( (EPOCHREALTIME - _BANNER_T0) * 1000 ))
-        _banner_ms=$ms
-    fi
-    banner_info ".rc${rc:+ %F{${BANNER_ACCENT:-244}\}$rc%f}" \
-        ${_banner_ms:+"$_banner_ms ms"}
+    banner_info ".rc${rc:+ %F{${BANNER_ACCENT:-244}\}$rc%f}%(1V. %1v ms.)"
 }
 
 # The prompt's top line sits right under tiny and mini, with the date.

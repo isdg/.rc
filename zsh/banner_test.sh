@@ -121,6 +121,22 @@ got="$(info "$tmp/rc" 42 | sed -E 's/ \((tty|pts)[^)]*\)$//')"
 check "local: the system and user@host, version and time, no origin" \
     "$got" "\$_  $system"$'\n    .rc 9.9.9 42 ms'
 
+# timed <mode>: the time shown when a log func after info_shell takes 200 ms
+timed() {
+    BANNER_MODE="$1" zsh -f -c '
+        source "$1/zsh/banner.zsh"
+        zmodload zsh/datetime; typeset -gF _BANNER_T0=$EPOCHREALTIME
+        log_slow() { sleep 0.2 }
+        BANNER_LOG_FUNCS=( info_shell log_slow )
+        banner_render
+    ' _ "$repo" | sed -nE 's/.*\.rc.* ([0-9]+) ms.*/\1/p'
+}
+for mode in full 'tiny nomascot nologs'; do
+    ms="$(timed "$mode")"
+    check "$mode: the time counts the log funcs" \
+        "$((${ms:-0} >= 200))" 1
+done
+
 check "no VERSION, no time: the bare .rc" \
     "$(info "$tmp" | sed -n 2p)" "    .rc"
 
