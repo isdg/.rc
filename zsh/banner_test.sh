@@ -296,8 +296,8 @@ check "claude: Claude Code panes by state, worst first, on their server" \
     "$(agents_log tiny "$json")" $'cc\t[!] 2  [*] 1  [=] 1 (a:4)'
 
 want=$'cc\t[!] 2  [*] 1  [=] 1 (a:4)'
-want+=$'\ncc\t[!] 1  [*] 1 (rc/main:2)'
-want+=$'\ncc\t[!] 1  [=] 1 (my box:2)'
+want+=$'\ncc\t[!] 1  [*] 1 {rc/main:2}'
+want+=$'\ncc\t[!] 1  [=] 1 {my box:2}'
 check "claude long: then a line per session" \
     "$(agents_log 'tiny long' "$json")" "$want"
 
@@ -322,9 +322,9 @@ want=$'cc\t[=] 1 (a:1)\ncx\t[!] 1  [=] 1 (a:2)\ncx\t[=] 1 (b:1)'
 want+=$'\nfx\t[*] 1 (a:1)'
 check "agents: cc, cx, then fx, each on every server" \
     "$(agents_log tiny "$json" "[$(pane CX x:1 '[=]')]")" "$want"
-want=$'cc\t[=] 1 (a:1)\ncc\t[=] 1 (m:1)\ncx\t[!] 1  [=] 1 (a:2)'
-want+=$'\ncx\t[=] 1 (m:1)\ncx\t[!] 1 (n:1)'
-want+=$'\nfx\t[*] 1 (a:1)\nfx\t[*] 1 (m:1)'
+want=$'cc\t[=] 1 (a:1)\ncc\t[=] 1 {m:1}\ncx\t[!] 1  [=] 1 (a:2)'
+want+=$'\ncx\t[=] 1 {m:1}\ncx\t[!] 1 {n:1}'
+want+=$'\nfx\t[*] 1 (a:1)\nfx\t[*] 1 {m:1}'
 check "agents long: each agent's sessions under it" \
     "$(agents_log 'tiny long' "$json")" "$want"
 
@@ -426,6 +426,7 @@ aligned="$(BANNER_MODE='tiny nomascot' zsh -f -c '
         banner_log tm "a:1 (rc*) b:12* (x y*)"
         banner_log tm "a line longer than any bracketed"
         banner_log ssh "k (loaded)"
+        banner_log cc "[=] 1 {my (box):2}"
         banner_log "Identity added: x"
         banner_log "100% \$(echo ran)"
     }
@@ -434,6 +435,7 @@ aligned="$(BANNER_MODE='tiny nomascot' zsh -f -c '
 want=$'    $ tm   a:1 (rc*) b:12* (x y*)'
 want+=$'\n    $ tm   a line longer than any bracketed'
 want+=$'\n    $ ssh  k               (loaded)'
+want+=$'\n    $ cc   [=] 1           {my (box):2}'
 want+=$'\n    $ Identity added: x\n    $ 100% $(echo ran)'
 check "logs: labels and last brackets aligned, text literal" "$aligned" "$want"
 
@@ -457,6 +459,9 @@ want="    \$ tm  a:1        (a:$name, b:$name)"$'\n'
 want+="                     (c:$name)"
 check "logs: at most 100 columns" \
     "$(wrapped 200 "a:1 (a:$name, b:$name, c:$name)")" "$want"
+want=$'    $ tm  a:1        {a:1*, a:2*, a:3*}\n                     {a:4*}'
+check "logs: a brace wraps the same" \
+    "$(wrapped 100 'a:1 {a:1*, a:2*, a:3*, a:4*}')" "$want"
 want=$'    $ tm  a:1        (a:01234567)\n                     (b:01234567)'
 check "logs: or the terminal's, if narrower" \
     "$(wrapped 40 'a:1 (a:01234567, b:01234567)')" "$want"

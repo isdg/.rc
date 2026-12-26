@@ -72,8 +72,9 @@
 #   banner_log  [label] "text"
 #                             add a dim log line, shown below the banner;
 #                             labels are padded, so the texts line up,
-#                             and so does the (...) that ends a text; it
-#                             continues below past three items or 100 columns
+#                             and so does the (...) or {...} that ends a
+#                             text; it continues below past three items or
+#                             100 columns
 #   banner_run  cmd ...       run a noisy command, demoting its output to logs
 #   banner_render             consume the registry and draw — call once, last
 #   rcbanner [modes]          redraw it now in BANNER_MODE's words (default
@@ -303,6 +304,7 @@ banner_render() {
     local -a psvar
     local -i limit=100 room n
     local fn mascot info line head label text accent pad='  ' item part
+    local open close
     local -a parts
     local -a mode=( ${=BANNER_MODE:-tiny nomascot nologs} )
     {
@@ -361,8 +363,11 @@ banner_render() {
                 label=${line%%$'\t'*} text=${line#*$'\t'}
                 [[ $label != $line ]] || continue
                 (( ${#label} > width )) && width=${#label}
-                [[ $text == *' ('*')' ]] || continue
-                text=${text% \(*}
+                case $text in
+                    *' ('*')') text=${text% \(*} ;;
+                    *' {'*'}') text=${text% \{*} ;;
+                    *) continue ;;
+                esac
                 (( ${#text} > body )) && body=${#text}
             done
             (( COLUMNS && COLUMNS < limit )) && limit=COLUMNS
@@ -371,9 +376,14 @@ banner_render() {
             for line in "${_banner_log_lines[@]}"; do
                 label=${line%%$'\t'*} text=${line#*$'\t'} parts=()
                 if [[ $label != $line ]]; then
-                    if [[ $text == *' ('*')' ]]; then
+                    open= close=
+                    case $text in
+                        *' ('*')') open='(' close=')' ;;
+                        *' {'*'}') open='{' close='}' ;;
+                    esac
+                    if [[ -n $open ]]; then
                         part= n=0
-                        for item in "${(@s:, :)${text##* \(}%\)}"; do
+                        for item in "${(@s:, :)${text##* "$open"}%"$close"}"; do
                             if (( n == 3 || n && $#part + 2 + $#item > room ))
                             then
                                 parts+=( "$part" ) part= n=0
@@ -382,13 +392,15 @@ banner_render() {
                             (( ++n ))
                         done
                         parts+=( "$part" )
-                        text="${(r:body:)${text% \(*}} ($parts[1])"
+                        text="${(r:body:)${text% "$open"*}}"
+                        text+=" $open$parts[1]$close"
                     fi
                     line="${(r:width:)label}  $text"
                 fi
                 print -P -- "    \$ ${line//\%/%%}"
                 for part in "${(@)parts[2,-1]}"; do
-                    print -P -- "${(l:width+body+9:)}(${part//\%/%%})"
+                    line="$open$part$close"
+                    print -P -- "${(l:width+body+9:)}${line//\%/%%}"
                 done
             done
         fi
@@ -675,7 +687,7 @@ _banner_tally() {
 # Claude Code, Codex and fx panes by state in orchbus's marks, worst first: a
 # line per agent and tmux server with its total, e.g.
 # "cc  [!] 2  [*] 1  [=] 9 (default:12)"; long adds a line per session holding
-# panes.
+# panes, its bracket a {...}.
 # orchbus scans only the server in $TMUX, at ~70 ms, a whole startup budget,
 # so it is skipped when no log is shown.
 log_agents() {
@@ -704,7 +716,7 @@ log_agents() {
             for sess in ${(u)rows%%$'\t'*}; do
                 _banner_tally "$sess" $marks
                 n=${#${(M)rows:#"$sess"$'\t'*}}
-                banner_log ${(L)agent} "$REPLY ($sess:$n)"
+                banner_log ${(L)agent} "$REPLY {$sess:$n}"
             done
         done
     done
