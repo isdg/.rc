@@ -3,7 +3,7 @@
 
 use crate::collect::{self, home, now, told, Told};
 use crate::tree::{Object, Tree, KINDS};
-use crate::{agent, job, machine, notify, tmux, worktree};
+use crate::{agent, job, machine, notify, run, tmux, worktree};
 use anyhow::Result;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -30,7 +30,8 @@ const IDLE: u64 = 600;
 pub struct Snapshot {
     pub tree: Tree,
     pub at: BTreeMap<String, u64>,
-    /// How many scans have ended.
+    /// How many scans the clock has made: one asked for in between is no
+    /// sign that time went by.
     pub scans: u64,
 }
 
@@ -50,26 +51,19 @@ pub struct Keeper {
 }
 
 /// What the slower clocks found, for the scans in between.
+#[derive(Default)]
 struct Slow {
-    claude: Result<Vec<Object>>,
-    /// The worktrees of the repos in these directories; `None` to list them
-    /// again.
+    /// The last answer, and why there is no newer one.
+    claude: Vec<Object>,
+    claude_failed: Option<anyhow::Error>,
+    /// The worktrees of the repos in these directories.
     listed: Option<(BTreeSet<PathBuf>, Object)>,
+    /// List them again.
+    relist: bool,
     /// A worktree's `dirty`, `unpushed` and `checked`, by directory.
     checks: HashMap<String, [Value; 3]>,
     /// Directories an agent was busy in since the last check.
     busy: HashSet<String>,
-}
-
-impl Default for Slow {
-    fn default() -> Slow {
-        Slow {
-            claude: Ok(Vec::new()),
-            listed: None,
-            checks: HashMap::new(),
-            busy: HashSet::new(),
-        }
-    }
 }
 
 const CHECKED: [&str; 3] = ["dirty", "unpushed", "checked"];
@@ -103,7 +97,13 @@ impl Keeper {
                 });
             };
         let mut waiting = notify::Waiting::default();
-        every(scan_pause(), Box::new(move |k| waiting.update(&k.scan())));
+        every(
+            scan_pause(),
+            Box::new(move |k| {
+                waiting.update(&k.scan());
+                k.current.send_modify(|s| Arc::make_mut(s).scans += 1);
+            }),
+        );
         every(SLOW, Box::new(|k| k.check(false)));
         let after = |pause: Duration, work: fn(&Keeper)| {
             let keeper = Arc::clone(self);
@@ -114,7 +114,7 @@ impl Keeper {
         };
         after(NAMES, |k| {
             k.ask_claude();
-            k.slow().listed = None;
+            k.slow().relist = true;
         });
         after(SLOW, Keeper::read_slow);
     }
@@ -129,7 +129,7 @@ impl Keeper {
         if wants(&["version", "machine", "job"]) {
             self.read_slow();
         }
-        self.slow().listed = None;
+        self.slow().relist = true;
         self.scan();
         if wants(&["worktree"]) {
             self.check(true);
@@ -158,7 +158,13 @@ impl Keeper {
 
     fn ask_claude(&self) {
         let sessions = agent::claude_sessions();
-        self.slow().claude = sessions;
+        let mut slow = self.slow();
+        slow.claude_failed = None;
+        match sessions {
+            Ok(sessions) => slow.claude = sessions,
+            Err(e) if run::missing(&e) => slow.claude.clear(),
+            Err(e) => slow.claude_failed = Some(e),
+        }
     }
 
     fn scan(&self) -> notify::Scan {
@@ -176,6 +182,9 @@ impl Keeper {
         if let (Ok(agents), Ok(servers)) = (&mut agents, &panes.servers) {
             agent::add_pids(agents, servers);
             agent::add_claude(agents, &slow.claude, &home());
+            if let Some(e) = &slow.claude_failed {
+                agents.insert(agent::BACKGROUND.into(), tmux::failed(e));
+            }
         }
         if let Ok(agents) = &mut agents {
             keep_unread(agents, &before("agent"));
@@ -185,7 +194,9 @@ impl Keeper {
         if panes.servers.iter().flatten().any(unread) {
             dirs.extend(slow.listed.iter().flat_map(|(of, _)| of.clone()));
         }
-        let known = slow.listed.take().filter(|(of, _)| *of == dirs);
+        let stale = std::mem::take(&mut slow.relist);
+        let known = slow.listed.take();
+        let known = known.filter(|(of, _)| !stale && *of == dirs);
         let listed = match known {
             Some((_, listed)) => Ok(listed),
             None => worktree::read(&dirs, &self.vault, &home()),
@@ -214,7 +225,6 @@ impl Keeper {
             ("agent".into(), told(agents)),
             ("worktree".into(), told(found)),
         ]);
-        self.current.send_modify(|s| Arc::make_mut(s).scans += 1);
         scan
     }
 
@@ -257,16 +267,14 @@ impl Keeper {
     }
 }
 
-/// Unreadable is not gone: beside the error of a server, or of Claude Code's
-/// background agents, stay the items it had `before`.
+/// Unreadable is not gone: beside the error of a server stay the items it had
+/// `before`.
 fn keep_unread(items: &mut Object, before: &Object) {
     let failed = |(name, item): (&String, &Value)| {
         (!item["error"].is_null()).then(|| name.clone())
     };
     let failed: Vec<String> = items.iter().filter_map(failed).collect();
-    let of = |item: &Value, name: &String| {
-        item["server"] == name.as_str() || item["kind"] == name.as_str()
-    };
+    let of = |item: &Value, name: &String| item["server"] == name.as_str();
     for (name, item) in before {
         if item["error"].is_null() && failed.iter().any(|f| of(item, f)) {
             items.entry(name).or_insert_with(|| item.clone());
@@ -307,9 +315,6 @@ mod tests {
         let mut now = object(json!({"a": {"error": "orchbus: no"}}));
         keep_unread(&mut now, &before);
         assert_eq!(now.keys().collect::<Vec<_>>(), ["a", "a-1"], "b-1 is gone");
-        let mut now = object(json!({"background": {"error": "claude: no"}}));
-        keep_unread(&mut now, &before);
-        assert_eq!(now.keys().collect::<Vec<_>>(), ["background", "77"]);
     }
 
     #[test]

@@ -13,7 +13,12 @@ struct Daemon(Child);
 
 impl Daemon {
     fn start(home: &Home) -> Daemon {
+        Daemon::with_pause(home, "500")
+    }
+
+    fn with_pause(home: &Home, ms: &str) -> Daemon {
         let mut rcd = home.command(env!("CARGO_BIN_EXE_rcd"));
+        rcd.env("RCD_SCAN_MS", ms);
         let daemon = Daemon(rcd.spawn().unwrap());
         let start = Instant::now();
         while !home.rcctl(&["cat", "machine/os"]).status.success() {
@@ -251,4 +256,36 @@ fn a_crashed_agent_is_gone_though_its_pane_stays() {
     let done = wait.wait_with_output().unwrap();
     assert_eq!(done.status.code(), Some(1));
     assert_eq!(text(&done.stderr), "rcctl: box/agent/a-0: gone\n");
+}
+
+#[test]
+fn a_scan_asked_for_is_not_time_gone_by() {
+    let home = Home::new("fresh");
+    agent(&home, "idle");
+    let _rcd = Daemon::with_pause(&home, "2000");
+    let mut wait = home.command(env!("CARGO_BIN_EXE_rcctl"));
+    wait.args(["wait", "agent/a-0", "--not", "running", "--timeout", "5s"]);
+    let wait = wait.stdout(Stdio::piped()).stderr(Stdio::piped());
+    let wait = wait.spawn().unwrap();
+    std::thread::sleep(Duration::from_millis(200));
+    for _ in 0..3 {
+        home.rcctl(&["ls", "agent", "--fresh"]);
+    }
+    set(&home, "running");
+    let done = wait.wait_with_output().unwrap();
+    assert_eq!(done.status.code(), Some(124), "{}", text(&done.stdout));
+}
+
+#[test]
+fn a_value_must_hold_for_a_second_scan() {
+    let home = Home::new("twice");
+    agent(&home, "idle");
+    let _rcd = Daemon::with_pause(&home, "1000");
+    let start = Instant::now();
+    let done = home.rcctl(&["wait", "agent/a-0", "idle", "--timeout", "9s"]);
+    assert_eq!(text(&done.stdout), "idle\n");
+    assert!(
+        start.elapsed() > Duration::from_millis(990),
+        "one scan is not two"
+    );
 }

@@ -23,6 +23,19 @@ pub fn scan(socket: &Socket) -> Result<Vec<Object>> {
     serde_json::from_str(&text).context("orchbus: unexpected output")
 }
 
+/// Could the agent `name` be told in this tree? Not while its server, or
+/// Claude Code for a background one, gives an error.
+pub fn readable(agents: &Value, name: &str) -> bool {
+    let of = |error: &String| match name.contains('-') {
+        true => name.starts_with(&format!("{error}-")),
+        false => error == BACKGROUND,
+    };
+    let items = agents.as_object();
+    let failed =
+        |(key, item): (&String, &Value)| !item["error"].is_null() && of(key);
+    !items.is_some_and(|items| items.iter().any(failed))
+}
+
 /// A server's agents by `<server>-<pane>`, in orchbus's order. Every field of
 /// a row is kept, those added later included.
 pub fn in_panes(server: &Server, rows: Vec<Object>) -> Object {
@@ -32,9 +45,7 @@ pub fn in_panes(server: &Server, rows: Vec<Object>) -> Object {
             continue;
         };
         // a crashed agent's pane may stay, and orchbus still reads it
-        if !server.facts.contains_key("error")
-            && !server.ttys.contains_key(pane)
-        {
+        if !server.ttys.contains_key(pane) {
             continue;
         }
         let key = format!("{}-{}", server.name, pane.trim_start_matches('%'));
@@ -100,22 +111,11 @@ pub fn claude_sessions() -> Result<Vec<Object>> {
     serde_json::from_str(&text).context("claude: unexpected output")
 }
 
+/// Stands for Claude Code's background agents when it can't name them.
+pub const BACKGROUND: &str = "background";
+
 /// Name the agents in panes after their sessions, and add those without one.
-/// When Claude Code could not say, `background` holds why: the names stay
-/// unknown.
-pub fn add_claude(
-    agents: &mut Object,
-    sessions: &Result<Vec<Object>>,
-    home: &str,
-) {
-    let sessions = match sessions {
-        Ok(sessions) => sessions,
-        Err(e) if run::missing(e) => return,
-        Err(e) => {
-            agents.insert("background".into(), tmux::failed(e));
-            return;
-        }
-    };
+pub fn add_claude(agents: &mut Object, sessions: &[Object], home: &str) {
     let text = |o: &Object, k: &str| {
         o.get(k).and_then(Value::as_str).unwrap_or_default().to_string()
     };
@@ -227,7 +227,7 @@ mod tests {
              "waitingFor":"which one?","startedAt":5000},
             {"sessionId":"99","name":"elsewhere","kind":"interactive"}]"#,
         );
-        add_claude(&mut agents, &Ok(sessions), "/h");
+        add_claude(&mut agents, &sessions, "/h");
         assert_eq!(agents["lab-1"]["session_name"], "Plans");
         assert_eq!(agents["lab-1"]["kind"], "interactive");
         assert_eq!(agents["77"]["state"], "input");
@@ -235,7 +235,18 @@ mod tests {
         assert_eq!(agents["77"]["dir"], "~/y");
         assert_eq!(agents["77"]["started"], 5);
         assert_eq!(agents.len(), 2, "an interactive one is in a pane");
-        add_claude(&mut agents, &Err(anyhow::anyhow!("claude: no")), "/h");
-        assert_eq!(agents["background"]["error"], "claude: no");
+    }
+
+    #[test]
+    fn an_error_hides_only_its_own_agents() {
+        let agents = json!({
+            "lab": {"error": "no"}, "b-1": {"state": "idle"},
+        });
+        assert!(!readable(&agents, "lab-1"));
+        assert!(readable(&agents, "b-1"));
+        assert!(readable(&agents, "07de8d67"));
+        let agents = json!({"background": {"error": "no"}});
+        assert!(!readable(&agents, "07de8d67"));
+        assert!(readable(&agents, "lab-1"));
     }
 }

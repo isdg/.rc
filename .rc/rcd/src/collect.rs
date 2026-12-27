@@ -86,6 +86,11 @@ pub fn panes(with_agents: bool) -> Panes {
             let server = read.unwrap_or_else(|e| Server::unread(socket, &e));
             match rows {
                 None => {}
+                // without tmux no telling which panes are alive
+                Some(Ok(_)) if server.facts.contains_key("error") => {
+                    let error = Value::Object(server.facts.clone());
+                    agents.insert(server.name.clone(), error);
+                }
                 Some(Ok(rows)) => {
                     agents.append(&mut agent::in_panes(&server, rows));
                 }
@@ -127,8 +132,15 @@ pub fn collect(kinds: &[&str], fresh: bool) -> Facts {
                 agent::add_pids(agents, servers);
             }
             let named = claude.map(|c| c.join().expect("no panic"));
-            if let (Ok(agents), Some(named)) = (&mut agents, named) {
-                agent::add_claude(agents, &named, home);
+            match (&mut agents, named) {
+                (Ok(agents), Some(Ok(named))) => {
+                    agent::add_claude(agents, &named, home);
+                }
+                (Ok(agents), Some(Err(e))) if !run::missing(&e) => {
+                    let error = tmux::failed(&e);
+                    agents.insert(agent::BACKGROUND.into(), error);
+                }
+                _ => {}
             }
             if let Some(vault) = vault {
                 let vault = vault.join().expect("no panic");

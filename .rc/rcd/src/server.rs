@@ -201,25 +201,42 @@ async fn events(
     if let Err(e) = under.check(&current.borrow().tree) {
         return problem(StatusCode::NOT_FOUND, &e.to_string());
     }
+    let (host, name) = (under.machine.clone(), under.name.clone());
+    // a scan that could not read the item says nothing about it
+    let told = move |snapshot: &Snapshot| {
+        let (Some(host), Some(name)) = (&host, &name) else { return true };
+        let agents = snapshot.tree.get(host).and_then(|f| f.get("agent"));
+        match agents {
+            Some(Ok(agents)) => crate::agent::readable(agents, name),
+            _ => false,
+        }
+    };
+    let told = Arc::new(told);
     let start = (current, View::new(under), None);
     type Reader = (watch::Receiver<Arc<Snapshot>>, View, Option<u64>);
-    let next = move |(mut current, mut view, last): Reader| async move {
-        loop {
-            if last.is_some() {
-                current.changed().await.ok()?;
-            }
-            let snapshot = current.borrow_and_update().clone();
-            let changes = view.update(&snapshot.tree);
-            let mut text: String =
-                changes.iter().map(|c| format!("{c}\n")).collect();
-            if last.is_none() {
-                text.push_str("{\"change\":\"ready\"}\n");
-            } else if scans && last != Some(snapshot.scans) {
-                text.push_str("{\"change\":\"scan\"}\n");
-            }
-            if !text.is_empty() {
-                let text = Ok::<_, std::convert::Infallible>(text);
-                return Some((text, (current, view, Some(snapshot.scans))));
+    let next = move |(mut current, mut view, mut last): Reader| {
+        let told = Arc::clone(&told);
+        async move {
+            loop {
+                if last.is_some() {
+                    current.changed().await.ok()?;
+                }
+                let snapshot = current.borrow_and_update().clone();
+                let changes = view.update(&snapshot.tree);
+                let mut text: String =
+                    changes.iter().map(|c| format!("{c}\n")).collect();
+                if last.is_none() {
+                    text.push_str("{\"change\":\"ready\"}\n");
+                } else if last != Some(snapshot.scans) {
+                    last = Some(snapshot.scans);
+                    if scans && told(&snapshot) {
+                        text.push_str("{\"change\":\"scan\"}\n");
+                    }
+                }
+                if !text.is_empty() {
+                    let text = Ok::<_, std::convert::Infallible>(text);
+                    return Some((text, (current, view, Some(snapshot.scans))));
+                }
             }
         }
     };

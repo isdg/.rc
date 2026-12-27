@@ -163,7 +163,8 @@ async fn until(Wait { path, values, not, .. }: Wait) -> Result<String> {
             continue;
         };
         match change["change"].as_str().unwrap_or("") {
-            "ready" if state.seen && !present => bail!("gone"),
+            // it left while rcd was away
+            "scan" if state.seen && !present => bail!("gone"),
             "scan" => {
                 if let Some((value, scans)) = &mut state.holds {
                     *scans += 1;
