@@ -54,17 +54,22 @@ named after the repo with `new-session -d -s`.
 ```bash
 tmux -S <socket> new-window -d -t '=<session>:' -n <name> -c <repo> \
   claude --worktree --name <name> \
-  "You are the worker for task <n> of <plan file>. Its brief is there."
+  "You are the worker for task <n> of <plan file>. Its brief is there." \; \
+  set-option -w -t '=<session>:<name>' remain-on-exit failed
+until claude agents --json | jq -e --arg n <name> 'any(.[]; .name == $n)' ||
+  [ "$(tmux -S <socket> list-panes -t '=<session>:<name>' \
+    -F '#{pane_dead}')" != 0 ]; do sleep 2; done
 ```
 
-If `claude agents --json` does not list it a few seconds later, the window
-died: most often the repo's trust dialog was never accepted, and the user
-has to run `claude` there once.
+Give each worker a name no live session has. The loop ends once it is
+listed, which takes a while in a large repo, or once its window died: then
+`capture-pane -p -S -` shows why. An untrusted repo needs the user to
+run `claude` there once and accept the dialog.
 
 ## Wait
 
-In a background Bash, one per worker. It ends when the worker is idle,
-blocked or gone:
+Once it is listed, in a background Bash, one per worker. It ends when the
+worker is idle, blocked or gone:
 
 ```bash
 until sleep 10; claude agents --json | jq -e --arg n <name> \
