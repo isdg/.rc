@@ -38,10 +38,14 @@ fn launchd(home: &Path) -> Result<Object> {
         let label = file.trim_end_matches(".plist");
         let mut cmd = Command::new("launchctl");
         cmd.arg("print").arg(format!("gui/{uid}/{label}"));
-        // it fails for a job that isn't loaded
         let text = match run::output(&mut cmd) {
+            Ok(text) => text,
             Err(e) if run::missing(&e) => return Err(e),
-            answer => answer.unwrap_or_default(),
+            Err(e) if unknown(&e) => String::new(),
+            Err(e) => {
+                jobs.insert(label.into(), crate::tmux::failed(&e));
+                continue;
+            }
         };
         let name = label.trim_start_matches("com.local.");
         let log = home.join(format!("Library/Logs/rc/{name}.log"));
@@ -50,6 +54,12 @@ fn launchd(home: &Path) -> Result<Object> {
         jobs.insert(label.into(), parse_launchd(&text, &log));
     }
     Ok(jobs)
+}
+
+/// launchd doesn't know the job: it isn't loaded.
+fn unknown(error: &anyhow::Error) -> bool {
+    let failure = error.downcast_ref::<run::Failure>();
+    failure.is_some_and(|f| f.code == Some(113))
 }
 
 /// `launchctl print` promises no format, so what doesn't parse is null. It

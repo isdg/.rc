@@ -59,6 +59,9 @@ pub fn add_pids(agents: &mut Object, servers: &[Server]) {
     let known: Vec<&str> = ttys.iter().flatten().map(String::as_str).collect();
     let foreground = tmux::foreground(&known);
     for (agent, tty) in agents.values_mut().zip(&ttys) {
+        if tty.is_none() {
+            continue;
+        }
         agent["pid"] = json!(tty.as_ref().and_then(|t| foreground.get(t)));
     }
 }
@@ -92,7 +95,21 @@ pub fn claude_sessions() -> Result<Vec<Object>> {
 }
 
 /// Name the agents in panes after their sessions, and add those without one.
-pub fn add_claude(agents: &mut Object, sessions: &[Object], home: &str) {
+/// When Claude Code could not say, `background` holds why: the names stay
+/// unknown.
+pub fn add_claude(
+    agents: &mut Object,
+    sessions: &Result<Vec<Object>>,
+    home: &str,
+) {
+    let sessions = match sessions {
+        Ok(sessions) => sessions,
+        Err(e) if run::missing(e) => return,
+        Err(e) => {
+            agents.insert("background".into(), tmux::failed(e));
+            return;
+        }
+    };
     let text = |o: &Object, k: &str| {
         o.get(k).and_then(Value::as_str).unwrap_or_default().to_string()
     };
@@ -100,6 +117,7 @@ pub fn add_claude(agents: &mut Object, sessions: &[Object], home: &str) {
         let id = text(session, "sessionId");
         let in_pane = agents
             .values_mut()
+            .filter(|a| a["error"].is_null())
             .find(|a| !id.is_empty() && a["session_id"] == id.as_str());
         if let Some(agent) = in_pane {
             agent["session_name"] = session.get("name").cloned().into();
@@ -203,7 +221,7 @@ mod tests {
              "waitingFor":"which one?","startedAt":5000},
             {"sessionId":"99","name":"elsewhere","kind":"interactive"}]"#,
         );
-        add_claude(&mut agents, &sessions, "/h");
+        add_claude(&mut agents, &Ok(sessions), "/h");
         assert_eq!(agents["lab-1"]["session_name"], "Plans");
         assert_eq!(agents["lab-1"]["kind"], "interactive");
         assert_eq!(agents["77"]["state"], "input");
@@ -211,5 +229,7 @@ mod tests {
         assert_eq!(agents["77"]["dir"], "~/y");
         assert_eq!(agents["77"]["started"], 5);
         assert_eq!(agents.len(), 2, "an interactive one is in a pane");
+        add_claude(&mut agents, &Err(anyhow::anyhow!("claude: no")), "/h");
+        assert_eq!(agents["background"]["error"], "claude: no");
     }
 }

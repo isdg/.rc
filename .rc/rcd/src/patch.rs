@@ -3,6 +3,7 @@
 
 use crate::tree::Object;
 use serde_json::json;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
@@ -32,7 +33,12 @@ pub fn listed(list: &Path) -> Option<u64> {
 
 /// Patches by `<owner>-<repo>-<number>`, in the list's order.
 pub fn read(list: &Path) -> Result<Object, String> {
-    let text = std::fs::read_to_string(list).unwrap_or_default();
+    let text = match std::fs::read_to_string(list) {
+        Err(e) if e.kind() != ErrorKind::NotFound => {
+            return Err(format!("{}: {e}", list.display()))
+        }
+        read => read.unwrap_or_default(),
+    };
     parse(&text).ok_or_else(|| {
         "the saved list is from an older `pr`: run it once".into()
     })

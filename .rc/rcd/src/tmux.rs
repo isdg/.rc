@@ -22,7 +22,7 @@ impl Socket {
     }
 }
 
-/// What one server holds.
+/// What one server holds; only an `error` in its facts when tmux failed.
 #[derive(Debug, Default)]
 pub struct Server {
     pub name: String,
@@ -33,6 +33,9 @@ pub struct Server {
     pub ttys: HashMap<String, String>,
     /// Working directories of its panes.
     pub dirs: Vec<String>,
+    /// Panes someone is looking at: active in a client whose terminal has
+    /// the focus.
+    pub focused: Vec<String>,
 }
 
 /// Where logins came from: terminal to host, remote ones only.
@@ -60,20 +63,20 @@ pub fn live() -> Vec<Socket> {
 }
 
 /// The server a shell inside tmux belongs to, from its `$TMUX`.
-pub fn own(sockets: &[Socket]) -> Option<String> {
+pub fn own(servers: &Object) -> Option<String> {
     let tmux = std::env::var("TMUX").ok()?;
     let here = std::fs::canonicalize(tmux.split(',').next()?).ok()?;
-    let same = |s: &&Socket| {
-        std::fs::canonicalize(&s.path).is_ok_and(|path| path == here)
+    let same = |facts: &Value| {
+        let socket = facts["socket"].as_str().map(std::fs::canonicalize);
+        matches!(socket, Some(Ok(path)) if path == here)
     };
-    sockets.iter().find(same).map(|s| s.name.clone())
+    Some(servers.iter().find(|(_, facts)| same(facts))?.0.clone())
 }
 
-const SERVER: &str = "server\t#{pid}\t#{start_time}\t#{version}";
-const SESSION: &str = "session\t#{session_id}\t#{session_windows}\t\
-    #{session_created}\t#{session_name}";
+const SESSION: &str = "session\t#{pid}\t#{start_time}\t#{version}\t\
+    #{session_id}\t#{session_windows}\t#{session_created}\t#{session_name}";
 const CLIENT: &str = "client\t#{session_id}\t#{client_tty}\t\
-    #{window_index}:#{window_name}";
+    #{client_flags}\t#{pane_id}\t#{window_index}:#{window_name}";
 const PANE: &str = "pane\t#{pane_id}\t#{pane_tty}\t#{pane_current_path}";
 
 /// Everything about one server from a single tmux process. `-u`, or tmux
@@ -81,10 +84,6 @@ const PANE: &str = "pane\t#{pane_id}\t#{pane_tty}\t#{pane_current_path}";
 pub fn read(socket: &Socket, origins: &Origins) -> Result<Server> {
     let mut cmd = Command::new("tmux");
     cmd.arg("-u").arg("-S").arg(&socket.path).args([
-        "display-message",
-        "-p",
-        SERVER,
-        ";",
         "list-sessions",
         "-F",
         SESSION,
@@ -103,26 +102,30 @@ pub fn read(socket: &Socket, origins: &Origins) -> Result<Server> {
 }
 
 fn parse(socket: &Socket, text: &str, origins: &Origins) -> Option<Server> {
-    let mut server = Server { name: socket.name.clone(), ..Server::default() };
+    let mut server = Server {
+        name: socket.name.clone(),
+        facts: object(json!({
+            "socket": socket.path.to_string_lossy(),
+            "pid": null,
+            "started": null,
+            "version": null,
+            "session_count": 0,
+            "client": [],
+        })),
+        ..Server::default()
+    };
     let number = |s: &str| s.parse::<u64>().ok();
     let key =
         |id: &str| format!("{}-{}", socket.name, id.trim_start_matches('$'));
     for line in text.lines() {
-        let (what, rest) = line.split_once('\t')?;
+        // a directory may hold a line break: what follows it is no record
+        let Some((what, rest)) = line.split_once('\t') else { continue };
         match what {
-            "server" => {
-                let mut f = rest.splitn(3, '\t');
-                let (pid, start) = (f.next()?, f.next()?);
-                server.facts = object(json!({
-                    "socket": socket.path.to_string_lossy(),
-                    "pid": number(pid),
-                    "started": number(start),
-                    "version": f.next()?,
-                    "session_count": 0,
-                }));
-            }
             "session" => {
-                let mut f = rest.splitn(4, '\t');
+                let mut f = rest.splitn(7, '\t');
+                server.facts["pid"] = json!(number(f.next()?));
+                server.facts["started"] = json!(number(f.next()?));
+                server.facts["version"] = f.next()?.into();
                 let (id, windows) = (f.next()?, f.next()?);
                 let created = f.next()?;
                 let session = json!({
@@ -135,8 +138,12 @@ fn parse(socket: &Socket, text: &str, origins: &Origins) -> Option<Server> {
                 server.sessions.insert(key(id), session);
             }
             "client" => {
-                let mut f = rest.splitn(3, '\t');
+                let mut f = rest.splitn(5, '\t');
                 let (id, tty) = (f.next()?, bare(f.next()?));
+                let (flags, pane) = (f.next()?, f.next()?);
+                if flags.split(',').any(|flag| flag == "focused") {
+                    server.focused.push(pane.into());
+                }
                 let client = json!({
                     "tty": tty,
                     "window": f.next()?,
@@ -145,6 +152,7 @@ fn parse(socket: &Socket, text: &str, origins: &Origins) -> Option<Server> {
                 // absent: the session closed between the two lists
                 if let Some(s) = server.sessions.get_mut(&key(id)) {
                     s["client"].as_array_mut()?.push(client);
+                    server.facts["client"].as_array_mut()?.push(tty.into());
                 }
             }
             "pane" => {
@@ -153,7 +161,7 @@ fn parse(socket: &Socket, text: &str, origins: &Origins) -> Option<Server> {
                 server.ttys.insert(id.into(), tty.into());
                 server.dirs.push(f.next()?.into());
             }
-            _ => return None,
+            _ => {}
         }
     }
     server.facts.insert("session_count".into(), server.sessions.len().into());
@@ -196,6 +204,22 @@ fn parse_ps(text: &str) -> HashMap<String, u32> {
     text.lines().filter_map(leader).collect()
 }
 
+/// Stands in for what could not be read: silence would say there is nothing.
+pub fn failed(error: &anyhow::Error) -> Value {
+    json!({ "error": format!("{error:#}") })
+}
+
+impl Server {
+    pub fn unread(socket: &Socket, error: &anyhow::Error) -> Server {
+        Server {
+            name: socket.name.clone(),
+            facts: object(failed(error)),
+            sessions: Object::from_iter([(socket.name.clone(), failed(error))]),
+            ..Server::default()
+        }
+    }
+}
+
 fn bare(tty: &str) -> &str {
     tty.strip_prefix("/dev/").unwrap_or(tty)
 }
@@ -215,16 +239,16 @@ mod tests {
     fn a_server_is_read_in_one_go() {
         let socket = Socket { name: "lab".into(), path: "/t/lab".into() };
         let origins = parse_who("isg ttys9 Dec 26 19:00 (box)\nisg ttys1 x\n");
-        let text = "server\t7\t100\t3.8a\n\
-            session\t$3\t2\t50\trc/main\n\
-            session\t$1\t1\t60\ta b\tc\n\
-            client\t$3\t/dev/ttys9\t2:vim\n\
-            client\t$3\t/dev/ttys1\t2:vim\n\
-            client\t$8\t/dev/ttys2\t1:gone\n\
-            pane\t%12\t/dev/ttys012\t/home/me/x y\n";
+        let text = "session\t7\t100\t3.8a\t$3\t2\t50\trc/main\n\
+            session\t7\t100\t3.8a\t$1\t1\t60\ta b\tc\n\
+            client\t$3\t/dev/ttys9\tattached,focused,UTF-8\t%12\t2:vim\n\
+            client\t$3\t/dev/ttys1\tattached\t%13\t2:vim\n\
+            client\t$8\t/dev/ttys2\t\t%14\t1:gone\n\
+            pane\t%12\t/dev/ttys012\t/home/me/x y\nbroken\tline\n";
         let s = parse(&socket, text, &origins).unwrap();
         assert_eq!(s.facts["session_count"], 2);
         assert_eq!(s.facts["pid"], 7);
+        assert_eq!(s.facts["client"], json!(["ttys9", "ttys1"]));
         let order: Vec<_> = s.sessions.keys().collect();
         assert_eq!(order, ["lab-3", "lab-1"], "tmux's order");
         assert_eq!(s.sessions["lab-1"]["name"], "a b\tc");
@@ -237,6 +261,7 @@ mod tests {
         );
         assert_eq!(s.ttys["%12"], "ttys012");
         assert_eq!(s.dirs, ["/home/me/x y"]);
+        assert_eq!(s.focused, ["%12"]);
     }
 
     #[test]

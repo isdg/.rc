@@ -62,7 +62,8 @@ KINDS
 
   - Times are Unix seconds, shown as an age in a table. What is not known is
     null, `-` in a table.
-  - A source that fails is an error, never an empty list.
+  - What could not be read is an item with an `error`, and rcctl then exits
+    with 1: a gap never looks like nothing.
   - `dirty` and `unpushed` are counted where an agent works, and everywhere
     with --fresh: git reads the whole checkout for it.
   - The notes vault, $PALACE_DIR or else `plc config`, is never read.

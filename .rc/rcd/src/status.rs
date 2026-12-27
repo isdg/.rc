@@ -49,9 +49,18 @@ pub fn tmux(
     let mut attached = Vec::new();
     let mut clients = Vec::new();
     let mut hosts: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+    let mut errors = Vec::new();
     for (server, facts) in servers {
+        if let Some(error) = facts["error"].as_str() {
+            errors.push(format!("tm\t{server}: {error}"));
+            continue;
+        }
+        if facts["session_count"] == 0 {
+            continue;
+        }
         let star = if own == Some(server) { "*" } else { "" };
         let count = facts["session_count"].as_u64().unwrap_or(0);
+        let first = clients.len();
         counts.push(format!("{server}:{count}{star}"));
         for session in sessions.values() {
             if text(session, "server") != server {
@@ -64,7 +73,8 @@ pub fn tmux(
                     (text(client, "tty"), text(client, "window"));
                 let from = client["from"].as_str();
                 let host = from.map_or(String::new(), |h| format!(" from {h}"));
-                clients.push(format!("tm\t{tty} {name} {window}{host}"));
+                let line = format!("tm\t{tty} {name} {window}{host}");
+                clients.push((place(facts, tty), line));
                 let Some(host) = from else {
                     here += 1;
                     continue;
@@ -80,14 +90,18 @@ pub fn tmux(
                 attached.push(name + &marks);
             }
         }
+        // in tmux's order, not by session
+        clients[first..].sort_by_key(|(place, _)| *place);
     }
     if counts.is_empty() {
-        return Vec::new();
+        return errors;
     }
     let counts = counts.join(" ");
     if long {
-        clients.insert(0, format!("tm\t{counts}"));
-        return clients;
+        let mut lines = vec![format!("tm\t{counts}")];
+        lines.extend(clients.into_iter().map(|(_, line)| line));
+        lines.append(&mut errors);
+        return lines;
     }
     let shown = match attached.is_empty() {
         true => String::new(),
@@ -97,7 +111,13 @@ pub fn tmux(
     for (host, on) in hosts {
         lines.push(format!("tm\t{} from {host}", on.join(", ")));
     }
+    lines.append(&mut errors);
     lines
+}
+
+/// Where a terminal comes in the server's list of clients.
+fn place(server: &Value, tty: &str) -> Option<usize> {
+    server["client"].as_array()?.iter().position(|c| c == tty)
 }
 
 /// A line per agent and server, by state; long adds one per session.
@@ -129,6 +149,13 @@ pub fn agents(servers: &Object, agents: &Object, long: bool) -> Vec<String> {
                 let marks = tally(&MARKS, on.iter().copied());
                 lines.push(format!("{tag}\t{marks} {{{name}:{}}}", on.len()));
             }
+        }
+    }
+    for server in servers.keys() {
+        if let Some(error) =
+            agents.get(server).and_then(|a| a["error"].as_str())
+        {
+            lines.push(format!("ag\t{server}: {error}"));
         }
     }
     lines
@@ -224,6 +251,37 @@ mod tests {
             tmux(&servers(), &s, None, true)[..2],
             ["tm\ta:1 b:2", "tm\tttys9 a:rc 2:vim from box"]
         );
+    }
+
+    #[test]
+    fn clients_keep_the_order_tmux_lists_them_in() {
+        let client = |tty| json!([{"tty": tty, "window": "0:sh"}]);
+        let servers = object(json!({"a": {
+            "session_count": 2, "client": ["ttys2", "ttys1"],
+        }}));
+        let sessions = object(json!({
+            "a-1": {"server": "a", "name": "b", "client": client("ttys1")},
+            "a-0": {"server": "a", "name": "z", "client": client("ttys2")},
+        }));
+        assert_eq!(
+            tmux(&servers, &sessions, None, true),
+            ["tm\ta:2", "tm\tttys2 a:z 0:sh", "tm\tttys1 a:b 0:sh"]
+        );
+    }
+
+    #[test]
+    fn a_server_that_failed_hides_no_other() {
+        let servers = object(json!({
+            "a": {"error": "tmux: no"}, "b": {"session_count": 1},
+            "empty": {"session_count": 0},
+        }));
+        let failed = object(json!({"b": {"error": "orchbus: boom"}}));
+        let none = Object::new();
+        assert_eq!(
+            tmux(&servers, &none, None, false),
+            ["tm\tb:1", "tm\ta: tmux: no"]
+        );
+        assert_eq!(agents(&servers, &failed, false), ["ag\tb: orchbus: boom"]);
     }
 
     fn agent(server: &str, runtime: &str, window: &str, glyph: &str) -> Value {

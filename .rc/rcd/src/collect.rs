@@ -1,9 +1,9 @@
 //! Collecting this machine's facts, only the kinds asked for: git and
 //! launchd are slow, and most questions don't need them.
 
-use crate::tmux::{Origins, Server, Socket};
+use crate::tmux::{Origins, Server};
 use crate::tree::{Facts, Object, KINDS};
-use crate::{agent, job, machine, patch, tmux, worktree};
+use crate::{agent, job, machine, patch, run, tmux, worktree};
 use anyhow::{anyhow, Result};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
@@ -40,7 +40,6 @@ pub fn untilde(path: &str, home: &str) -> String {
 
 /// The tmux servers and the agents in their panes.
 pub struct Panes {
-    pub sockets: Vec<Socket>,
     pub servers: Result<Vec<Server>>,
     pub agents: Result<Object>,
 }
@@ -62,36 +61,44 @@ pub fn panes(with_agents: bool) -> Panes {
             })
         };
         let reads: Vec<_> = sockets.iter().map(read).collect();
-        let mut servers = Ok(Vec::new());
-        let mut agents = Ok(Object::new());
+        let mut orchbus = None;
+        let mut servers = Vec::new();
+        let mut agents = Object::new();
         let mut scans = scans.into_iter();
         for (socket, read) in sockets.iter().zip(reads) {
             let read = read.join().expect("no panic");
             let rows = scans.next().map(|s| s.join().expect("no panic"));
-            // a server that closed meanwhile is gone, not a failure
             let failed = read.is_err() || matches!(rows, Some(Err(_)));
+            // a server that closed meanwhile is gone, not a failure
             if failed && !socket.answers() {
                 continue;
             }
-            match (read, rows) {
-                (Err(e), _) => {
-                    agents = Err(anyhow!("{e:#}"));
-                    servers = Err(e);
-                    break;
+            match &read {
+                Err(e) if run::missing(e) => {
+                    let e = format!("{e:#}");
+                    return Panes {
+                        servers: Err(anyhow!(e.clone())),
+                        agents: Err(anyhow!(e)),
+                    };
                 }
-                (Ok(server), rows) => {
-                    match (&mut agents, rows) {
-                        (Ok(all), Some(Ok(rows))) => {
-                            all.append(&mut agent::in_panes(&server, rows))
-                        }
-                        (Ok(_), Some(Err(e))) => agents = Err(e),
-                        _ => {}
-                    }
-                    servers.as_mut().expect("no error yet").push(server);
+                _ => {}
+            }
+            let server = read.unwrap_or_else(|e| Server::unread(socket, &e));
+            match rows {
+                None => {}
+                Some(Ok(rows)) => {
+                    agents.append(&mut agent::in_panes(&server, rows));
+                }
+                Some(Err(e)) if run::missing(&e) => orchbus = Some(e),
+                Some(Err(e)) => {
+                    agents.insert(server.name.clone(), tmux::failed(&e));
                 }
             }
+            servers.push(server);
         }
-        Panes { sockets: sockets.clone(), servers, agents }
+        let agents = orchbus.map_or(Ok(agents), Err);
+        let servers = Ok(servers);
+        Panes { servers, agents }
     })
 }
 
@@ -102,7 +109,6 @@ pub fn collect(kinds: &[&str], fresh: bool) -> Facts {
         kinds.is_empty() || some.iter().any(|k| kinds.contains(k))
     };
     let home = &home();
-    let list = &patch::list_path(home);
     let mut facts = Facts::new();
     std::thread::scope(|s| {
         let version =
@@ -121,27 +127,23 @@ pub fn collect(kinds: &[&str], fresh: bool) -> Facts {
                 agent::add_pids(agents, servers);
             }
             let named = claude.map(|c| c.join().expect("no panic"));
-            if let (Ok(agents), Some(Ok(named))) = (&mut agents, named) {
+            if let (Ok(agents), Some(named)) = (&mut agents, named) {
                 agent::add_claude(agents, &named, home);
             }
             if let Some(vault) = vault {
                 let vault = vault.join().expect("no panic");
-                let found = worktrees(&panes.servers, &agents, &vault, fresh);
+                let dirs = dirs(&panes.servers, &agents);
+                let listed = worktree::read(&dirs, &vault, home);
+                let found = worktrees(listed, &panes.servers, &agents);
+                let found = found.map(|mut found| {
+                    worktree::check(&mut found, |w| {
+                        fresh || worktree::has_agent(w)
+                    });
+                    found
+                });
                 facts.insert("worktree".into(), told(found));
             }
-            let each = |of: fn(&Server) -> Object| {
-                let servers = panes.servers.as_ref();
-                let servers = servers.map_err(|e| format!("{e:#}"))?;
-                Ok(Value::Object(servers.iter().flat_map(of).collect()))
-            };
-            facts.insert("session".into(), each(|s| s.sessions.clone()));
-            facts.insert(
-                "server".into(),
-                each(|s| {
-                    let facts = Value::Object(s.facts.clone());
-                    Object::from_iter([(s.name.clone(), facts)])
-                }),
-            );
+            facts.extend(servers(&panes.servers));
             facts.insert("agent".into(), told(agents));
         }
         if let Some(version) = version {
@@ -155,40 +157,72 @@ pub fn collect(kinds: &[&str], fresh: bool) -> Facts {
             facts.insert("job".into(), told(jobs.join().expect("no panic")));
         }
     });
-    facts.insert("patch".into(), patch::read(list).map(Value::Object));
-    facts.insert("patch_listed".into(), Ok(json!(patch::listed(list))));
+    facts.extend(patches(home));
     facts.retain(|kind, _| wants(&[kind]));
     debug_assert!(facts.keys().all(|k| KINDS.contains(&k.as_str())));
     facts
 }
 
-fn told(found: Result<Object>) -> Result<Value, String> {
+/// A kind's facts, or why there are none.
+pub type Told = std::result::Result<Value, String>;
+
+pub fn told(found: Result<Object>) -> Told {
     found.map(Value::Object).map_err(|e| format!("{e:#}"))
 }
 
-fn worktrees(
+/// Where the panes and the agents are.
+pub fn dirs(
     servers: &Result<Vec<Server>>,
     agents: &Result<Object>,
-    vault: &std::path::Path,
-    fresh: bool,
-) -> Result<Object> {
+) -> BTreeSet<PathBuf> {
     let home = &home();
-    let none = Object::new();
-    let agents = agents.as_ref().unwrap_or(&none);
     let panes = servers.iter().flatten().flat_map(|s| s.dirs.iter().cloned());
-    let theirs = agents.values().filter_map(|a| a["dir"].as_str());
+    let theirs = agents.iter().flat_map(|a| a.values());
+    let theirs = theirs.filter_map(|a| a["dir"].as_str());
     let theirs = theirs.map(|dir| untilde(dir, home));
-    let dirs: BTreeSet<PathBuf> =
-        panes.chain(theirs).map(PathBuf::from).collect();
-    let mut found = worktree::read(&dirs, vault)?;
-    worktree::add_agents(&mut found, agents, home);
-    worktree::check(&mut found, |w| {
-        fresh || w["agent"].as_array().is_some_and(|a| !a.is_empty())
-    });
-    for w in found.values_mut() {
-        w["dir"] = tilde(w["dir"].as_str().unwrap_or(""), home).into();
+    panes.chain(theirs).map(PathBuf::from).collect()
+}
+
+/// Add to the worktrees listed who works in each, and the servers that could
+/// not be read: they may hold more.
+pub fn worktrees(
+    listed: Result<Object>,
+    servers: &Result<Vec<Server>>,
+    agents: &Result<Object>,
+) -> Result<Object> {
+    let mut found = listed?;
+    let servers = servers.as_ref().map_err(|e| anyhow!("{e:#}"))?;
+    for server in servers.iter().filter(|s| s.facts.contains_key("error")) {
+        let error = Value::Object(server.facts.clone());
+        found.insert(server.name.clone(), error);
     }
+    worktree::add_agents(&mut found, agents.as_ref().ok());
     Ok(found)
+}
+
+/// The `server` and `session` kinds.
+pub fn servers(found: &Result<Vec<Server>>) -> [(String, Told); 2] {
+    let each = |of: fn(&Server) -> Object| {
+        let servers = found.as_ref().map_err(|e| format!("{e:#}"))?;
+        Ok(Value::Object(servers.iter().flat_map(of).collect()))
+    };
+    let server = |s: &Server| {
+        let facts = Value::Object(s.facts.clone());
+        Object::from_iter([(s.name.clone(), facts)])
+    };
+    [
+        ("server".into(), each(server)),
+        ("session".into(), each(|s| s.sessions.clone())),
+    ]
+}
+
+/// The `patch` and `patch_listed` kinds.
+pub fn patches(home: &str) -> [(String, Told); 2] {
+    let list = &patch::list_path(home);
+    [
+        ("patch".into(), patch::read(list).map(Value::Object)),
+        ("patch_listed".into(), Ok(json!(patch::listed(list)))),
+    ]
 }
 
 #[cfg(test)]

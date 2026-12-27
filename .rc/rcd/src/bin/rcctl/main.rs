@@ -117,6 +117,14 @@ fn ls(path: &Path, how: &How) -> Result<()> {
         };
     }
     let node = tree::get(&tree(path, how.fresh), path, &own)?;
+    let part = |o: &Object| o.contains_key("error");
+    let failed = matches!(&node, Node::Many(all) if all.iter().any(part));
+    show(path, node, how)?;
+    // what could be read is printed; the gap still counts as a failure
+    std::process::exit(failed.into());
+}
+
+fn show(path: &Path, node: Node, how: &How) -> Result<()> {
     if how.output.is_some() {
         return print::json(&node);
     }
@@ -147,21 +155,18 @@ fn status_lines(long: bool) -> Result<()> {
     let panes = collect::panes(true);
     let mut servers = Object::new();
     let mut sessions = Object::new();
-    let found = match panes.servers {
-        Err(e) if rcd::run::missing(&e) => Vec::new(),
-        found => found?,
+    let none = |e| match rcd::run::missing(&e) {
+        true => Ok(()),
+        false => Err(e),
     };
-    for server in found {
+    for server in panes.servers.or_else(|e| none(e).map(|()| Vec::new()))? {
         servers.insert(server.name, Value::Object(server.facts));
         sessions.extend(server.sessions);
     }
-    let own = tmux::own(&panes.sockets);
+    let agents = panes.agents.or_else(|e| none(e).map(|()| Object::new()))?;
+    let own = tmux::own(&servers);
     let mut lines = status::tmux(&servers, &sessions, own.as_deref(), long);
-    match panes.agents {
-        Ok(agents) => lines.extend(status::agents(&servers, &agents, long)),
-        Err(e) if rcd::run::missing(&e) => {}
-        Err(e) => lines.push(format!("ag\t{e:#}")),
-    }
+    lines.extend(status::agents(&servers, &agents, long));
     let list = patch::list_path(&collect::home());
     if let Some(listed) = patch::listed(&list) {
         let text = std::fs::read_to_string(&list).unwrap_or_default();

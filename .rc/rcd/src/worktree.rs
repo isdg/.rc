@@ -1,6 +1,7 @@
 //! Git worktrees of the repos your panes are in: where the work is, whose it
 //! is, and what would be lost.
 
+use crate::collect::{home, now, tilde, untilde};
 use crate::run;
 use crate::tree::Object;
 use anyhow::Result;
@@ -12,20 +13,27 @@ use std::process::Command;
 /// Checks at a time: more only makes git wait for the disk.
 const PARALLEL: usize = 8;
 
-/// The notes vault: private, so never treated as a repo.
+/// The notes vault: private, so never treated as a repo. `~` is expanded, as
+/// plc does; a path that still isn't absolute would guard nothing.
 pub fn vault(home: &str) -> PathBuf {
-    let set = std::env::var_os("PALACE_DIR").filter(|d| !d.is_empty());
+    let path = |text: &str| PathBuf::from(untilde(text.trim(), home));
+    let set = std::env::var("PALACE_DIR").ok().map(|dir| path(&dir));
     let asked = || {
-        let path = run::output(Command::new("plc").arg("config")).ok()?;
-        let path = path.trim();
-        (!path.is_empty()).then(|| PathBuf::from(path))
+        let text = run::output(Command::new("plc").arg("config")).ok()?;
+        Some(path(&text))
     };
-    let vault = set.map(PathBuf::from).or_else(asked);
-    vault.unwrap_or_else(|| Path::new(home).join("palace"))
+    set.filter(|dir| dir.is_absolute())
+        .or_else(asked)
+        .filter(|dir| dir.is_absolute())
+        .unwrap_or_else(|| Path::new(home).join("palace"))
 }
 
 /// The worktrees of every repo that holds one of `dirs`.
-pub fn read(dirs: &BTreeSet<PathBuf>, vault: &Path) -> Result<Object> {
+pub fn read(
+    dirs: &BTreeSet<PathBuf>,
+    vault: &Path,
+    home: &str,
+) -> Result<Object> {
     let real = std::fs::canonicalize(vault);
     let within = |path: &Path| {
         path.starts_with(vault)
@@ -48,15 +56,19 @@ pub fn read(dirs: &BTreeSet<PathBuf>, vault: &Path) -> Result<Object> {
         threads.into_iter().map(|t| t.join().expect("no panic")).collect()
     });
     let mut all = Vec::new();
-    for list in lists {
+    for (repo, list) in repos.iter().zip(lists) {
         match list {
             Err(e) if run::missing(&e) => return Err(e),
-            // a repo git can't read must not hide the others
-            list => all.extend(list.unwrap_or_default()),
+            Err(e) => all.push(unread(repo, &e)),
+            Ok(list) => all.extend(list),
         }
     }
     all.retain(|w| !private(Path::new(w["dir"].as_str().unwrap_or(""))));
-    Ok(named(all))
+    let mut all = named(all);
+    for w in all.values_mut() {
+        w["dir"] = tilde(w["dir"].as_str().unwrap_or(""), home).into();
+    }
+    Ok(all)
 }
 
 /// The common git directory of the repo `dir` is in, without running git.
@@ -69,8 +81,22 @@ fn git_dir(dir: &Path) -> Option<PathBuf> {
     let text = std::fs::read_to_string(&dot).ok()?;
     let target = Path::new(text.strip_prefix("gitdir:")?.trim());
     let own = dot.parent()?.join(target);
-    let common = std::fs::read_to_string(own.join("commondir")).ok()?;
+    // a submodule has its git directory to itself
+    let common = std::fs::read_to_string(own.join("commondir"));
+    let common = common.unwrap_or_else(|_| ".".into());
     std::fs::canonicalize(own.join(common.trim())).ok()
+}
+
+/// A repo git can't read is there all the same.
+fn unread(git_dir: &Path, error: &anyhow::Error) -> Object {
+    let dir = match git_dir.ends_with(".git") {
+        true => git_dir.parent().unwrap_or(git_dir),
+        false => git_dir,
+    };
+    let mut w = Object::new();
+    w.insert("dir".into(), dir.to_string_lossy().into());
+    w.insert("error".into(), format!("{error:#}").into());
+    w
 }
 
 fn list(git_dir: &Path) -> Result<Vec<Object>> {
@@ -139,27 +165,41 @@ fn named(worktrees: Vec<Object>) -> Object {
 }
 
 /// Note under each worktree the agents working in it: the deepest one that
-/// holds an agent's directory.
-pub fn add_agents(worktrees: &mut Object, agents: &Object, home: &str) {
+/// holds an agent's directory. Unknown when the agents are.
+pub fn add_agents(worktrees: &mut Object, agents: Option<&Object>) {
+    let Some(agents) = agents else {
+        for w in worktrees.values_mut().filter(|w| w["error"].is_null()) {
+            w["agent"] = Value::Null;
+        }
+        return;
+    };
     for (name, agent) in agents {
-        let dir = agent["dir"].as_str().unwrap_or("");
-        let dir = PathBuf::from(crate::collect::untilde(dir, home));
+        let dir = Path::new(agent["dir"].as_str().unwrap_or(""));
         let holds = |w: &&mut Value| {
             dir.starts_with(w["dir"].as_str().unwrap_or("/none"))
         };
         let depth = |w: &&mut Value| w["dir"].as_str().map_or(0, str::len);
         let deepest = worktrees.values_mut().filter(holds).max_by_key(depth);
-        if let Some(Value::Array(here)) = deepest.map(|w| &mut w["agent"]) {
+        if let Some(Some(Value::Array(here))) =
+            deepest.map(|w| w.get_mut("agent"))
+        {
             here.push(name.clone().into());
         }
     }
 }
 
+/// Does an agent work there?
+pub fn has_agent(worktree: &Value) -> bool {
+    worktree["agent"].as_array().is_some_and(|a| !a.is_empty())
+}
+
 /// Look for uncommitted and unpushed work where `wanted`: git reads the whole
 /// checkout for it, up to a second in a large one.
 pub fn check(worktrees: &mut Object, wanted: impl Fn(&Value) -> bool) {
-    let mut todo: Vec<&mut Value> =
-        worktrees.values_mut().filter(|w| wanted(w)).collect();
+    let mut todo: Vec<&mut Value> = worktrees
+        .values_mut()
+        .filter(|w| w["error"].is_null() && wanted(w))
+        .collect();
     let size = todo.len().div_ceil(PARALLEL).max(1);
     std::thread::scope(|s| {
         for some in todo.chunks_mut(size) {
@@ -169,7 +209,7 @@ pub fn check(worktrees: &mut Object, wanted: impl Fn(&Value) -> bool) {
 }
 
 fn check_one(worktree: &mut Value) {
-    let path = worktree["dir"].as_str().unwrap_or("").to_string();
+    let path = untilde(worktree["dir"].as_str().unwrap_or(""), &home());
     // never take a lock the user's own git may be waiting for
     let git = |args: &[&str]| {
         let mut git = Command::new("git");
@@ -184,7 +224,7 @@ fn check_one(worktree: &mut Value) {
     worktree["dirty"] = json!(dirty.as_ref().map(lines));
     worktree["unpushed"] =
         json!(unpushed.and_then(|n| n.trim().parse::<u64>().ok()));
-    worktree["checked"] = json!(crate::collect::now());
+    worktree["checked"] = json!(now());
 }
 
 #[cfg(test)]
@@ -217,17 +257,19 @@ mod tests {
     #[test]
     fn an_agent_is_under_the_deepest_worktree() {
         let mut all = named(vec![
-            crate::tmux::object(json!({"dir": "/h/r", "agent": []})),
-            crate::tmux::object(json!({"dir": "/h/r/wt/a", "agent": []})),
-            crate::tmux::object(json!({"dir": "/h/r2", "agent": []})),
+            crate::tmux::object(json!({"dir": "~/r", "agent": []})),
+            crate::tmux::object(json!({"dir": "~/r/wt/a", "agent": []})),
+            crate::tmux::object(json!({"dir": "~/r2", "agent": []})),
         ]);
         let agents = json!({
             "lab-1": {"dir": "~/r/src"}, "lab-2": {"dir": "~/r/wt/a"},
             "lab-3": {"dir": "/tmp"}, "77": {"dir": null},
         });
-        add_agents(&mut all, agents.as_object().unwrap(), "/h");
+        add_agents(&mut all, agents.as_object());
         assert_eq!(all["r"]["agent"], json!(["lab-1"]));
         assert_eq!(all["a"]["agent"], json!(["lab-2"]));
         assert_eq!(all["r2"]["agent"], json!([]));
+        add_agents(&mut all, None);
+        assert_eq!(all["r"]["agent"], Value::Null, "not nobody: unknown");
     }
 }

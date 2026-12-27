@@ -1,94 +1,10 @@
 //! rcctl against throwaway tmux servers, repos and stub programs, in a home
 //! of its own: never the user's.
 
+mod common;
+
+use common::Home;
 use serde_json::Value;
-use std::os::unix::fs::PermissionsExt;
-use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
-
-struct Home {
-    dir: PathBuf,
-}
-
-impl Home {
-    /// Under /tmp: a socket's path may not be longer than about 100 bytes.
-    fn new(name: &str) -> Home {
-        let dir = format!("/tmp/rcd-{name}-{}", std::process::id());
-        let home = Home { dir: PathBuf::from(dir) };
-        std::fs::create_dir_all(home.dir.join("bin")).unwrap();
-        home.stub("orchbus", "echo '[]'");
-        home.stub("claude", "echo '[]'");
-        home.stub("plc", "echo \"$HOME/notes\"");
-        home
-    }
-
-    fn stub(&self, name: &str, script: &str) {
-        let path = self.dir.join("bin").join(name);
-        std::fs::write(&path, format!("#!/bin/sh\n{script}\n")).unwrap();
-        let mode = std::fs::Permissions::from_mode(0o755);
-        std::fs::set_permissions(&path, mode).unwrap();
-    }
-
-    fn command(&self, program: &str) -> Command {
-        let path = std::env::var("PATH").unwrap();
-        let mut c = Command::new(program);
-        c.env("HOME", &self.dir)
-            .env("PATH", format!("{}/bin:{path}", self.dir.display()))
-            .env("TMUX_TMPDIR", &self.dir)
-            .env("RCD_HOST", "box")
-            .env("GIT_CONFIG_GLOBAL", "/dev/null")
-            .current_dir(&self.dir);
-        for unset in
-            ["TMUX", "TMUX_PANE", "XDG_CACHE_HOME", "PALACE_DIR", "ISGRC"]
-        {
-            c.env_remove(unset);
-        }
-        c
-    }
-
-    fn rcctl(&self, args: &[&str]) -> Output {
-        self.command(env!("CARGO_BIN_EXE_rcctl")).args(args).output().unwrap()
-    }
-
-    fn json(&self, args: &[&str]) -> Value {
-        let out = self.rcctl(&[args, &["-o", "json"]].concat());
-        let err = String::from_utf8_lossy(&out.stderr);
-        assert!(out.status.success(), "{args:?}: {err}");
-        serde_json::from_slice(&out.stdout).unwrap()
-    }
-
-    fn tmux(&self, server: &str, args: &[&str]) {
-        let mut c = self.command("tmux");
-        c.args(["-L", server, "-f", "/dev/null"]).args(args);
-        assert!(c.status().unwrap().success(), "tmux {args:?}");
-    }
-
-    fn git(&self, dir: &Path, args: &[&str]) {
-        let mut c = self.command("git");
-        c.current_dir(dir).args(["-c", "user.name=t", "-c", "user.email=t@t"]);
-        let out = c.args(args).output().unwrap();
-        let err = String::from_utf8_lossy(&out.stderr);
-        assert!(out.status.success(), "git {args:?}: {err}");
-    }
-
-    fn repo(&self, name: &str) -> PathBuf {
-        let dir = self.dir.join(name);
-        std::fs::create_dir_all(&dir).unwrap();
-        self.git(&dir, &["init", "-q", "-b", "main"]);
-        self.git(&dir, &["commit", "-q", "--allow-empty", "-m", "one"]);
-        dir
-    }
-}
-
-impl Drop for Home {
-    fn drop(&mut self) {
-        for server in ["a", "b"] {
-            let mut c = self.command("tmux");
-            let _ = c.args(["-L", server, "kill-server"]).output();
-        }
-        let _ = std::fs::remove_dir_all(&self.dir);
-    }
-}
 
 fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
@@ -96,7 +12,7 @@ fn text(bytes: &[u8]) -> String {
 
 #[test]
 fn servers_and_sessions_are_the_live_ones() {
-    let home = Home::new("live");
+    let home = Home::local("live");
     home.tmux("a", &["new-session", "-d", "-s", "rc/main"]);
     home.tmux("b", &["new-session", "-d", "-s", "работа"]);
     home.tmux("b", &["new-session", "-d", "-s", "two"]);
@@ -122,7 +38,7 @@ fn servers_and_sessions_are_the_live_ones() {
 
 #[test]
 fn nothing_running_is_empty_not_an_error() {
-    let home = Home::new("none");
+    let home = Home::local("none");
     for kind in ["server", "session", "agent", "worktree", "patch", "job"] {
         assert_eq!(home.json(&["ls", kind]), Value::Array(vec![]), "{kind}");
     }
@@ -133,25 +49,63 @@ fn nothing_running_is_empty_not_an_error() {
 
 #[test]
 fn a_failed_scan_is_an_error_not_an_empty_list() {
-    let home = Home::new("fail");
+    let home = Home::local("fail");
     home.tmux("a", &["new-session", "-d"]);
     home.stub("orchbus", "echo 'tmux list-panes failed' >&2; exit 1");
     let out = home.rcctl(&["ls", "agent"]);
     assert!(!out.status.success());
-    assert_eq!(
-        text(&out.stderr),
-        "rcctl: box/agent: orchbus: tmux list-panes failed\n"
+    let shown = text(&out.stdout);
+    assert!(
+        shown.ends_with("a      orchbus: tmux list-panes failed\n"),
+        "{shown}"
     );
     let status = text(&home.rcctl(&["status"]).stdout);
-    assert_eq!(status, "tm\ta:1\nag\torchbus: tmux list-panes failed\n");
+    assert_eq!(status, "tm\ta:1\nag\ta: orchbus: tmux list-panes failed\n");
     let all = home.json(&["cat", "box"]);
-    assert!(all["agent"]["error"].is_string());
+    assert!(all["agent"]["a"]["error"].is_string());
     assert_eq!(all["server"]["a"]["session_count"], 1, "the rest is told");
 }
 
 #[test]
+fn whatever_fails_leaves_a_trace_and_the_rest() {
+    let home = Home::local("trace");
+    let repo = home.repo("repo").display().to_string();
+    home.tmux("a", &["new-session", "-d", "-c", &repo]);
+    let worktree = |home: &Home| {
+        let out = home.rcctl(&["ls", "worktree", "-o", "json"]);
+        let all: Value = serde_json::from_slice(&out.stdout).unwrap();
+        (out.status.success(), all[0].clone())
+    };
+    assert_eq!(worktree(&home).1["agent"], Value::Array(vec![]));
+
+    home.stub("orchbus", "echo boom >&2; exit 1");
+    let (_, w) = worktree(&home);
+    assert_eq!(w["agent"], Value::Array(vec![]), "a's agents are an error");
+    home.stub("claude", "echo no login >&2; exit 1");
+    let agents = home.rcctl(&["ls", "agent"]);
+    let shown = text(&agents.stdout);
+    assert!(shown.contains("background  claude: no login"), "{shown}");
+    assert!(!agents.status.success());
+
+    home.stub("git", "echo licence >&2; exit 69");
+    let (whole, w) = worktree(&home);
+    assert_eq!((whole, &w["error"]), (false, &"git: licence".into()));
+    assert_eq!(w["path"], "box/worktree/repo");
+
+    home.stub("tmux", "echo 'server exited unexpectedly' >&2; exit 1");
+    for kind in ["server", "session", "worktree"] {
+        let out = home.rcctl(&["ls", kind]);
+        let shown = text(&out.stdout);
+        assert!(shown.contains("tmux: server exited"), "{kind}: {shown}");
+        assert!(!out.status.success(), "{kind}");
+    }
+    let status = text(&home.rcctl(&["status"]).stdout);
+    assert!(status.starts_with("tm\ta: tmux: server exited"), "{status}");
+}
+
+#[test]
 fn worktrees_tell_what_would_be_lost() {
-    let home = Home::new("work");
+    let home = Home::local("work");
     let origin = home.repo("origin");
     let clone = |name: &str| {
         let from = origin.display().to_string();
@@ -198,10 +152,37 @@ fn worktrees_tell_what_would_be_lost() {
     assert_eq!(unasked["checked"], Value::Null, "no agent there");
 }
 
+#[test]
+fn the_vault_is_private_however_it_is_reached() {
+    let home = Home::local("vault");
+    let vault = home.repo("notes");
+    let link = home.dir.join("link");
+    std::os::unix::fs::symlink(&vault, &link).unwrap();
+    home.tmux("a", &["new-session", "-d"]);
+    home.stub(
+        "orchbus",
+        "echo '[{\"pane\":\"%0\",\"state\":\"idle\",\"agent\":\"CC\",\"dir\":\"~/link\"}]'",
+    );
+    for (set, plc) in [
+        (None, "echo \"$HOME/notes\""),
+        (Some("~/notes"), "exit 1"),
+        (Some("notes"), "echo '~/notes'"),
+        (Some(""), "echo \"$HOME/link\""),
+    ] {
+        home.stub("plc", plc);
+        let mut rcctl = home.command(env!("CARGO_BIN_EXE_rcctl"));
+        rcctl.args(["ls", "worktree", "--fresh"]);
+        if let Some(dir) = set {
+            rcctl.env("PALACE_DIR", dir);
+        }
+        assert_eq!(text(&rcctl.output().unwrap().stdout), "", "{set:?}");
+    }
+}
+
 /// tmux reports no directory for a dead pane, nor for `top` on macOS.
 #[test]
 fn a_pane_without_a_directory_leads_nowhere() {
-    let home = Home::new("nodir");
+    let home = Home::local("nodir");
     let vault = home.repo("notes");
     let draft = home.dir.join("draft").display().to_string();
     home.git(&vault, &["worktree", "add", "-q", "-b", "secret", &draft]);

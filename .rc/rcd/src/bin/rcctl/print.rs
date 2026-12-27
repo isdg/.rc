@@ -20,7 +20,7 @@ const COLUMNS: [(&str, &[&str]); 7] = [
 ];
 
 /// Facts that are times: shown as an age in a table.
-const TIMES: [&str; 8] = [
+pub const TIMES: [&str; 8] = [
     "boot",
     "started",
     "created",
@@ -123,7 +123,10 @@ fn render(objects: &[Object], room: Option<usize>, now: u64) -> String {
 
 fn aligned(rows: &[Vec<String>], room: Option<usize>) -> String {
     let wide = |n: usize| {
-        let cells = rows.iter().filter_map(|r| r.get(n));
+        // an error is a row of its own shape
+        let whole = rows.iter().filter(|r| r.len() == rows[0].len());
+        let named = rows.iter().filter(|_| n == 0);
+        let cells = whole.chain(named).filter_map(|r| r.get(n));
         cells.map(|c| c.chars().count()).max().unwrap_or(0)
     };
     let widths: Vec<usize> = (0..rows[0].len()).map(wide).collect();

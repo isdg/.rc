@@ -2,12 +2,29 @@
 //! whole answer with it.
 
 use anyhow::{bail, Context, Result};
+use std::fmt::{Display, Formatter};
 use std::io::Read;
 use std::process::{Command, Stdio};
 use std::sync::mpsc;
 use std::time::Duration;
 
 const LIMIT: Duration = Duration::from_secs(10);
+
+/// A program that ran and said no.
+#[derive(Debug)]
+pub struct Failure {
+    name: String,
+    pub code: Option<i32>,
+    reason: String,
+}
+
+impl Display for Failure {
+    fn fmt(&self, f: &mut Formatter) -> std::fmt::Result {
+        write!(f, "{}: {}", self.name, self.reason)
+    }
+}
+
+impl std::error::Error for Failure {}
 
 /// What `cmd` prints. An error when it is missing, fails or takes too long.
 pub fn output(cmd: &mut Command) -> Result<String> {
@@ -43,8 +60,8 @@ fn output_within(cmd: &mut Command, limit: Duration) -> Result<String> {
     let status = child.wait()?;
     if !status.success() {
         let text = complaint.join().unwrap_or_default();
-        let reason = text.lines().next().unwrap_or("failed");
-        bail!("{name}: {reason}");
+        let reason = text.lines().next().unwrap_or("failed").to_string();
+        return Err(Failure { name, code: status.code(), reason }.into());
     }
     Ok(String::from_utf8_lossy(&read?).into_owned())
 }
