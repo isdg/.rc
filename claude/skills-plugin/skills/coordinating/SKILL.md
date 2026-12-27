@@ -1,0 +1,96 @@
+---
+name: coordinating
+description: Use when the user asks to coordinate, delegate, split or parallelize work across Claude sessions ("coordinate this", "split this", "launch a session for X"), asks what their other sessions are doing or need, or when an approved plan has two or more independent tasks, to offer it.
+---
+
+# Coordinating
+
+Any session can coordinate: see the others, launch workers in tmux, and check
+what comes back. Primarily it is the one the user talks to. A worker mostly
+works; when its task really needs a split, it proposes one to its
+coordinator, and coordinates its own workers once the user has said yes.
+
+- **The user approves growth.** Settle the plan with them, per `grilling`:
+  each task has a goal, files, dependencies and the command that proves it.
+  Their yes to the split is the yes to launch it; more workers need another.
+  Unless they asked for workers, offer in one line.
+- **Whoever launches owns.** You brief the worker, check its proof, send it
+  the fixes and report the result. You may work too, but never edit what a
+  worker owns.
+- **tmux if it's handed out and writes.** Such a task gets a session of its
+  own; read-only research and checks go to subagents. Tasks that share files
+  or decisions, or depend on each other, go to one worker in order: a new
+  worktree lacks unmerged work.
+- **The plan file is the state.** Keep each task's brief, worker, branch or
+  PR, and proof in it. Only you edit it. After a compaction or a restart,
+  read it first.
+- **Trust output, not claims.** Rerun the proof yourself on the commit the
+  worker pushed: in its worktree, or in a throwaway one if that is gone.
+- **Permission is the user's.** Never answer another session's permission
+  prompt, by keys or by `orchbus approve`: say which server and window
+  waits. Message a session you did not launch only after a yes to that
+  message.
+- **Bring the user** decisions, blocked workers, failed proofs and PRs ready
+  to merge. They merge.
+
+## See
+
+`orchbus` reads one tmux server, and the user runs several:
+
+```bash
+bash -c 'for s in /tmp/tmux-$UID/*; do
+  tmux -S "$s" has-session 2>/dev/null || continue
+  TMUX=$s,0,0 orchbus list --json |
+    jq -c --arg s "$s" ".[] + {socket: \$s}"
+done'
+```
+
+## Launch
+
+Write the brief in the plan file, then open a window in the tmux session
+that holds the repo, on that session's server. If none does, create one
+named after the repo with `new-session -d -s`.
+
+```bash
+tmux -S <socket> new-window -d -t '=<session>:' -n <name> -c <repo> \
+  claude --worktree --name <name> \
+  "You are the worker for task <n> of <plan file>. Its brief is there."
+```
+
+If `claude agents --json` does not list it a few seconds later, the window
+died: most often the repo's trust dialog was never accepted, and the user
+has to run `claude` there once.
+
+## Wait
+
+In a background Bash, one per worker. It ends when the worker is idle,
+blocked or gone:
+
+```bash
+until sleep 10; claude agents --json | jq -e --arg n <name> \
+  'any(.[]; .name == $n and .status == "busy") | not'; do :; done
+```
+
+Idle is not done: done is the worker's report. Start the wait again after
+each answer or fix you send, and for every open worker after a restart.
+
+## The brief
+
+A worker sees none of this conversation:
+
+```text
+Goal: <what must be true when done, and why>
+Scope: <files>; not <files other workers own>.
+Proof: <command>, and what it prints when it passes.
+Publish: per pr-conventions, or landing-on-main in a repo the user owns.
+  Never merge a PR.
+Questions: if the plan misses a decision that is easy to undo, take your
+  recommendation and report it. If it changes behaviour, data, security or
+  a public interface, or the task needs a split, send the question and your
+  recommendation to <coordinator> with SendMessage, and stop until the
+  answer comes. Launch sessions only if it says the user agreed.
+Report: send <coordinator> the branch, commit, PR, proof output, review
+  result, choices made and what is not done. Don't edit the plan file.
+```
+
+`<coordinator>` is your session's name, as `ListAgents` prints it.
