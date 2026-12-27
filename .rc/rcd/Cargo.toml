@@ -1,0 +1,18 @@
+[package]
+name = "rcd"
+version = "0.1.0"
+edition = "2021"
+description = "one tree of facts about your machines: tmux, agents, worktrees, jobs"
+license = "MIT"
+
+[dependencies]
+anyhow = "1"
+chrono = { version = "0.4", default-features = false }
+clap = { version = "4", features = ["derive"] }
+clap_complete = "4"
+rustix = { version = "1", features = ["process", "system", "termios"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[profile.release]
+opt-level = 2
+strip = true
