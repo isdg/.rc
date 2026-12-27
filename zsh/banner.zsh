@@ -426,9 +426,7 @@ BANNER_LOG_FUNCS=(
     info_shell
     info_origin
     info_date
-    log_tmux
-    log_agents
-    log_pr
+    log_status
     log_ssh
 )
 
@@ -535,232 +533,18 @@ info_origin() {
     return 0
 }
 
-# reply: the sockets of the live tmux servers. Dead ones pile up by the dozen
-# and asking tmux costs a fork each, so connect to them from zsh instead.
-_banner_tmux_socks() {
-    local sock REPLY
-    reply=()
-    zmodload zsh/net/socket || return
-    for sock in ${TMUX_TMPDIR:-/tmp}/tmux-${UID}/*(=N); do
-        zsocket $sock 2>/dev/null || continue
-        exec {REPLY}>&-
-        reply+=( $sock )
-    done
-}
-
-# tmux, one laconic line — the whole server picture as slug:sessions, with the
-# attached sessions in brackets at its end, each with its server, e.g.
-# "tm  a:1 default:9* misc:4 (default:rc*, misc:work*)". With nothing attached
-# there is no bracket at all.
-# Every socket in $TMUX_TMPDIR/tmux-$UID is one server; a stale one answers
-# nothing and is skipped, so only live servers are listed, socket order.
-# list-sessions prints a client count per session — 0 means detached, and a
-# session held by two windows scores two stars: "default:9 (rc**)".
-# A client attached over ssh spends a "#" instead, so "misc*#" is one local
-# window plus one remote one and "work#" is a session nobody here is watching.
-# The server this very shell sits in gets a star too, "default:10*",
-# so the picture says which of several servers you are actually inside.
-# $TMUX is "<socket>,<pid>,<session>"; both sides go through :A because
-# /tmp is a symlink on darwin and the glob and $TMUX spell it differently.
-# Silent when tmux is absent or no server is alive.
-# Skipped when no log is shown: every live socket costs a fork.
-#
-# Remoteness is not a tmux fact: none of the #{client_*} formats expose the
-# peer, so it comes from utmp the same way info_origin gets it — match
-# #{client_tty} against `who`, whose parenthesised field is the origin. That
-# costs one fork for `who` plus one list-clients per live server, so the whole
-# lookup is skipped when `who` shows nobody logged in from elsewhere, which is
-# every ordinary local login: one fork, and both the "#" and the per-host lines
-# below stay quiet.
-log_tmux() {
+# tmux, agents and open PRs, as rcctl tells them (https://github.com/isdg/rcd).
+# Skipped when no log is shown: a scan takes about 40 ms, half a startup.
+log_status() {
     local -a mode=( ${=BANNER_MODE:-tiny nomascot nologs} )
     (( ${mode[(Ie)nologs]} || ${mode[(Ie)off]} )) && return 0
-    (( $+commands[tmux] )) || return 0
-    local -i long=$(( ${mode[(Ie)long]} && ! ${mode[(Ie)short]} ))
-    local sock line mark here self tty sess host
-    local fmt=$'#{client_tty}\t#{client_session}\t'
-    fmt+='#{window_index}:#{window_name}'
-    local -a sessions attached servers clients reply
-    # rsess is host -> sessions and spans every server, so a box attached to
-    # sessions on two of them is named once; rcount is per server, since
-    # session names only mean anything inside one.
-    local -A origin rcount rsess
-    [[ -n $TMUX ]] && here=${${TMUX%%,*}:A}
-    # tty -> origin, remote logins only. Empty means nobody is on from
-    # elsewhere, and every list-clients call below is then pointless.
-    for line in ${(f)"$(command who 2>/dev/null)"}; do
-        [[ $line == *'('*')' ]] || continue
-        origin[${${=line}[2]}]=${${line##*\(}%\)}
-    done
-    _banner_tmux_socks
-    for sock in $reply; do
-        # "<attached> <name>" per session — the count leads so a name
-        # containing spaces still survives the ${line#* } split below.
-        sessions=( ${(f)"$(command tmux -S $sock list-sessions \
-            -F '#{session_attached} #{session_name}' 2>/dev/null)"} )
-        (( ${#sessions} )) || continue
-        rcount=()
-        if (( ${#origin} )); then
-            # tty leads here for the same reason the count leads above: a tty
-            # never contains a space, a session name may.
-            for line in ${(f)"$(command tmux -S $sock list-clients \
-                -F '#{client_tty} #{client_session}' 2>/dev/null)"}; do
-                tty=${line%% *} sess=${line#* }
-                host=${origin[${tty:t}]}
-                [[ -n $host ]] || continue
-                (( rcount[$sess]++ ))
-                # two windows from one box are two marks but one mention
-                sess="${sock:t}:$sess"
-                [[ ,${rsess[$host]}, == *,$sess,* ]] \
-                    || rsess[$host]+="${rsess[$host]:+,}$sess"
-            done
-        fi
-        self=""
-        [[ -n $here && ${sock:A} == $here ]] && self="*"
-        servers+=( "${sock:t}:${#sessions}${self}" )
-        for line in $sessions; do
-            # #{session_attached} is a client COUNT, not a flag, so spend one
-            # mark per client: two windows on the same session read "rc**".
-            local -i n=${line%% *} r
-            sess=${line#* }
-            (( n )) || continue
-            r=${rcount[$sess]:-0}
-            # clamp: list-sessions and list-clients are two calls, so a client
-            # that attached between them would otherwise overrun the count
-            (( r > n )) && r=n
-            attached+=( "${sock:t}:${sess}${(l:n-r::*:)}${(l:r::#:)}" )
-        done
-        if (( long )); then
-            # tty, server, "session window" — tabs, as names may hold spaces
-            for line in ${(f)"$(command tmux -S $sock list-clients \
-                -F $fmt 2>/dev/null)"}; do
-                tty=${${line%%$'\t'*}:t} line=${line#*$'\t'}
-                host=${origin[$tty]}
-                clients+=( "$tty"$'\t'"${sock:t}"$'\t'"${line/$'\t'/ }"
-                           "${host:+ from $host}" )
-            done
-        fi
-    done
-    (( ${#servers} )) || return 0
-    (( long )) || mark=${(j:, :)attached}
-    banner_log tm "${(j: :)servers}${mark:+ ($mark)}"
-    if (( long )); then
-        # pairs: "tty<TAB>server<TAB>session window", then " from host" or ""
-        for line host in "${clients[@]}"; do
-            tty=${line%%$'\t'*} line=${line#*$'\t'}
-            banner_log tm "$tty ${line/$'\t'/:}$host"
-        done
-        return 0
-    fi
-    # One line per host, naming what the "#" above can only point at, and
-    # nothing at all when every client is local. Host-first because a box you
-    # sshed in from usually holds several sessions, so this collapses the
-    # repetition the other pivot duplicates; one line each because the list
-    # then grows downward instead of running off the right edge — five clients
-    # on one line came to 92 columns. (ko) for a stable order: zsh does not
-    # promise one for an associative array's keys.
-    for host in ${(ko)rsess}; do
-        banner_log tm "${rsess[$host]//,/, } from $host"
-    done
-    return 0    # the loop above may run zero times; don't leak its status
-}
-
-# REPLY: "mark n  mark n", the marks given in that order, zero counts left
-# out, counting the caller's rows ("key<TAB>mark") whose key is $1, or every
-# row when $1 is empty.
-_banner_tally() {
-    local key=$1 mark
-    local -a seg
-    local -i n
-    shift
-    for mark; do
-        if [[ -n $key ]]; then
-            n=${#${(M)rows:#"$key"$'\t'"$mark"}}
-        else
-            n=${#${(M)rows:#*$'\t'"$mark"}}
-        fi
-        (( n )) && seg+=( "$mark $n" )
-    done
-    REPLY=${(j:  :)seg}
-}
-
-# Claude Code, Codex and fx panes by state in orchbus's marks, worst first: a
-# line per agent and tmux server with its total, e.g.
-# "cc  [!] 2  [*] 1  [=] 9 (default:12)"; long adds a line per session holding
-# panes, its bracket a {...}.
-# orchbus scans only the server in $TMUX, at ~70 ms, a whole startup budget,
-# so it is skipped when no log is shown.
-log_agents() {
-    local -a mode=( ${=BANNER_MODE:-tiny nomascot nologs} )
-    (( ${mode[(Ie)nologs]} || ${mode[(Ie)off]} )) && return 0
-    (( $+commands[orchbus] && $+commands[jq] )) || return 0
-    local -a marks=( '[!]' '[?]' '[*]' '[=]' '[o]' '[.]' ) rows reply
-    local -A panes
-    local sock sess agent REPLY
-    local -i n
-    local -i long=$(( ${mode[(Ie)long]} && ! ${mode[(Ie)short]} ))
-    _banner_tmux_socks
-    for sock in $reply; do
-        panes[$sock]=$(TMUX=$sock,0,0 command orchbus scan --json \
-            2>/dev/null | command jq -r '.[]
-                 | "\(.agent)\t\(.window | sub(":[0-9]+$"; ""))\t\(.glyph)"')
-    done
-    for agent in CC CX FX; do
-        for sock in $reply; do
-            rows=( ${(M)${(f)panes[$sock]}:#$agent$'\t'*} )
-            rows=( ${rows#*$'\t'} )
-            (( ${#rows} )) || continue
-            _banner_tally '' $marks
-            banner_log ${(L)agent} "$REPLY (${sock:t}:${#rows})"
-            (( long )) || continue
-            for sess in ${(u)rows%%$'\t'*}; do
-                _banner_tally "$sess" $marks
-                n=${#${(M)rows:#"$sess"$'\t'*}}
-                banner_log ${(L)agent} "$REPLY {$sess:$n}"
-            done
-        done
+    (( $+commands[rcctl] )) || return 0
+    local form=short line
+    (( ${mode[(Ie)long]} && ! ${mode[(Ie)short]} )) && form=long
+    for line in ${(f)"$(command rcctl status $form 2>&1)"}; do
+        banner_log "$line"
     done
     return 0
-}
-
-# Open PRs by state in the pr picker's marks, worst first, and the list's
-# age, e.g. "pr  [!] 2  [c] 1  [✓] 5 (2h)"; long gives a line per repo
-# instead, marks then repo, most recently updated first, the age on the
-# first. Never fetched here: an unfiltered pr saves the list, so it is as
-# fresh as your last look.
-log_pr() {
-    local -a mode=( ${=BANNER_MODE:-tiny nomascot nologs} )
-    (( ${mode[(Ie)nologs]} || ${mode[(Ie)off]} )) && return 0
-    local cache=${XDG_CACHE_HOME:-$HOME/.cache}/zsh/pr repo seg age REPLY
-    local -a marks=( '[!]' '[x]' '[c]' '[d]' '[~]' '[?]' '[✓]' )
-    local -a rows lines mtime
-    local -i s w
-    local -i long=$(( ${mode[(Ie)long]} && ! ${mode[(Ie)short]} ))
-    [[ -s $cache ]] || return 0
-    zmodload -F zsh/stat b:zstat && zmodload zsh/datetime || return 0
-    # "owner/repo<TAB>mark" per PR, as pr sorts them
-    rows=( ${(f)"$(<$cache)"} )
-    _banner_tally '' $marks
-    [[ -n $REPLY ]] || return 0
-    zstat -A mtime +mtime -- $cache || return 0
-    s=$(( EPOCHSECONDS - mtime[1] ))
-    if (( s < 3600 )); then age="$(( s / 60 ))m"
-    elif (( s < 86400 )); then age="$(( s / 3600 ))h"
-    else age="$(( s / 86400 ))d"
-    fi
-    if (( ! long )); then
-        banner_log pr "$REPLY ($age)"
-        return 0
-    fi
-    for repo in ${(u)rows%%$'\t'*}; do
-        _banner_tally "$repo" $marks
-        lines+=( "$REPLY" "${repo:t}" )
-        (( ${#REPLY} > w )) && w=${#REPLY}
-    done
-    for seg repo in "${lines[@]}"; do
-        banner_log pr "${(r:w:)seg}  $repo${age:+ ($age)}"
-        age=
-    done
 }
 
 # Keys log_ssh keeps in the agent, as paths to the private halves. Empty here

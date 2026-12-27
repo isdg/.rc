@@ -255,168 +255,38 @@ check "origin: sudo -E over ssh, a forged peer name ignored" \
     "$(origin SUDO_USER=isg "$tcp" ISG_SSH_FROM=forged)" \
     "sudo from isg, ssh from 10.0.0.2"
 
-# two live servers and one that died
-socks="$tmp/sockets/tmux-$(id -u)"
-mkdir -p "$tmp/bin" "$socks"
-zsh -f -c 'zmodload zsh/net/socket; zsocket -l "$1"' _ "$socks/dead"
-listeners=()
-trap 'kill "${listeners[@]}"; rm -rf "$tmp"' EXIT
-for name in a b; do
-    zsh -f -c 'zmodload zsh/net/socket; zsocket -l "$1"; fd=$REPLY
-        while zsocket -a $fd; do exec {REPLY}>&-; done
-    ' _ "$socks/$name" >/dev/null 2>&1 &
-    listeners+=( $! )
-    until [[ -S $socks/$name ]]; do sleep 0.05; done
-done
-cat > "$tmp/bin/orchbus" <<'EOF'
+mkdir -p "$tmp/bin"
+cat > "$tmp/bin/rcctl" <<'EOF'
 #!/bin/sh
-echo "called" >> "$(dirname "$0")/calls"
-case "$TMUX" in
-    */a,*) echo "$ORCHBUS_JSON" ;;
-    *) echo "${ORCHBUS_JSON_B:-[]}" ;;
-esac
+echo "$*" >> "$(dirname "$0")/calls"
+[ -z "${RCCTL_FAIL:-}" ] || { echo "rcctl: no tmux" >&2; exit 1; }
+printf 'tm\ta:1 (a:rc*)\ncc\t[!] 1 {my box:2}\n'
 EOF
-chmod +x "$tmp/bin/orchbus"
+chmod +x "$tmp/bin/rcctl"
 
-agents_log() {
-    ORCHBUS_JSON="$2" BANNER_MODE="$1" PATH="$tmp/bin:$PATH" TMUX= \
-        ORCHBUS_JSON_B="${3-}" TMUX_TMPDIR="$tmp/sockets" zsh -f -c '
+status_log() {
+    BANNER_MODE="$1" PATH="${2-$tmp/bin:}$PATH" zsh -f -c '
         source "$1/zsh/banner.zsh"
-        log_agents
+        log_status
         print -rl -- "${_banner_log_lines[@]}"
     ' _ "$repo"
 }
+asked() { rm -f "$tmp/bin/calls"; status_log "$1" >/dev/null
+    cat "$tmp/bin/calls" 2>/dev/null || true; }
 
-pane() { printf '{"agent":"%s","window":"%s","glyph":"%s","topic":"a, }"}' \
-    "$1" "$2" "$3"; }
-json="[$(pane CC rc/main:1 '[!]'),$(pane CC 'my box:4' '[=]'),"
-json+="$(pane CC rc/main:2 '[*]'),$(pane OC rc/main:3 '[.]'),"
-json+="$(pane CC 'my box:5' '[!]')]"
-check "claude: Claude Code panes by state, worst first, on their server" \
-    "$(agents_log tiny "$json")" $'cc\t[!] 2  [*] 1  [=] 1 (a:4)'
-
-want=$'cc\t[!] 2  [*] 1  [=] 1 (a:4)'
-want+=$'\ncc\t[!] 1  [*] 1 {rc/main:2}'
-want+=$'\ncc\t[!] 1  [=] 1 {my box:2}'
-check "claude long: then a line per session" \
-    "$(agents_log 'tiny long' "$json")" "$want"
-
-check "claude: short is the default, and beats long" \
-    "$(agents_log 'tiny long short' "$json")" "$(agents_log tiny "$json")"
-
-check "claude: logs pairs with long" \
-    "$(agents_log 'tiny logs long' "$json")" "$want"
-check "claude: logs alone, or with short, is short" \
-    "$(agents_log 'tiny logs' "$json"; agents_log 'logs short' "$json")" \
-    "$(agents_log tiny "$json"; agents_log tiny "$json")"
-check "claude: nologs beats logs long" \
-    "$(agents_log 'tiny logs long nologs' "$json")" ""
-
-check "claude: a line per server" \
-    "$(agents_log tiny "[$(pane CC x:1 '[!]')]" "[$(pane CC y:1 '[=]')]")" \
-    $'cc\t[!] 1 (a:1)\ncc\t[=] 1 (b:1)'
-
-json="[$(pane CX m:1 '[=]'),$(pane OC m:2 '[.]'),$(pane FX m:3 '[*]'),"
-json+="$(pane CC m:4 '[=]'),$(pane CX n:1 '[!]')]"
-want=$'cc\t[=] 1 (a:1)\ncx\t[!] 1  [=] 1 (a:2)\ncx\t[=] 1 (b:1)'
-want+=$'\nfx\t[*] 1 (a:1)'
-check "agents: cc, cx, then fx, each on every server" \
-    "$(agents_log tiny "$json" "[$(pane CX x:1 '[=]')]")" "$want"
-want=$'cc\t[=] 1 (a:1)\ncc\t[=] 1 {m:1}\ncx\t[!] 1  [=] 1 (a:2)'
-want+=$'\ncx\t[=] 1 {m:1}\ncx\t[!] 1 {n:1}'
-want+=$'\nfx\t[*] 1 (a:1)\nfx\t[*] 1 {m:1}'
-check "agents long: each agent's sessions under it" \
-    "$(agents_log 'tiny long' "$json")" "$want"
-
-check "claude: no panes, no line" "$(agents_log tiny '[]')" ""
-
-rm -f "$tmp/bin/calls"
-agents_log 'tiny nologs' "$json" >/dev/null
-agents_log off "$json" >/dev/null
-check "claude: orchbus not run when no log is shown" \
-    "$([[ -e $tmp/bin/calls ]] && echo called)" ""
-
-cat > "$tmp/bin/tmux" <<'EOF'
-#!/bin/sh
-echo "$2" >> "$(dirname "$0")/tmux-calls"
-case "$3 $5" in
-    list-clients*window_name*) printf '/dev/ttys9\trc\t2:vim\n'; exit ;;
-    list-clients*) echo "/dev/ttys9 rc"; exit ;;
-esac
-case " $DETACHED " in
-    *" ${2##*/} "*) echo "0 rc" ;;
-    *) echo "1 rc" ;;
-esac
-EOF
-cat > "$tmp/bin/who" <<'EOF'
-#!/bin/sh
-echo "$WHO"
-EOF
-chmod +x "$tmp/bin/tmux" "$tmp/bin/who"
-
-tmux_log() {
-    BANNER_MODE="$1" PATH="$tmp/bin:$PATH" TMUX="${2-}" DETACHED="${3-}" \
-        TMUX_TMPDIR="$tmp/sockets" zsh -f -c '
-        source "$1/zsh/banner.zsh"
-        log_tmux
-        print -rl -- "${_banner_log_lines[@]}"
-    ' _ "$repo"
-}
-check "tmux: each live server with its attached session" \
-    "$(tmux_log tiny)" $'tm\ta:1 b:1 (a:rc*, b:rc*)'
-check "tmux: a star after the server this shell is in" \
-    "$(tmux_log tiny "$socks/b,1,0")" $'tm\ta:1 b:1* (a:rc*, b:rc*)'
-check "tmux: brackets at the end, on the first server or the last" \
-    "$(tmux_log tiny "$socks/a,1,0" b; tmux_log tiny "$socks/b,1,0" a)" \
-    $'tm\ta:1* b:1 (a:rc*)\ntm\ta:1 b:1* (b:rc*)'
-check "tmux: nothing attached, no brackets" \
-    "$(tmux_log tiny "$socks/b,1,0" 'a b')" $'tm\ta:1 b:1*'
-check "tmux long: the same star" \
-    "$(tmux_log 'tiny long' "$socks/b,1,0" | sed -n 1p)" $'tm\ta:1 b:1*'
-check "tmux long: a line per connection, its server named" \
-    "$(tmux_log 'tiny long')" \
-    $'tm\ta:1 b:1\ntm\tttys9 a:rc 2:vim\ntm\tttys9 b:rc 2:vim'
-check "tmux: over ssh, marked # and listed by host, servers named" \
-    "$(WHO='isg ttys9 Dec 26 19:00 (box)' tmux_log tiny)" \
-    $'tm\ta:1 b:1 (a:rc#, b:rc#)\ntm\ta:rc, b:rc from box'
-check "tmux: short is the default, and beats long" \
-    "$(tmux_log 'tiny long short')" "$(tmux_log tiny)"
-check "tmux: not run for a dead socket" \
-    "$(grep -c /dead "$tmp/bin/tmux-calls")" 0
-
-rm -f "$tmp/bin/tmux-calls"
-tmux_log 'tiny nologs' >/dev/null
-tmux_log off >/dev/null
-check "tmux: not run when no log is shown" \
-    "$([[ -e $tmp/bin/tmux-calls ]] && echo called)" ""
-
-pr_log() {
-    BANNER_MODE="$1" XDG_CACHE_HOME="$tmp/cache" zsh -f -c '
-        source "$1/zsh/banner.zsh"
-        log_pr
-        print -rl -- "${_banner_log_lines[@]}"
-    ' _ "$repo"
-}
-
-check "pr: no cache, no line" "$(pr_log full)" ""
-
-mkdir -p "$tmp/cache/zsh"
-printf 'o/%s\t%s\n' a '[✓]' long-name '[!]' a '[✓]' a '[c]' long-name '[!]' \
-    > "$tmp/cache/zsh/pr"
-check "pr: counts worst first, with the list's age" \
-    "$(pr_log full)" $'pr\t[!] 2  [c] 1  [✓] 2 (0m)'
-
-want=$'pr\t[c] 1  [✓] 2  a (0m)\npr\t[!] 2         long-name'
-check "pr long: a line per repo, as pr sorts them, the age on the first" \
-    "$(pr_log 'full long')" "$want"
-check "pr: short is the default, and beats long" \
-    "$(pr_log 'full long short')" "$(pr_log full)"
-
-printf '%s\n' '[✓]' '[!]' > "$tmp/cache/zsh/pr"
-check "pr: a cache from before repos were saved shows nothing" \
-    "$(pr_log full)" ""
-
-check "pr: no line when no log is shown" "$(pr_log 'tiny nologs')" ""
+check "status: rcctl's lines, label and text" \
+    "$(status_log tiny)" $'tm\ta:1 (a:rc*)\ncc\t[!] 1 {my box:2}'
+check "status: short is the default, and beats long" \
+    "$(asked tiny; asked 'tiny logs'; asked 'tiny long short')" \
+    $'status short\nstatus short\nstatus short'
+check "status: long asks for the long form" "$(asked 'tiny logs long')" \
+    "status long"
+check "status: not run when no log is shown" \
+    "$(asked 'tiny nologs'; asked 'tiny logs long nologs'; asked off)" ""
+check "status: a failure is shown, not hidden" \
+    "$(RCCTL_FAIL=1 status_log tiny)" "rcctl: no tmux"
+check "status: no rcctl, no line" \
+    "$(PATH=/usr/bin:/bin status_log tiny '')" ""
 
 aligned="$(BANNER_MODE='tiny nomascot' zsh -f -c '
     setopt prompt_subst
