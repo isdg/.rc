@@ -1,0 +1,12 @@
+# rcctl talks to rcd over a socket, which the sandbox blocks. Only the verbs
+# that read: one that writes must ask.
+prefix_rule(
+    pattern = [
+        "rcctl",
+        ["ls", "cat", "watch", "wait", "status", "version"],
+    ],
+    decision = "allow",
+    justification = "read-only client of rcd",
+    match = ["rcctl ls agent", "rcctl wait agent/lab-120 idle"],
+    not_match = ["rcctl write agent/lab-120/inbox hi"],
+)

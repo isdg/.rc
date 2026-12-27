@@ -34,6 +34,7 @@ codex/hooks/shell-history.py -> $codex_dir/hooks/shell-history.py
 codex/hooks/worktree.sh -> $codex_dir/hooks/worktree.sh
 codex/rules/line-width.md -> $codex_dir/rules/line-width.md
 codex/rules/scripts.md -> $codex_dir/rules/scripts.md
+codex/rules/rcctl.rules -> $codex_dir/rules/rcctl.rules
 codex/rules/shared.rules -> $codex_dir/rules/shared.rules
 codex/skills/standalone -> $HOME/.agents/skills/standalone
 codex/themes/vs-dark.tmTheme -> $codex_dir/themes/vs-dark.tmTheme
