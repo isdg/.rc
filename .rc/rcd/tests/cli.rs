@@ -189,7 +189,7 @@ fn a_pane_without_a_directory_leads_nowhere() {
     let calls = home.dir.join("git-calls");
     home.stub(
         "tmux",
-        "case \"$*\" in *list-panes*) printf 'server\\t1\\t1\\t3\\npane\\t%%1\\t\\t\\n';; esac",
+        "case \"$*\" in *list-panes*) printf 'pane\\t%%1\\t0\\t\\t\\n';; esac",
     );
     let real = String::from_utf8(
         home.command("sh")

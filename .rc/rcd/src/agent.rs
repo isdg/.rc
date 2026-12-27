@@ -31,6 +31,12 @@ pub fn in_panes(server: &Server, rows: Vec<Object>) -> Object {
         let Some(pane) = row.get("pane").and_then(Value::as_str) else {
             continue;
         };
+        // a crashed agent's pane may stay, and orchbus still reads it
+        if !server.facts.contains_key("error")
+            && !server.ttys.contains_key(pane)
+        {
+            continue;
+        }
         let key = format!("{}-{}", server.name, pane.trim_start_matches('%'));
         let tag = row.remove("agent").unwrap_or_default();
         let mut agent = Object::new();

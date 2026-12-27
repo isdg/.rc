@@ -29,7 +29,7 @@ pub struct Server {
     pub facts: Object,
     /// By `<server>-<id>`, in tmux's order.
     pub sessions: Object,
-    /// Pane id to its terminal, `ttys012`.
+    /// Live panes' ids to their terminals, `ttys012`.
     pub ttys: HashMap<String, String>,
     /// Working directories of its panes.
     pub dirs: Vec<String>,
@@ -77,7 +77,8 @@ const SESSION: &str = "session\t#{pid}\t#{start_time}\t#{version}\t\
     #{session_id}\t#{session_windows}\t#{session_created}\t#{session_name}";
 const CLIENT: &str = "client\t#{session_id}\t#{client_tty}\t\
     #{client_flags}\t#{pane_id}\t#{window_index}:#{window_name}";
-const PANE: &str = "pane\t#{pane_id}\t#{pane_tty}\t#{pane_current_path}";
+const PANE: &str = "pane\t#{pane_id}\t#{pane_dead}\t#{pane_tty}\t\
+    #{pane_current_path}";
 
 /// Everything about one server from a single tmux process. `-u`, or tmux
 /// prints `_` for non-ASCII names when no locale is set, as under launchd.
@@ -156,8 +157,12 @@ fn parse(socket: &Socket, text: &str, origins: &Origins) -> Option<Server> {
                 }
             }
             "pane" => {
-                let mut f = rest.splitn(3, '\t');
-                let (id, tty) = (f.next()?, bare(f.next()?));
+                let mut f = rest.splitn(4, '\t');
+                let (id, dead) = (f.next()?, f.next()?);
+                let tty = bare(f.next()?);
+                if dead == "1" {
+                    continue;
+                }
                 server.ttys.insert(id.into(), tty.into());
                 server.dirs.push(f.next()?.into());
             }
@@ -244,7 +249,8 @@ mod tests {
             client\t$3\t/dev/ttys9\tattached,focused,UTF-8\t%12\t2:vim\n\
             client\t$3\t/dev/ttys1\tattached\t%13\t2:vim\n\
             client\t$8\t/dev/ttys2\t\t%14\t1:gone\n\
-            pane\t%12\t/dev/ttys012\t/home/me/x y\nbroken\tline\n";
+            pane\t%12\t0\t/dev/ttys012\t/home/me/x y\nbroken\tline\n\
+            pane\t%13\t1\t/dev/ttys013\t/home/me\n";
         let s = parse(&socket, text, &origins).unwrap();
         assert_eq!(s.facts["session_count"], 2);
         assert_eq!(s.facts["pid"], 7);
@@ -260,6 +266,7 @@ mod tests {
             ])
         );
         assert_eq!(s.ttys["%12"], "ttys012");
+        assert_eq!(s.ttys.len(), 1, "a dead pane is no one's");
         assert_eq!(s.dirs, ["/home/me/x y"]);
         assert_eq!(s.focused, ["%12"]);
     }
