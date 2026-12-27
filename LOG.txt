@@ -10,6 +10,8 @@ heading (version · date · name), a sentence on why it is a milestone, and a
 few lines on what changed. Patches get a line only when one deserves it.
 
 
+0.11.334 · 2026-12-27 · rc is rcctl: this machine as one tree,
+                      kept by rcd (rc ls agent, rc wait)
 0.11.329 · 2026-12-27 · any Claude session can see the others, launch
                       workers in tmux and check their work: ask it
                       to coordinate
