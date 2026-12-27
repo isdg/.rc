@@ -17,12 +17,14 @@
 #                               and list them, opening nothing:
 #                               every day's up to today, or
 #                               DATE's, a range too
+#       daily -l | --last       fzf-pick a daily note | the last there is
 #
 #   wk  weekly [+N | -N]        this week's note, N weeks ahead | back
 #       weekly --fold [+N|-N]   fold the ws -n shots into their week's
 #                               note and list them, opening
 #                               nothing: every week's up to this
 #                               one, or that week's
+#       weekly -l | --last      fzf-pick a weekly note | the last there is
 #
 #   ds  shot [-i TEXT] [-n|-p DIR|-H]
 #                               timestamped block in the daily note, -i
@@ -30,13 +32,17 @@
 #                               -p in DIR, -H with no header
 #       shot -i TEXT [-o]       write it, not opened unless -o (-oi,
 #                               -io TEXT the same)
-#       shot -o                 the last shot, in its note
-#   ws  [-i TEXT|-n|-H|-o]      the same, in the weekly note (shot -w)
+#       shot -o | --last        the last shot, in its note
+#       shot -l                 fzf-pick a shot, opened in its note
+#   ws  [-i TEXT|-n|-H|-o|-l]   the same, in the weekly note (shot -w)
 #
 #   dd  [-x TEXT] [-t TAG]      a shot typed in a bar in the terminal, no
 #                               editor: Enter saves it (plc bar); the disk
 #                               copier is `command dd`
 #   ww  [-x TEXT] [-t TAG]      the same, in the weekly note (plc bar -w)
+#       dd -l | --last          the text of a daily note, fzf-picked or the
+#                               last, changed in the bar (plc bar -e); ww,
+#                               nn and mm do it for theirs
 #
 #   vv  [NAME | -w -n] [-o]     what you say, in the daily note or the note
 #                               NAME: Enter stops; -w the weekly one, -n a
@@ -46,6 +52,7 @@
 #                               in the note of its day (lists the notes)
 #
 #   nt  note NAME               NAME in the notes dir (plc add)
+#       note -l | --last        fzf-pick a note there | the last changed
 #   nn  [NAME] [-x TEXT] [-t TAG]
 #                               a shot typed in dd's bar into that note,
 #                               its name asked for first, found or made
@@ -60,7 +67,7 @@
 #
 #   mu  murmur NAME             NAME as a murmur note, or the note of
 #                               that name anywhere in the vault
-#       murmur -l               fzf-pick a murmur note
+#       murmur -l | --last      fzf-pick a murmur note | the last changed
 #
 #   ii                          the text of the last isg note, changed in
 #                               dd's bar: Enter saves it (plc bar -e)
@@ -153,31 +160,48 @@ _plc_edit() {
 
 # --fold writes into notes the shell need not open: plc lists them.
 daily() {
-   if (( ${@[(I)--fold]} )); then
+   if [[ "$1" == -l || "$1" == --list ]]; then
+      _plc_edit _plc_picked daily
+   elif (( ${@[(I)--fold]} )); then
       plc daily "$@"
    else
       _plc_edit plc daily "$@"
    fi
 }
 weekly() {
-   if (( ${@[(I)--fold]} )); then
+   if [[ "$1" == -l || "$1" == --list ]]; then
+      _plc_edit _plc_picked weekly
+   elif (( ${@[(I)--fold]} )); then
       plc weekly "$@"
    else
       _plc_edit plc weekly "$@"
    fi
 }
-note()   { _plc_edit plc add "$@"; }
+note() {
+   if [[ "$1" == -l || "$1" == --list ]]; then
+      _plc_edit _plc_picked add
+   else
+      _plc_edit plc add "$@"
+   fi
+}
 # `plctop`, not `top`, so the landing page doesn't shadow the system `top`.
 plctop() { _plc_edit plc top; }
 
 # shot -i TEXT writes the shot and prints its path, -o opens it too; -o
-# alone opens the note at the last shot (in -p's dir, if given). -o bundles with
-# -H and -i in any order (-oi, -io, -Hoi), so -io is not inline text "o".
+# alone, or --last, opens the note at the last shot (in -p's dir, if given),
+# and -l at the one picked. -o bundles with -H and -i in any order (-oi, -io,
+# -Hoi), so -io is not inline text "o".
 shot() {
+   case "$*" in
+      -l|--list)               recent -k ds -n 10000; return ;;
+      -w\ -l|-w\ --list|-wl)   recent -k ws -n 10000; return ;;
+   esac
    local -a args
    local a open=0
    for a in "$@"; do
-      if [[ $a == -*o* && ${a#-} != *[^Hio]* ]]; then
+      if [[ $a == --last ]]; then
+         open=1
+      elif [[ $a == -*o* && ${a#-} != *[^Hio]* ]]; then
          open=1
          [[ $a == *H* ]] && args+=(-H)
          [[ $a == *i* ]] && args+=(-i)
@@ -201,17 +225,31 @@ shot() {
    fi
 }
 
+# The dir plc SUB -l names its notes in.
+_plc_dir() { plc config "${1/#%add/notes}"; }
+
 # fzf-pick a note of plc SUB -l, in its order, previewed; prints its name.
 # Usage: _plc_pick SUB
 _plc_pick() {
    local dir
+   local -a shown
+   # A daily note's YYYY/MM/ says no more than its name.
+   [[ $1 == daily ]] && shown=(--delimiter=/ --with-nth=-1)
    # Preview by path: `plc isg {}` would mark every previewed note last.
-   dir=$(plc config "$1") || return
+   dir=$(_plc_dir "$1") || return
    # plc todo -l leads each name with four columns, a * in them for the last.
-   plc "$1" -l | sed 's/^  [* ] //' | fzf --prompt="$1 > " --no-sort \
+   plc "$1" -l | sed 's/^  [* ] //' \
+      | fzf --prompt="$1 > " --no-sort "${shown[@]}" \
       --preview "bat --color=always --style=plain ${(q)dir}/{} 2>/dev/null \
          || cat ${(q)dir}/{} 2>/dev/null" \
       --preview-window 'down:70%'
+}
+
+# The path of the note of plc SUB -l picked in fzf.
+_plc_picked() {
+   local pick
+   pick=$(_plc_pick "$1") && [[ -n $pick ]] || return
+   print -r -- "$(_plc_dir "$1")/$pick"
 }
 
 # plc todo takes no name, so the pick is marked last, for plc todo to print.
@@ -299,11 +337,32 @@ dl() { daily "$@"; }
 wk() { weekly "$@"; }
 ds() { shot "$@"; }
 ws() { shot -w "$@"; }
+# Change the text of a note of plc SUB in the bar: the one picked with -l,
+# or the last with --last. Usage: _plc_change SUB -l|--last [bar args...]
+_plc_change() {
+   local f
+   if [[ "$2" == --last ]]; then
+      f=$(plc "$1" --last) || return
+   else
+      f=$(_plc_picked "$1") || return
+   fi
+   plc bar -e "$f" "${@:3}"
+}
 # dd shadows the system's disk copier (dd if=… of=…, man dd): run that as
 # `command dd` or /bin/dd. Scripts and sudo dd get it anyway.
-dd() { plc bar "$@"; }
+dd() {
+   case "$1" in
+      -l|--list|--last) _plc_change daily "$@" ;;
+      *)                plc bar "$@" ;;
+   esac
+}
 (( $+functions[compdef] )) && compdef -d dd
-ww() { plc bar -w "$@"; }
+ww() {
+   case "$1" in
+      -l|--list|--last) _plc_change weekly "$@" ;;
+      *)                plc bar -w "$@" ;;
+   esac
+}
 
 # vv is plc voice, printing the note the text went to; -o opens it there, at
 # its end, and bundles with plc's own flags (-wo, -ox TEXT). -i may print
@@ -344,12 +403,19 @@ vv() {
    fi
 }
 nt() { note "$@"; }
-nn() { plc bar -n "$@"; }
+nn() {
+   case "$1" in
+      -l|--list|--last) _plc_change add "$@" ;;
+      *)                plc bar -n "$@" ;;
+   esac
+}
 # In the bar rather than the editor, the note ig, td or mu opens.
 ii() {
    local f pick
    if [[ "$1" == -l || "$1" == --list ]]; then
       pick=$(_plc_pick isg) && [[ -n $pick ]] || return
+      shift
+   elif [[ "$1" == --last ]]; then
       shift
    fi
    f=$(plc isg $pick) && plc bar -e "$f" "$@"
@@ -359,6 +425,8 @@ dt() {
    if [[ "$1" == -l || "$1" == --list ]]; then
       _todo_pick || return
       shift
+   elif [[ "$1" == --last ]]; then
+      shift
    fi
    f=$(plc todo) && plc bar -e "$f" "$@"
 }
@@ -367,6 +435,8 @@ mm() {
       local pick
       pick=$(_plc_pick murmur) && [[ -n $pick ]] || return
       plc bar -m "$pick"
+   elif [[ "$1" == --last ]]; then
+      _plc_change murmur "$@"
    else
       plc bar -m "$@"
    fi

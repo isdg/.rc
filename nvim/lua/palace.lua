@@ -126,9 +126,10 @@ function M.append()
 end
 
 -- Pick one of the notes `plc <sub> -l` lists, in its order, previewed from
--- the dir `plc config <sub>` names, and open it.
+-- the dir `plc config` names for it, and open it.
 local function pick(sub, open)
-    local list, dir = plc({ sub, "-l" }), plc({ "config", sub })
+    local key = sub == "add" and "notes" or sub
+    local list, dir = plc({ sub, "-l" }), plc({ "config", key })
     if not list or not dir then return end
     local names = {}
     for line in vim.gsplit(list, "\n", { trimempty = true }) do
@@ -141,7 +142,7 @@ local function pick(sub, open)
         fzf_opts = { ["--no-sort"] = true },
         actions = {
             ["enter"] = function(selected)
-                if selected[1] then open(selected[1]) end
+                if selected[1] then open(selected[1], vim.trim(dir)) end
             end,
         },
     })
@@ -259,6 +260,21 @@ local function recent(args)
     })
 end
 
+-- A picked note that plc has no name for, as in a day's dir.
+local function open_path(name, dir)
+    vim.cmd.edit(vim.fn.fnameescape(vim.fs.joinpath(dir, name)))
+end
+
+local function shots(kind, otherwise)
+    return function(args)
+        if args[1] == "-l" or args[1] == "--list" then
+            recent({ "-k", kind, "-n", "10000" })
+        else
+            otherwise(args)
+        end
+    end
+end
+
 -- plc todo opens no note by name, so a pick marks it last first.
 local function open_todo(name)
     if plc({ "todo", "-L", name }) then M.open({ "todo" }) end
@@ -266,11 +282,11 @@ end
 
 -- zsh/palace.zsh's aliases.
 local ALIASES = {
-    dl = dated("daily"),
-    wk = dated("weekly"),
-    ds = shot,
-    ws = weekly_shot,
-    nt = run("add"),
+    dl = listed("daily", open_path, dated("daily")),
+    wk = listed("weekly", open_path, dated("weekly")),
+    ds = shots("ds", shot),
+    ws = shots("ws", weekly_shot),
+    nt = listed("add", open_path, run("add")),
     pt = run("top"),
     td = listed("todo", open_todo, run("todo")),
     mu = listed("murmur", function(name) M.open({ "murmur", "-n", name }) end,

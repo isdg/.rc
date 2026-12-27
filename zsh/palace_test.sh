@@ -214,6 +214,52 @@ for list in -l --list; do
             "$(pick "no such" "$alias" "$list" || true)" "|"
     done
 done
+old=$(plc config daily)/2020/03/2020-03-05.md
+week=$(plc config weekly)/2020-W10.md
+mkdir -p "${old%/*}"
+echo old | tee "$old" > "$week"
+run ws -i "plan it" >/dev/null
+plc add "an idea" >/dev/null
+idea=$(plc add --last)
+for list in -l --list; do
+    check "dl $list opens the pick" "$(pick 2020 dl "$list")" "|$old"
+    check "wk $list opens the pick" "$(pick 2020 wk "$list")" "|$week"
+    check "nt $list opens the pick" "$(pick idea nt "$list")" "|$idea"
+    check "dd $list changes the pick in the bar" \
+        "$(pick 2020 dd "$list")" "<bar><-e><$old>|"
+    check "ww $list changes the pick in the bar" \
+        "$(pick 2020 ww "$list")" "<bar><-e><$week>|"
+    check "nn $list changes the pick in the bar" \
+        "$(pick idea nn "$list")" "<bar><-e><$idea>|"
+    check "ds $list opens the note of the pick" \
+        "$(pick "find me" ds "$list")" "|$today"
+    check "ds $list opens at the shot" "$([[ $(cmd) == +[0-9]* ]]; echo $?)" 0
+    check "ds $list lists only shots" "$(cut -f 2 "$tmp/rows" | sort -u)" ds
+    check "ws $list opens the note of the pick" \
+        "$(pick "plan it" ws "$list")" "|$(plc weekly)"
+    for alias in dl wk nt dd ww nn ds ws; do
+        check "$alias $list opens nothing when nothing is picked" \
+            "$(pick "no such" "$alias" "$list" || true)" "|"
+    done
+done
+check "dl --last opens the last daily note" "$(run dl --last)" "|$today"
+check "wk --last opens the last weekly note" "$(run wk --last)" \
+    "|$(plc weekly)"
+check "nt --last opens the last note" "$(run nt --last)" "|$idea"
+check "mu --last opens the last murmur note" "$(run mu --last)" \
+    "|$(plc murmur --last)"
+check "ds --last is ds -o" "$(run ds --last)$(cmd)" "$(run ds -o)$(cmd)"
+check "ws --last is ws -o" "$(run ws --last)$(cmd)" "$(run ws -o)$(cmd)"
+check "dd --last changes the last daily note" "$(run dd --last)" \
+    "<bar><-e><$today>|"
+check "ww --last changes the last weekly note" "$(run ww --last)" \
+    "<bar><-e><$(plc weekly)>|"
+check "nn --last changes the last note" "$(run nn --last)" \
+    "<bar><-e><$idea>|"
+check "mm --last changes the last murmur note" "$(run mm --last)" \
+    "<bar><-e><$(plc murmur --last)>|"
+check "ii --last is ii" "$(run ii --last)" "$(run ii)"
+check "dt --last is dt" "$(run dt --last)" "$(run dt)"
 pick 2020 td -l >/dev/null
 check "td -l lists bare names" "$(grep -c '^todo-' "$tmp/rows")" \
     "$(grep -c '' "$tmp/rows")"

@@ -39,12 +39,14 @@ PIECES
                                 and list them, opening nothing:
                                 every day's up to today, or
                                 DATE's, a range too
+        daily -l | --last       fzf-pick a daily note | the last there is
 
     wk  weekly [+N | -N]        this week's note, N weeks ahead | back
         weekly --fold [+N|-N]   fold the ws -n shots into their week's
                                 note and list them, opening
                                 nothing: every week's up to this
                                 one, or that week's
+        weekly -l | --last      fzf-pick a weekly note | the last there is
 
     ds  shot [-i TEXT] [-n|-p DIR|-H]
                                 timestamped block in the daily note, -i
@@ -52,13 +54,17 @@ PIECES
                                 -p in DIR, -H with no header
         shot -i TEXT [-o]       write it, not opened unless -o (-oi,
                                 -io TEXT the same)
-        shot -o                 the last shot, in its note
-    ws  [-i TEXT|-n|-H|-o]      the same, in the weekly note (shot -w)
+        shot -o | --last        the last shot, in its note
+        shot -l                 fzf-pick a shot, opened in its note
+    ws  [-i TEXT|-n|-H|-o|-l]   the same, in the weekly note (shot -w)
 
     dd  [-x TEXT] [-t TAG]      a shot typed in a bar in the terminal, no
                                 editor: Enter saves it (plc bar); the
                                 disk copier is `command dd`
     ww  [-x TEXT] [-t TAG]      the same, in the weekly note (plc bar -w)
+        dd -l | --last          the text of a daily note, fzf-picked or
+                                the last, changed in the bar (plc bar
+                                -e); ww, nn and mm do it for theirs
 
     vv  [NAME | -w -n] [-o]     what you say, in the daily note or the
                                 note NAME: Enter stops; -w the weekly
@@ -71,6 +77,7 @@ PIECES
 
     nt  note NAME               NAME in the notes dir that plc config
                                 notes names (plc add)
+        note -l | --last        fzf-pick a note there | the last changed
     nn  [NAME] [-x TEXT] [-t TAG]
                                 a shot typed in dd's bar into that note,
                                 its name asked for first, found or made
@@ -85,7 +92,7 @@ PIECES
 
     mu  murmur NAME             NAME as a murmur note, or the note of
                                 that name anywhere in the vault
-        murmur -l               fzf-pick a murmur note
+        murmur -l | --last      fzf-pick a murmur note | the last changed
 
     ii                          the text of the last isg note, changed in
                                 dd's bar: Enter saves it (plc bar -e)

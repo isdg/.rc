@@ -109,6 +109,36 @@ local ok, err = pcall(function()
     Plc({ "nt", "given" })
     check("nt NAME: opens it", base() == "given.md", name())
 
+    Plc({ "nt", "--last" })
+    check("nt --last: opens the last note", base() == "given.md", name())
+
+    local day = plc("config", "daily")
+    vim.fn.mkdir(day .. "/2020/03", "p")
+    vim.fn.writefile({ "old" }, day .. "/2020/03/2020-03-05.md")
+    vim.fn.writefile({ "old" }, plc("config", "weekly") .. "/2020-W10.md")
+    for alias, pick in pairs({
+        dl = "2020/03/2020-03-05.md", wk = "2020-W10.md", nt = "given.md",
+    }) do
+        Plc({ alias, "-l" })
+        check(alias .. " -l: lists its notes",
+            vim.tbl_contains(picked.names, pick), picked.names)
+        vim.cmd.enew()
+        picked.opts.actions.enter({ pick })
+        check(alias .. " -l: opens the pick",
+            same(name(), picked.opts.cwd .. "/" .. pick), name())
+    end
+    plc("shot", "-i", "of the day")
+    plc("shot", "-w", "-i", "of the week")
+    for alias, text in pairs({ ds = "of the day", ws = "of the week" }) do
+        Plc({ alias, "-l" })
+        check(alias .. " -l: lists only its shots",
+            vim.iter(picked.names):any(function(r)
+                return vim.endswith(r, "\t" .. text)
+            end) and vim.iter(picked.names):all(function(r)
+                return r:find("\t" .. alias .. "\t", 1, true) ~= nil
+            end), picked.names)
+    end
+
     Plc({ "mu", "first" })
     check("mu NAME: a new murmur note", base() == "first.md", name())
     Plc({ "mu", "-l" })
