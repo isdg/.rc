@@ -24,6 +24,7 @@ ensure_rcd() {
 
 # A running rcd keeps the old program: start it again.
 _restart_rcd() {
+    [ "$(_rcd_mode)" != local ] || return 0
     if [ "$RC_OS" = darwin ]; then
         launchctl kickstart -k "gui/$(id -u)/com.local.rcd" 2>/dev/null
     else

@@ -4,10 +4,9 @@
 source "$RC_BOOT/rcd/rcd.sh"
 step install_rcd ensure_rcd
 
-[ "$RC_OS" != darwin ] && [ "$(_rcd_mode)" != local ] || return 0
+[ "$RC_OS" != darwin ] || return 0
 
-link rcd/rcd.service \
-    "${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/rcd.service"
+RCD_UNIT="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/rcd.service"
 
 # In a container or a chroot there is no user manager to ask.
 _has_user_systemd() { systemctl --user show-environment >/dev/null 2>&1; }
@@ -29,4 +28,28 @@ ensure_rcd_runs() {
         "(systemctl --user enable --now rcd)"
     return 1
 }
-hook start_rcd ensure_rcd_runs
+
+stop_rcd() {
+    if _has_user_systemd && [ -L "$RCD_UNIT" ]; then
+        systemctl --user disable --now rcd.service
+    fi
+    rm -f "$RCD_UNIT"
+}
+
+ensure_no_rcd() {
+    if [ -L "$RCD_UNIT" ] ||
+        systemctl --user is-active -q rcd.service 2>/dev/null
+    then
+        echo "[FAIL] rcd.service is there, but the mode is local" \
+            "(systemctl --user disable --now rcd)"
+        return 1
+    fi
+    echo "[OK] no rcd.service: the mode is local"
+}
+
+if [ "$(_rcd_mode)" = local ]; then
+    hook stop_rcd ensure_no_rcd
+else
+    link rcd/rcd.service "$RCD_UNIT"
+    hook start_rcd ensure_rcd_runs
+fi

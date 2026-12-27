@@ -84,9 +84,15 @@ mkdir -p "$tmp/home/.config/isg"
 echo local > "$tmp/home/.config/isg/rcd"
 run install com.local.hr-sync com.local.rcd com.local.rcstate-sync
 check "local mode stops a running rcd" loads "unload rcd "
+run install com.local.hr-sync com.local.rcstate-sync
+check "...and one that is only linked" loads "unload rcd "
+run ensure com.local.hr-sync com.local.rcstate-sync
+check "...which ensure reports" said '^failures=1$'
+rm "$(agent rcd)"
 run ensure com.local.hr-sync com.local.rcstate-sync
 check "...and ensure passes without it" said '^failures=0$'
 rm "$tmp/home/.config/isg/rcd"
+run install com.local.hr-sync com.local.rcstate-sync
 
 rm "$(agent hr-sync)"
 run ensure com.local.hr-sync com.local.rcd com.local.rcstate-sync

@@ -22,6 +22,12 @@ done < <(_launchd_plists)
 
 _launchd_loaded() { launchctl print "gui/$(id -u)/$1" > /dev/null 2>&1; }
 
+_launchd_unwanted_rcd() {
+    [ "$(_rcd_mode)" = local ] || return 1
+    _launchd_loaded com.local.rcd ||
+        [ -L "$HOME/Library/LaunchAgents/com.local.rcd.plist" ]
+}
+
 # Loading runs the job at once (RunAtLoad), so only a job that is not loaded
 # or whose link moved is loaded again; after editing a plist, agents.sh load.
 load_launchd_jobs() {
@@ -34,7 +40,8 @@ load_launchd_jobs() {
             "$agents" load "${label#com.local.}"
         fi
     done < <(_launchd_plists)
-    if [ "$(_rcd_mode)" = local ] && _launchd_loaded com.local.rcd; then
+    # the link alone would load it at the next login
+    if _launchd_unwanted_rcd; then
         "$agents" unload rcd
     fi
 }
@@ -51,6 +58,11 @@ ensure_launchd_jobs() {
             rc=1
         fi
     done < <(_launchd_plists)
+    if _launchd_unwanted_rcd; then
+        echo "[FAIL] com.local.rcd is there, but the mode is local" \
+            "(darwin/launchd/agents.sh unload rcd)"
+        rc=1
+    fi
     return $rc
 }
 hook load_launchd_jobs ensure_launchd_jobs

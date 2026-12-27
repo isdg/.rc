@@ -354,7 +354,10 @@ run_modules() {
 
 # daemon, or local where rcd must not run; rcctl reads the same file.
 _rcd_mode() {
-    cat "${XDG_CONFIG_HOME:-$HOME/.config}/isg/rcd" 2>/dev/null || echo daemon
+    local mode=daemon
+    read -r mode 2>/dev/null \
+        < "${XDG_CONFIG_HOME:-$HOME/.config}/isg/rcd" || true
+    echo "$mode"
 }
 
 # The light/dark mode every *-active file is seeded from. The isg module
