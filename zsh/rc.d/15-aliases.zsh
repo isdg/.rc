@@ -27,7 +27,7 @@ cxw() {
 }
 alias tm='tmux'
 alias s='rcs'  # state, status: the banner with its logs
-alias rc='rcs'
+(( $+commands[rcctl] )) && alias rc='rcctl' || alias rc='rcs'
 alias os='orchbus'   # cockpit for triaging Claude Code sessions
 # oui tints its heatmaps for the terminal's background. The mode file is
 # read at each run, not at startup, so tt needs no new shell.

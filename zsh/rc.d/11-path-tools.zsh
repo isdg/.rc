@@ -28,3 +28,5 @@ export PATH="$HOME/.elan/bin:$PATH"    # Lean via elan on Linux (Brewfile covers
 # Guarded like the fzf line above so Linux boxes, which have no /opt/homebrew,
 # skip it rather than prepending a dead directory.
 [[ -d /opt/homebrew/bin ]] && export PATH="/opt/homebrew/bin:/opt/homebrew/sbin:$PATH"
+
+_zsh_cached rcctl "$commands[rcctl]" -- rcctl completion zsh && source $REPLY
