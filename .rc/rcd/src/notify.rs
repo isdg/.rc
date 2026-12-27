@@ -16,8 +16,9 @@ pub struct Scan {
 
 #[derive(Clone, Debug, PartialEq)]
 struct Ask {
-    /// Another ask of the same agent has another identity. Not its time: an
-    /// older probe restarts that while the agent waits.
+    /// Another ask of the same agent has another identity: often only the
+    /// call differs. An `input` has no call, and an older probe restarts its
+    /// time while the agent waits.
     id: String,
     topic: String,
     question: String,
@@ -37,7 +38,10 @@ impl Scan {
                 return None;
             }
             let question = text(agent, "question");
-            let id = format!("{state} {question}");
+            let mut id = format!("{state} {question}");
+            if state == "approve" {
+                id += &format!(" {} {}", agent["tool_use_id"], agent["since"]);
+            }
             let topic = text(agent, "topic");
             Some((name.clone(), Ask { id, topic, question }))
         };
@@ -153,6 +157,30 @@ mod tests {
         let next = ("approve", 9, "");
         assert_eq!(told(&[run, ask, ask, next, next]), [0, 0, 1, 0, 1]);
         assert_eq!(told(&[run, ("input", 5, ""), ("input", 5, "")])[2], 1);
+    }
+
+    #[test]
+    fn the_next_ask_may_read_the_same() {
+        let asks = |state: &str, call: &str, since: u64| {
+            let agents = json!({"lab-1": {
+                "state": state, "question": "Edit: x", "topic": "T",
+                "tool_use_id": call, "since": since,
+            }});
+            let agents = Ok(agents.as_object().unwrap().clone());
+            Scan::new(&agents, [].into_iter())
+        };
+        let mut waiting = Waiting::default();
+        waiting.due(&asks("running", "", 1));
+        let mut told = |scan: Scan| waiting.due(&scan).len();
+        let counts = [
+            told(asks("approve", "t1", 5)),
+            told(asks("approve", "t1", 5)),
+            told(asks("approve", "t2", 5)),
+            told(asks("approve", "t2", 5)),
+        ];
+        assert_eq!(counts, [0, 1, 0, 1]);
+        let mut told = |since| waiting.due(&asks("input", "", since)).len();
+        assert_eq!([told(6), told(7), told(8)], [0, 1, 0], "one question");
     }
 
     #[test]
