@@ -27,11 +27,16 @@ pub fn vault(home: &str) -> PathBuf {
 /// The worktrees of every repo that holds one of `dirs`.
 pub fn read(dirs: &BTreeSet<PathBuf>, vault: &Path) -> Result<Object> {
     let real = std::fs::canonicalize(vault);
-    let private = |path: &Path| {
+    let within = |path: &Path| {
         path.starts_with(vault)
             || real.as_ref().is_ok_and(|real| path.starts_with(real))
     };
-    let public = dirs.iter().filter(|d| !private(d));
+    let private = |path: &Path| {
+        within(path) || std::fs::canonicalize(path).is_ok_and(|p| within(&p))
+    };
+    // tmux knows no directory for some panes; "" would mean our own
+    let known = dirs.iter().filter(|d| d.is_absolute());
+    let public = known.filter(|d| !private(d));
     let repos: BTreeSet<PathBuf> =
         public.filter_map(|d| git_dir(d)).filter(|r| !private(r)).collect();
     let lists: Vec<Result<Vec<Object>>> = std::thread::scope(|s| {

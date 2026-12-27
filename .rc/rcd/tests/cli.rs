@@ -197,3 +197,38 @@ fn worktrees_tell_what_would_be_lost() {
     let unasked = home.json(&["cat", "worktree/dirty"]);
     assert_eq!(unasked["checked"], Value::Null, "no agent there");
 }
+
+/// tmux reports no directory for a dead pane, nor for `top` on macOS.
+#[test]
+fn a_pane_without_a_directory_leads_nowhere() {
+    let home = Home::new("nodir");
+    let vault = home.repo("notes");
+    let draft = home.dir.join("draft").display().to_string();
+    home.git(&vault, &["worktree", "add", "-q", "-b", "secret", &draft]);
+    let calls = home.dir.join("git-calls");
+    home.stub(
+        "tmux",
+        "case \"$*\" in *list-panes*) printf 'server\\t1\\t1\\t3\\npane\\t%%1\\t\\t\\n';; esac",
+    );
+    let real = String::from_utf8(
+        home.command("sh")
+            .args(["-c", "command -v git"])
+            .output()
+            .unwrap()
+            .stdout,
+    );
+    let real = real.unwrap();
+    let log =
+        format!("echo x >> {}\nexec {} \"$@\"", calls.display(), real.trim());
+    home.stub("git", &log);
+    let dir =
+        home.dir.join(format!("tmux-{}", rustix::process::getuid().as_raw()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let _socket =
+        std::os::unix::net::UnixListener::bind(dir.join("a")).unwrap();
+    let mut rcctl = home.command(env!("CARGO_BIN_EXE_rcctl"));
+    let out = rcctl.current_dir(&vault).args(["ls", "worktree"]).output();
+    let out = out.unwrap();
+    assert_eq!((text(&out.stdout), text(&out.stderr)), ("".into(), "".into()));
+    assert!(!calls.exists(), "git ran");
+}
