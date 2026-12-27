@@ -7,11 +7,22 @@ license = "MIT"
 
 [dependencies]
 anyhow = "1"
+axum = { version = "0.8", default-features = false, features = [
+    "http1", "query", "tokio",
+] }
 chrono = { version = "0.4", default-features = false }
 clap = { version = "4", features = ["derive"] }
 clap_complete = "4"
+futures-util = { version = "0.3", default-features = false }
+http-body-util = "0.1"
+hyper = { version = "1", features = ["client", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
 rustix = { version = "1", features = ["process", "system", "termios"] }
+serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
+tokio = { version = "1", features = [
+    "macros", "net", "rt-multi-thread", "signal", "sync", "time",
+] }
 
 [profile.release]
 opt-level = 2

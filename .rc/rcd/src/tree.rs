@@ -1,13 +1,12 @@
 //! The tree and its paths: `[machine/]kind[/name[/fact]]`.
 
-use anyhow::{bail, Result};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
 pub type Object = Map<String, Value>;
 
 /// What a machine tells about each kind, or why it can't.
-pub type Facts = BTreeMap<String, Result<Value, String>>;
+pub type Facts = BTreeMap<String, std::result::Result<Value, String>>;
 
 /// Every machine's facts, by hostname.
 pub type Tree = BTreeMap<String, Facts>;
@@ -33,6 +32,29 @@ pub struct Path {
     pub kind: Option<String>,
     pub name: Option<String>,
     pub fact: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Error {
+    /// Nothing is at the path.
+    Missing(String),
+    /// Its source could not be read.
+    Failed(String),
+}
+
+impl std::fmt::Display for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        let (Error::Missing(text) | Error::Failed(text)) = self;
+        f.write_str(text)
+    }
+}
+
+impl std::error::Error for Error {}
+
+type Result<T, E = Error> = std::result::Result<T, E>;
+
+fn missing<T>(text: String) -> Result<T> {
+    Err(Error::Missing(text))
 }
 
 /// What a path leads to.
@@ -61,7 +83,7 @@ impl Path {
         let name = if single { None } else { parts.next() };
         let path = Path { machine, kind, name, fact: parts.next() };
         if parts.next().is_some() {
-            bail!("{text}: too deep, a fact holds nothing");
+            return missing(format!("{text}: too deep, a fact holds nothing"));
         }
         Ok(path)
     }
@@ -98,7 +120,9 @@ pub fn get(tree: &Tree, path: &Path, own: &str) -> Result<Node> {
         for (m, facts) in tree {
             match facts.get(kind) {
                 Some(Ok(value)) => all.extend(objects(m, kind, value)),
-                Some(Err(e)) if tree.len() == 1 => bail!("{m}/{kind}: {e}"),
+                Some(Err(e)) if tree.len() == 1 => {
+                    return Err(Error::Failed(format!("{m}/{kind}: {e}")))
+                }
                 Some(Err(e)) => all.push(failed(m, kind, e)),
                 None => {}
             }
@@ -107,8 +131,10 @@ pub fn get(tree: &Tree, path: &Path, own: &str) -> Result<Node> {
     };
     let value = match facts(tree, machine)?.get(kind) {
         Some(Ok(value)) => value,
-        Some(Err(e)) => bail!("{machine}/{kind}: {e}"),
-        None => bail!("{machine}/{kind}: no such kind"),
+        Some(Err(e)) => {
+            return Err(Error::Failed(format!("{machine}/{kind}: {e}")))
+        }
+        None => return missing(format!("{machine}/{kind}: no such kind")),
     };
     let object = match (&path.name, value) {
         (None, Value::Object(o)) if SINGLE.contains(&kind) => o,
@@ -118,14 +144,17 @@ pub fn get(tree: &Tree, path: &Path, own: &str) -> Result<Node> {
         (None, fact) => return Ok(Node::Fact(fact.clone())),
         (Some(name), _) => match value.get(name) {
             Some(Value::Object(o)) => o,
-            _ => bail!("{machine}/{kind}/{name}: no such {kind}"),
+            _ => {
+                let path = format!("{machine}/{kind}/{name}");
+                return missing(format!("{path}: no such {kind}"));
+            }
         },
     };
     match &path.fact {
         None => Ok(Node::One(object.clone())),
         Some(fact) => match object.get(fact) {
             Some(value) => Ok(Node::Fact(value.clone())),
-            None => bail!("{fact}: no such fact in {kind}"),
+            None => missing(format!("{fact}: no such fact in {kind}")),
         },
     }
 }
@@ -133,12 +162,12 @@ pub fn get(tree: &Tree, path: &Path, own: &str) -> Result<Node> {
 fn facts<'a>(tree: &'a Tree, machine: &str) -> Result<&'a Facts> {
     match tree.get(machine) {
         Some(facts) => Ok(facts),
-        None => bail!("{machine}: no such machine or kind"),
+        None => missing(format!("{machine}: no such machine or kind")),
     }
 }
 
 /// The objects of a kind, `path` first in each.
-fn objects(machine: &str, kind: &str, value: &Value) -> Vec<Object> {
+pub fn objects(machine: &str, kind: &str, value: &Value) -> Vec<Object> {
     let with_path = |path: String, facts: &Object| {
         let mut o = Object::new();
         o.insert("path".into(), path.into());

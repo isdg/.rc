@@ -1,13 +1,16 @@
 //! rcctl: read the tree.
 
+mod follow;
 mod print;
 
 use anyhow::{bail, Result};
 use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
+use rcd::client::{self, Down};
 use rcd::tree::{self, Node, Object, Path, Tree};
 use rcd::{collect, machine, patch, status, tmux};
 use serde_json::Value;
 use std::process::ExitCode;
+use std::time::Duration;
 
 /// Read one tree of facts about your machines: tmux sessions, agents,
 /// worktrees, patches, jobs.
@@ -36,6 +39,30 @@ enum Command {
         path: String,
         #[command(flatten)]
         how: How,
+    },
+    /// Print changes as they happen, until interrupted
+    Watch {
+        #[arg(default_value = "")]
+        path: String,
+        /// Print JSON instead: first what is there, then `ready`, then changes
+        #[arg(short, long, value_name = "FORMAT")]
+        output: Option<Format>,
+    },
+    /// Wait until a fact has a value, and print it
+    ///
+    /// An item alone means its state. The value must hold for a second scan,
+    /// about 5 seconds. Exits 1 when the item is gone or another process took
+    /// its place, 124 when time is up.
+    Wait {
+        path: String,
+        #[arg(required_unless_present = "not", conflicts_with = "not")]
+        value: Vec<String>,
+        /// Wait until it has any other value
+        #[arg(long, value_name = "VALUE")]
+        not: Vec<String>,
+        /// Give up after this long: 90s, 10m, 2h
+        #[arg(long, default_value = "10m", value_parser = follow::duration)]
+        timeout: Duration,
     },
     /// Print the banner's status lines
     Status {
@@ -70,9 +97,10 @@ enum Form {
     Long,
 }
 
-fn main() -> ExitCode {
-    match run(Cli::parse().command) {
-        Ok(()) => ExitCode::SUCCESS,
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> ExitCode {
+    match run(Cli::parse().command).await {
+        Ok(code) => code,
         Err(e) => {
             eprintln!("rcctl: {e:#}");
             ExitCode::FAILURE
@@ -80,78 +108,144 @@ fn main() -> ExitCode {
     }
 }
 
-fn run(command: Command) -> Result<()> {
+async fn run(command: Command) -> Result<ExitCode> {
     match command {
-        Command::Ls { path, how } => ls(&Path::parse(&path)?, &how),
-        Command::Cat { path, how } => cat(&path, &how),
-        Command::Status { form } => status_lines(form == Form::Long),
-        Command::Version => version(),
+        Command::Ls { path, how } => ls(&Path::parse(&path)?, &how).await,
+        Command::Cat { path, how } => cat(&path, &how).await,
+        Command::Watch { path, output } => {
+            daemon_only("watch")?;
+            follow::watch(&path, output.is_some()).await
+        }
+        Command::Wait { path, value, not, timeout } => {
+            daemon_only("wait")?;
+            let mut item = Path::parse(&path)?;
+            if item.kind.is_none() || (item.name.is_none() && is_list(&item)) {
+                bail!("{path}: wait for one item, not a list");
+            }
+            item.machine.get_or_insert_with(machine::host);
+            let wait = follow::Wait { path: item, values: value, not, timeout };
+            follow::wait(wait).await
+        }
+        Command::Status { form } => status_lines(form == Form::Long).await,
+        Command::Version => version().await,
         Command::Completion { shell } => {
             let mut out = Vec::new();
             let command = &mut Cli::command();
             clap_complete::generate(shell, command, "rcctl", &mut out);
-            print::text(&String::from_utf8_lossy(&out))
+            print::text(&String::from_utf8_lossy(&out))?;
+            Ok(ExitCode::SUCCESS)
         }
     }
 }
 
-/// This machine's tree, with only the kinds `path` needs.
-fn tree(path: &Path, fresh: bool) -> Tree {
-    let kinds: Vec<&str> = path.kind.as_deref().into_iter().collect();
-    Tree::from([(machine::host(), collect::collect(&kinds, fresh))])
+fn is_list(path: &Path) -> bool {
+    !matches!(path.kind.as_deref(), Some("version" | "machine"))
 }
 
-fn ls(path: &Path, how: &How) -> Result<()> {
-    let own = machine::host();
-    if path.kind.is_none() && how.output.is_none() {
-        return match &path.machine {
-            None => {
-                let path =
-                    Path { kind: Some("machine".into()), ..path.clone() };
-                ls(&path, how)
-            }
-            Some(m) if *m == own => {
-                print::text(&(tree::KINDS.join("\n") + "\n"))
-            }
-            Some(m) => bail!("{m}: no such machine or kind"),
-        };
+fn daemon_only(command: &str) -> Result<()> {
+    if client::is_local() {
+        bail!("{command} needs rcd, and ~/.config/isg/rcd says local");
     }
-    let node = tree::get(&tree(path, how.fresh), path, &own)?;
-    let part = |o: &Object| o.contains_key("error");
-    let failed = matches!(&node, Node::Many(all) if all.iter().any(part));
-    show(path, node, how)?;
-    // what could be read is printed; the gap still counts as a failure
-    std::process::exit(failed.into());
+    Ok(())
 }
 
-fn show(path: &Path, node: Node, how: &How) -> Result<()> {
+/// What is at `path`: from rcd, or collected here on a machine that does
+/// without it.
+async fn node(path: &Path, fresh: bool) -> Result<Node> {
+    if client::is_local() {
+        let kinds: Vec<&str> = path.kind.as_deref().into_iter().collect();
+        let own = machine::host();
+        let facts = collect::collect(&kinds, fresh);
+        return Ok(tree::get(&Tree::from([(own.clone(), facts)]), path, &own)?);
+    }
+    let answer = client::get(&path.to_string(), fresh).await?;
+    let own = concat!("rcd/", env!("CARGO_PKG_VERSION"));
+    if answer.server != own {
+        eprintln!(
+            "rcctl: {} answered, this is {own}: restart it",
+            answer.server
+        );
+    }
+    Ok(match answer.value {
+        value if path.fact.is_some() => Node::Fact(value),
+        Value::Array(all) => {
+            let object = |v| match v {
+                Value::Object(o) => Some(o),
+                _ => None,
+            };
+            Node::Many(all.into_iter().filter_map(object).collect())
+        }
+        Value::Object(object) => Node::One(object),
+        value => Node::Fact(value),
+    })
+}
+
+/// Failure when a part could not be read, though the rest was printed.
+fn whole(objects: &[Object]) -> ExitCode {
+    match objects.iter().any(|o| o.contains_key("error")) {
+        true => ExitCode::FAILURE,
+        false => ExitCode::SUCCESS,
+    }
+}
+
+async fn ls(path: &Path, how: &How) -> Result<ExitCode> {
+    let machines = Path { kind: Some("machine".into()), ..Path::default() };
+    let path = match (path == &Path::default(), how.output) {
+        (true, None) => &machines,
+        _ => path,
+    };
+    let node = node(path, how.fresh).await?;
+    let code = match &node {
+        Node::Many(objects) => whole(objects),
+        _ => ExitCode::SUCCESS,
+    };
     if how.output.is_some() {
-        return print::json(&node);
+        print::json(&node)?;
+        return Ok(code);
     }
     match node {
-        Node::Many(objects) => print::table(&objects),
+        Node::Many(objects) => print::table(&objects)?,
         Node::One(object) => {
             let names: Vec<&str> = object.keys().map(String::as_str).collect();
-            print::text(&(names.join("\n") + "\n"))
+            print::text(&(names.join("\n") + "\n"))?;
         }
-        Node::Fact(_) => print::text(&format!("{path}\n")),
+        Node::Fact(_) => print::text(&format!("{path}\n"))?,
     }
+    Ok(code)
 }
 
-fn cat(text: &str, how: &How) -> Result<()> {
+async fn cat(text: &str, how: &How) -> Result<ExitCode> {
     let mut path = Path::parse(text)?;
-    let own = machine::host();
-    path.machine.get_or_insert_with(|| own.clone());
-    let node = tree::get(&tree(&path, how.fresh), &path, &own)?;
+    path.machine.get_or_insert_with(machine::host);
+    let node = node(&path, how.fresh).await?;
     match (&node, how.output) {
-        (_, Some(Format::Json)) => print::json(&node),
+        (_, Some(Format::Json)) => print::json(&node)?,
         (Node::Many(_), _) => bail!("{text} is a list: rcctl ls {text}"),
-        (Node::One(object), _) => print::facts(object),
-        (Node::Fact(value), _) => print::text(&(print::plain(value) + "\n")),
+        (Node::One(object), _) => print::facts(object)?,
+        (Node::Fact(value), _) => {
+            print::text(&(print::plain(value) + "\n"))?;
+        }
     }
+    Ok(ExitCode::SUCCESS)
 }
 
-fn status_lines(long: bool) -> Result<()> {
+/// The servers, sessions and agents by name, as rcd keeps them.
+async fn kept() -> Result<[Object; 3]> {
+    let host = machine::host();
+    let mut kinds = <[Object; 3]>::default();
+    for (all, kind) in kinds.iter_mut().zip(["server", "session", "agent"]) {
+        let answer = client::get(&format!("{host}/{kind}"), false).await?;
+        for item in answer.value.as_array().into_iter().flatten() {
+            let path = item["path"].as_str().unwrap_or_default();
+            let name = path.rsplit('/').next().unwrap_or_default();
+            all.insert(name.into(), item.clone());
+        }
+    }
+    Ok(kinds)
+}
+
+/// The same, collected here; without tmux or orchbus there is nothing to say.
+fn collected() -> Result<[Object; 3]> {
     let panes = collect::panes(true);
     let mut servers = Object::new();
     let mut sessions = Object::new();
@@ -164,18 +258,43 @@ fn status_lines(long: bool) -> Result<()> {
         sessions.extend(server.sessions);
     }
     let agents = panes.agents.or_else(|e| none(e).map(|()| Object::new()))?;
+    Ok([servers, sessions, agents])
+}
+
+async fn status_lines(long: bool) -> Result<ExitCode> {
+    let mut lines = Vec::new();
+    let kept = match client::is_local() {
+        true => None,
+        false => match kept().await {
+            Err(e) if e.is::<Down>() => {
+                lines.push("rcd\tnot running".to_string());
+                None
+            }
+            Err(e) => {
+                lines.push(format!("rcd\t{e:#}"));
+                None
+            }
+            kept => Some(kept?),
+        },
+    };
+    let [servers, sessions, agents] = match kept {
+        Some(kept) => kept,
+        None => collected()?,
+    };
     let own = tmux::own(&servers);
-    let mut lines = status::tmux(&servers, &sessions, own.as_deref(), long);
-    lines.extend(status::agents(&servers, &agents, long));
+    let mut all = status::tmux(&servers, &sessions, own.as_deref(), long);
+    all.extend(status::agents(&servers, &agents, long));
     let list = patch::list_path(&collect::home());
     if let Some(listed) = patch::listed(&list) {
         let text = std::fs::read_to_string(&list).unwrap_or_default();
-        lines.extend(status::patches(&text, listed, collect::now(), long));
+        all.extend(status::patches(&text, listed, collect::now(), long));
     }
-    lines.iter().try_for_each(|line| print::text(&format!("{line}\n")))
+    all.append(&mut lines);
+    all.iter().try_for_each(|line| print::text(&format!("{line}\n")))?;
+    Ok(ExitCode::SUCCESS)
 }
 
-fn version() -> Result<()> {
+async fn version() -> Result<ExitCode> {
     let rc = machine::version(&collect::home());
     let here = rc["rc"].as_str().unwrap_or("unknown");
     let origin = match rc["origin"].as_str() {
@@ -183,5 +302,16 @@ fn version() -> Result<()> {
         _ => String::new(),
     };
     let own = env!("CARGO_PKG_VERSION");
-    print::text(&format!(".rc    {here}{origin}\nrcctl  {own}\n"))
+    print::text(&format!(".rc    {here}{origin}\nrcctl  {own}\n"))?;
+    if !client::is_local() {
+        let path = format!("{}/version/rcd", machine::host());
+        let rcd = match client::get(&path, false).await {
+            Ok(answer) => print::plain(&answer.value),
+            Err(e) if e.is::<Down>() => "not running".into(),
+            Err(e) => format!("{e:#}"),
+        };
+        print::text(&format!("rcd    {rcd}\n"))?;
+    }
+    print::text("api    v1\n")?;
+    Ok(ExitCode::SUCCESS)
 }

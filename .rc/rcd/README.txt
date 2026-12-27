@@ -8,8 +8,9 @@ jobs failed. Every fact has a path, and you read it with rcctl:
     > rcctl cat agent/lab-120/state
     approve
 
-The idea is Plan 9's, everything is a file; the tree is made on request and
-never stored.
+The idea is Plan 9's, everything is a file. rcd keeps the tree in memory,
+never on disk, and serves it on a Unix socket; rcctl is its client. Both only
+read: nothing here answers or approves an agent.
 
 
 -------------------------------------------------------------------------------
@@ -35,6 +36,9 @@ USE
     > rcctl cat agent/lab-120/state  # one fact
     > rcctl ls worktree --fresh      # check each for work to lose
     > rcctl status long              # the banner lines of .rc
+    > rcctl watch agent              # changes as they happen
+    > rcctl wait agent/lab-120 idle  # until it is done
+    > rcctl wait agent/lab-120 --not running --timeout 2h
     > rcctl version
     > rcctl completion zsh
 
@@ -43,13 +47,62 @@ USE
 A path is [machine/]kind[/name[/fact]], every name singular. Without a
 machine, a list covers all machines and a single item is on this one.
 
+`wait` wants a value to hold for a second scan, about 5 seconds: agents pause
+between steps. It prints the value it ended on, and exits with
+
+    0      it holds
+    1      the item is gone, or another process took its place
+    124    time is up, 10 minutes unless --timeout says otherwise
+
+-------------------------------------------------------------------------------
+THE DAEMON
+-------------------------------------------------------------------------------
+
+rcd runs in the foreground: let launchd or systemd start it at login and keep
+it running. It
+
+  - scans tmux and the agents every 5 seconds, as long as a tmux server runs;
+    asks Claude Code every 30 seconds, and looks at jobs and at worktrees with
+    an agent every minute
+  - sends a notification when an agent has waited for you for a scan, unless
+    you are looking at its pane
+  - listens on ~/.local/state/rcd/rcd.sock, for your user only
+
+A machine that can't have it does without: rcctl then collects what you ask
+for itself, and only `watch` and `wait` are missing.
+
+    > echo local > ~/.config/isg/rcd
+
+-------------------------------------------------------------------------------
+THE PROTOCOL
+-------------------------------------------------------------------------------
+
+Plain HTTP, the path in the URL:
+
+    > curl --unix-socket ~/.local/state/rcd/rcd.sock http://rcd/v1/agent
+
+    GET /v1/                          everything
+    GET /v1/agent                     an array, each item with its path
+    GET /v1/HOST/agent/lab-120        an object
+    GET /v1/HOST/agent/lab-120/state  text, or JSON if you accept only that
+    GET /v1/event?under=HOST/agent    a JSON object a line: what is there as
+                                      `added`, then `ready`, then `added`,
+                                      `changed`, `removed` and `failed`
+
+  - `Age` says how old an answer is, `Cache-Control: no-cache` asks for a new
+    scan (rcctl --fresh).
+  - 404 when nothing is at the path, 503 when it could not be read, with the
+    reason as text.
+  - /v1 changes when the format breaks, not when facts are added.
+
 -------------------------------------------------------------------------------
 KINDS
 -------------------------------------------------------------------------------
 
     version       of .rc here and on origin/main as of the last fetch
     machine       its system, user and boot time
-    server        a tmux server, named after its socket
+    server        a tmux server, named after its socket; `client` lists the
+                  terminals attached, in tmux's order
     session       a tmux session, by server and id; `client` lists the
                   terminals showing it, attached or not it is there
     agent         a coding agent, by server and pane, or by its own id when
