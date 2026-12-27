@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Module: isg — ~/.config/isg, this machine's own state, never in a repo:
-# theme (light|dark, read by every tool, flipped by sh/toggle_theme.sh),
+# theme (light|dark, read by every tool, flipped by sh/toggle_theme.sh), rcd
+# (daemon, or local for a machine that must do without rcd running),
 # machine_id (~/.rcstate's per-machine slot) and postfix (the hostname's last
 # word). Created once, then left alone; edit a file to change it.
 
@@ -33,6 +34,10 @@ install_isg_state() {
         echo light > "$RC_ISG_DIR/theme"
         echo "[OK] Seeded $RC_ISG_DIR/theme = light"
     fi
+    if [ ! -f "$RC_ISG_DIR/rcd" ]; then
+        echo daemon > "$RC_ISG_DIR/rcd"
+        echo "[OK] Seeded $RC_ISG_DIR/rcd = daemon"
+    fi
     # Same shape as ~/.rcstate/sync.sh makes, so either may create it first.
     if [ ! -f "$RC_ISG_DIR/machine_id" ]; then
         od -An -tx1 -N4 /dev/urandom | tr -d ' \n' > "$RC_ISG_DIR/machine_id"
@@ -54,6 +59,11 @@ ensure_isg_state() {
     case "$mode" in
         light|dark) echo "[OK] Theme mode: $mode" ;;
         *) echo "[FAIL] $RC_ISG_DIR/theme is not light or dark"; rc=1 ;;
+    esac
+    mode="$(_rcd_mode)"
+    case "$mode" in
+        daemon|local) echo "[OK] rcd mode: $mode" ;;
+        *) echo "[FAIL] $RC_ISG_DIR/rcd is not daemon or local"; rc=1 ;;
     esac
     if [ -s "$RC_ISG_DIR/machine_id" ]; then
         echo "[OK] Machine id: $(cat "$RC_ISG_DIR/machine_id")"

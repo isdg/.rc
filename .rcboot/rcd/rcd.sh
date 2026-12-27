@@ -1,20 +1,34 @@
 #!/usr/bin/env bash
 # Component: rcd — this machine as one tree of facts (shared)
 #
-# Clones the rcd repo if needed and installs rcctl via cargo into
-# ~/.cargo/bin. The banner's log lines and the rc alias read it.
+# Clones the rcd repo if needed and installs rcd and rcctl via cargo into
+# ~/.cargo/bin. rcd runs under launchd (darwin/launchd) or systemd
+# (rcd/rcd.service); the banner's log lines and the rc alias read rcctl.
 
 RCD_REPO="https://github.com/isdg/rcd.git"
 RCD_SRC="$HOME/rcd"
 
 ensure_rcd() {
     echo "[STEP] Verifying rcd..."
-    if command -v rcctl >/dev/null 2>&1; then
-        echo "[OK] rcctl installed ($(command -v rcctl))"
-        return 0
-    fi
-    echo "[FAIL] rcctl not found on PATH (expected ~/.cargo/bin/rcctl)"
-    return 1
+    local bin status=0
+    for bin in rcd rcctl; do
+        if command -v "$bin" >/dev/null 2>&1; then
+            echo "[OK] $bin installed ($(command -v "$bin"))"
+        else
+            echo "[FAIL] $bin not found on PATH (expected ~/.cargo/bin/$bin)"
+            status=1
+        fi
+    done
+    return "$status"
+}
+
+# A running rcd keeps the old program: start it again.
+_restart_rcd() {
+    if [ "$RC_OS" = darwin ]; then
+        launchctl kickstart -k "gui/$(id -u)/com.local.rcd" 2>/dev/null
+    else
+        systemctl --user try-restart rcd.service 2>/dev/null
+    fi || true
 }
 
 install_rcd() {
@@ -42,7 +56,8 @@ install_rcd() {
 
     echo "[INFO] cargo install --path $RCD_SRC..."
     if cargo install --path "$RCD_SRC"; then
-        echo "[OK] rcctl installed to ~/.cargo/bin/rcctl"
+        echo "[OK] rcd and rcctl installed to ~/.cargo/bin"
+        _restart_rcd
     else
         echo "[WARN] cargo install failed — see output above."
     fi

@@ -4,38 +4,53 @@
 
 [ "$RC_OS" = darwin ] || return 0
 
-for plist in "$DOTFILES_DIR"/darwin/launchd/com.local.*.plist; do
+# Every job of this machine: rcd's only where it may run.
+_launchd_plists() {
+    local plist
+    for plist in "$DOTFILES_DIR"/darwin/launchd/com.local.*.plist; do
+        case "$plist" in
+            */com.local.rcd.plist) [ "$(_rcd_mode)" != local ] || continue ;;
+        esac
+        echo "$plist"
+    done
+}
+
+while read -r plist; do
     link "darwin/launchd/${plist##*/}" \
         "$HOME/Library/LaunchAgents/${plist##*/}"
-done
+done < <(_launchd_plists)
+
+_launchd_loaded() { launchctl print "gui/$(id -u)/$1" > /dev/null 2>&1; }
 
 # Loading runs the job at once (RunAtLoad), so only a job that is not loaded
 # or whose link moved is loaded again; after editing a plist, agents.sh load.
 load_launchd_jobs() {
-    local plist label
-    for plist in "$DOTFILES_DIR"/darwin/launchd/com.local.*.plist; do
+    local plist label agents="$DOTFILES_DIR/darwin/launchd/agents.sh"
+    while read -r plist; do
         label="$(basename "$plist" .plist)"
         if _link_changed "darwin/launchd/$label.plist" \
-            || ! launchctl print "gui/$(id -u)/$label" > /dev/null 2>&1
+            || ! _launchd_loaded "$label"
         then
-            "$DOTFILES_DIR/darwin/launchd/agents.sh" load \
-                "${label#com.local.}"
+            "$agents" load "${label#com.local.}"
         fi
-    done
+    done < <(_launchd_plists)
+    if [ "$(_rcd_mode)" = local ] && _launchd_loaded com.local.rcd; then
+        "$agents" unload rcd
+    fi
 }
 
 ensure_launchd_jobs() {
     local plist label rc=0
-    for plist in "$DOTFILES_DIR"/darwin/launchd/com.local.*.plist; do
+    while read -r plist; do
         label="$(basename "$plist" .plist)"
-        if launchctl print "gui/$(id -u)/$label" > /dev/null 2>&1; then
+        if _launchd_loaded "$label"; then
             echo "[OK] $label loaded"
         else
             echo "[FAIL] $label not loaded" \
                 "(darwin/launchd/agents.sh load ${label#com.local.})"
             rc=1
         fi
-    done
+    done < <(_launchd_plists)
     return $rc
 }
 hook load_launchd_jobs ensure_launchd_jobs

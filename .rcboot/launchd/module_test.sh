@@ -40,6 +40,7 @@ run() {
     : > "$tmp/loads"
     (
         HOME="$tmp/home" DOTFILES_DIR="$tmp/dots"
+        unset XDG_CONFIG_HOME
         source "$repo/.rcboot/lib.sh"
         RC_OS=darwin RC_MODE="$mode"
         source "$here/module.sh"
@@ -57,28 +58,38 @@ linked() {
 run install
 check "a fresh install links hr-sync" linked hr-sync
 check "...and rcstate-sync" linked rcstate-sync
-check "...and loads both" loads "load hr-sync load rcstate-sync "
+check "...and rcd" linked rcd
+check "...and loads all three" \
+    loads "load hr-sync load rcd load rcstate-sync "
 
-run install com.local.hr-sync com.local.rcstate-sync
+run install com.local.hr-sync com.local.rcd com.local.rcstate-sync
 check "a second install loads nothing" loads ""
 
 rm "$(agent rcstate-sync)"
-run install com.local.hr-sync com.local.rcstate-sync
+run install com.local.hr-sync com.local.rcd com.local.rcstate-sync
 check "a relinked job is loaded again" loads "load rcstate-sync "
 
-run install com.local.hr-sync
+run install com.local.hr-sync com.local.rcd
 check "an unloaded job is loaded again" loads "load rcstate-sync "
 
-run ensure com.local.hr-sync com.local.rcstate-sync
+run ensure com.local.hr-sync com.local.rcd com.local.rcstate-sync
 check "ensure passes with both loaded" said '^failures=0$'
 check "...and loads nothing" loads ""
 
-run ensure com.local.hr-sync
+run ensure com.local.hr-sync com.local.rcd
 check "ensure fails with one not loaded" said '^failures=1$'
 check "...and names it" said '^\[FAIL\] com.local.rcstate-sync not loaded'
 
-rm "$(agent hr-sync)"
+mkdir -p "$tmp/home/.config/isg"
+echo local > "$tmp/home/.config/isg/rcd"
+run install com.local.hr-sync com.local.rcd com.local.rcstate-sync
+check "local mode stops a running rcd" loads "unload rcd "
 run ensure com.local.hr-sync com.local.rcstate-sync
+check "...and ensure passes without it" said '^failures=0$'
+rm "$tmp/home/.config/isg/rcd"
+
+rm "$(agent hr-sync)"
+run ensure com.local.hr-sync com.local.rcd com.local.rcstate-sync
 check "ensure fails on a missing link" said '^failures=1$'
 
 rm -rf "$tmp/home"

@@ -65,6 +65,8 @@ for plist in "$here"/com.local.*.plist; do
         = 'exec "$HOME/.rc/darwin/launchd/run.sh" "$@"'
     check "...under its own name" test \
         "$(plutil -extract ProgramArguments.4 raw "$plist")" = "$name"
+    [ "$name" != rcd ] || check "...is kept running" test \
+        "$(plutil -extract KeepAlive raw "$plist")" = true
     check "...runs at login" test \
         "$(plutil -extract RunAtLoad raw "$plist")" = true
 done

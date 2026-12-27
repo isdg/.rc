@@ -107,9 +107,10 @@ LAYOUT
                     remote services, ~/.pgpass stays out of the repo
     fonts/          JetBrains Mono + Computer Modern
     darwin/         Darwin system defaults + Brewfile; launchd/ holds
-                    hr and ~/.rcstate sync jobs run at login and every 12 h,
-                    loaded at level 3, driven by hand with
-                    launchd/agents.sh (logs in ~/Library/Logs/rc). Tools
+                    hr and ~/.rcstate sync jobs run at login and every 12 h
+                    and rcd, kept running; loaded at level 3, driven by
+                    hand with launchd/agents.sh (logs in
+                    ~/Library/Logs/rc). Tools
                     that only exist on Darwin nest here: hammerspoon/,
                     lockmirror/ and bluetooth/ (bt)
     prompt/         standalone prompts: general, software philosophy, PR
@@ -134,6 +135,9 @@ LAYOUT
     postfix/        name pools: machine/ for hostnames (isg-<os>-<name>,
                     picked once into ~/.config/isg/postfix), git/ for
                     worktrees; the other lists are candidates
+    rcd/            systemd unit for rcd, which serves this machine's tmux
+                    sessions, agents, worktrees and jobs as one tree; `rc`
+                    reads it (https://github.com/isdg/rcd)
     sh/             standalone scripts (theme toggle, ghostty padding)
     manuals/        command and tool reference sheets (*.txt)
     misc/           task log, worktree manifest, inventories

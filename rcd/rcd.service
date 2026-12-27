@@ -1,0 +1,12 @@
+# rcd under systemd's user manager; darwin/launchd holds its launchd job.
+[Unit]
+Description=One tree of facts about this machine (rcctl)
+
+[Service]
+ExecStart=%h/.cargo/bin/rcd
+Environment=PATH=%h/.cargo/bin:%h/.local/bin:/run/current-system/sw/bin:/usr/local/bin:/usr/bin:/bin
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target
