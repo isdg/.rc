@@ -80,7 +80,8 @@ rcctl wait agent/<server>-<pane> --not running --timeout 2h
 
 It prints the state the worker stopped in, `idle`, or `approve` or `input`
 when it waits for the user, and exits with 1 when the worker is gone, 124
-when time is up.
+when time is up. Where `rcctl` says the machine does without rcd, poll
+`rcctl cat agent/<server>-<pane>/state` every 10 seconds instead.
 
 Idle is not done: done is the worker's report. Start the wait again after
 each answer or fix you send, and for every open worker after a restart.
