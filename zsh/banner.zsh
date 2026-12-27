@@ -538,7 +538,8 @@ info_origin() {
 log_status() {
     local -a mode=( ${=BANNER_MODE:-tiny nomascot nologs} )
     (( ${mode[(Ie)nologs]} || ${mode[(Ie)off]} )) && return 0
-    (( $+commands[rcctl] )) || return 0
+    # not $commands: an open shell has no entry for a later install
+    whence -p rcctl > /dev/null || return 0
     local form=short line
     (( ${mode[(Ie)long]} && ! ${mode[(Ie)short]} )) && form=long
     for line in ${(f)"$(command rcctl status $form 2>&1)"}; do

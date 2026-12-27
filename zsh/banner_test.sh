@@ -285,6 +285,14 @@ check "status: not run when no log is shown" \
     "$(asked 'tiny nologs'; asked 'tiny logs long nologs'; asked off)" ""
 check "status: a failure is shown, not hidden" \
     "$(RCCTL_FAIL=1 status_log tiny)" "rcctl: no tmux"
+check "status: rcctl installed since the shell started" \
+    "$(BANNER_MODE=tiny PATH="$tmp/late:/usr/bin:/bin" zsh -f -c '
+        : $commands[ls]
+        mkdir "$2/late" && cp "$2/bin/rcctl" "$2/late"
+        source "$1/zsh/banner.zsh"
+        log_status
+        print -r -- "${#_banner_log_lines}"
+    ' _ "$repo" "$tmp")" 2
 check "status: no rcctl, no line" \
     "$(PATH=/usr/bin:/bin status_log tiny '')" ""
 
