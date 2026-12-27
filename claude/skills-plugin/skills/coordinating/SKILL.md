@@ -15,11 +15,14 @@ coordinator, and coordinates its own workers once the user has said yes.
   Their yes to the split is the yes to launch it; more workers need another.
   Unless they asked for workers, offer in one line.
 - **Whoever launches owns.** You brief the worker, check its proof, send it
-  the fixes and report the result. You may work too, but never edit what a
-  worker owns.
-- **tmux if it's handed out and writes.** Such a task gets a session of its
-  own; read-only research and checks go to subagents. Tasks that share files
-  or decisions, or depend on each other, go to one worker in order: a new
+  the fixes and report the result. Never edit what a worker owns.
+- **Keep your context for the user.** Hand out anything that means reading a
+  diff or running checks, commits included. Do it yourself only when the
+  brief would take longer.
+- **tmux for work the user may want to enter.** Such a task gets a session
+  of its own. Closed chores, such as committing finished work, and read-only
+  research go to subagents, with no offer first. Tasks that share files or
+  decisions, or depend on each other, go to one worker in order: a new
   worktree lacks unmerged work.
 - **The plan file is the state.** Keep each task's brief, worker, branch or
   PR, and proof in it. Only you edit it. After a compaction or a restart,
