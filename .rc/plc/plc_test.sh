@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for plc.sh: install and ensure against a throwaway $HOME, with
-# cargo, git and plc stubbed. Run: bash .rcboot/plc/plc_test.sh
+# cargo, git and plc stubbed. Run: bash .rc/plc/plc_test.sh
 set -u
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

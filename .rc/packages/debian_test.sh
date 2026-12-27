@@ -3,7 +3,7 @@
 # level (default: 1 2); boot.sh's own ensure pass is the verdict. Needs a
 # Docker daemon (`colima start` on Darwin) and the network.
 #
-#   .rcboot/packages/debian_test.sh [level...]
+#   .rc/packages/debian_test.sh [level...]
 set -uo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -38,7 +38,7 @@ for level in "$@"; do
             git clone -q /tmp/rc.bundle ~/.rc &&
             mkdir -p ~/.config/isg &&
             echo $postfix > ~/.config/isg/postfix &&
-            ~/.rc/.rcboot/boot.sh --level=$level'
+            ~/.rc/.rc/boot.sh --level=$level'
     " < "$tmp/rc.bundle"; then
         echo "ok   level $level"
     else

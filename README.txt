@@ -53,14 +53,14 @@ Clone into ~/.rc:
 
 Run the bootstrap (one script for Darwin, Debian and NixOS):
 
-    > ./.rcboot/boot.sh
+    > ./.rc/boot.sh
 
-The bootstrap is modular (see .rcboot/) and handles:
+The bootstrap is modular (see .rc/) and handles:
 Homebrew, packages, dotfile symlinks, vim-plug + plugins, fzf, fonts,
 tig, key remapping, and Darwin defaults.
 
-Each .rcboot/<name>/module.sh links and installs one tool and enables its
-rc.d/ fragments (links in ~/.config/rc/<tool>/). .rcboot/modules lists the
+Each .rc/<name>/module.sh links and installs one tool and enables its
+rc.d/ fragments (links in ~/.config/rc/<tool>/). .rc/modules lists the
 modules by level, in run order; --level=N runs those up to N:
 
     0  bare   nothing yet (reserved for a POSIX sh/vi setup)
@@ -70,7 +70,7 @@ modules by level, in run order; --level=N runs those up to N:
     3  full   + nvim and lazy.nvim, vim-plug + coc, tpm with omni/orchbus,
               Ghostty, fonts, Claude, k9s, GUI apps, toolchains (default)
 
-    > ./.rcboot/boot.sh --level=2
+    > ./.rc/boot.sh --level=2
 
 Packages follow the level too: darwin/Brewfile, the Debian lists and the
 NixOS flake are cut by it. Going down a level switches off the fragments
@@ -78,7 +78,7 @@ above it; packages stay installed.
 
 Any level can be verified without changing anything:
 
-    > ./.rcboot/boot.sh --ensure [--level=N]
+    > ./.rc/boot.sh --ensure [--level=N]
 
 An install ends with the same checks, and exits non-zero if one fails.
 
@@ -91,7 +91,7 @@ the steps its lock needs once per Mac.
 LAYOUT
 -------------------------------------------------------------------------------
 
-    .rcboot/        install scripts (boot.sh, lib.sh, modules registry
+    .rc/            install scripts (boot.sh, lib.sh, modules registry
                     + one folder with a module.sh per tool)
     zsh/            .zshrc loader + rc.d/ fragments (NN-name.zsh), isg theme
     vim/            .vimrc loader + rc.d/ fragments, color schemes, coc

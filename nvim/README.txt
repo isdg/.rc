@@ -28,7 +28,7 @@ Create a symlink from the repo to the Neovim config directory:
 PLUGINS
 -------------------------------------------------------------------------------
 
-.rcboot's nvim module installs lazy.nvim, the plugins and the Treesitter
+boot.sh's nvim module installs lazy.nvim, the plugins and the Treesitter
 parsers; the config only loads them. To sync plugins by hand:
 
     > nvim --headless "+Lazy! sync" +qa
@@ -131,7 +131,7 @@ fails when an nvim map in lua/plugins/nav.lua shadows one:
 TREESITTER PARSERS
 -------------------------------------------------------------------------------
 
-.rcboot's nvim module installs the parsers in lua/ts_parsers.lua (built
+boot.sh's nvim module installs the parsers in lua/ts_parsers.lua (built
 with the tree-sitter CLI, so it and a C compiler must be present):
 
     c, cpp, python, rust, go, lua, zig, javascript, typescript,

@@ -1,4 +1,4 @@
--- lazy.nvim and the plugins are installed by .rcboot's nvim module. Without
+-- lazy.nvim and the plugins are installed by boot.sh's nvim module. Without
 -- them nvim starts plain: a config loads plugins, it does not fetch them.
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
 if not vim.uv.fs_stat(lazypath) then

@@ -38,9 +38,9 @@ unit="$tmp/home/.config/systemd/user/rcd.service"
 run() { # install|ensure; its output lands in $tmp/out
     : > "$tmp/calls"
     (
-        HOME="$tmp/home" DOTFILES_DIR="$repo" RC_BOOT="$repo/.rcboot"
+        HOME="$tmp/home" DOTFILES_DIR="$repo" RC_BOOT="$repo/.rc"
         unset XDG_CONFIG_HOME
-        source "$repo/.rcboot/lib.sh"
+        source "$repo/.rc/lib.sh"
         RC_OS=debian RC_MODE="$1"
         step() { :; }
         source "$here/module.sh"

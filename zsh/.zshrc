@@ -21,7 +21,7 @@ fi
 export ISGRC="${${(%):-%x}:A:h:h}"
 
 # Everything else lives in rc.d/, one concern per file, sourced in the order
-# of the two-digit prefix from ~/.config/rc/zsh, where .rcboot links the enabled
+# of the two-digit prefix from ~/.config/rc/zsh, where boot.sh links the enabled
 # ones. A checkout never bootstrapped loads all of rc.d/.
 _rc_d=~/.config/rc/zsh
 [[ -d $_rc_d ]] || _rc_d=$ISGRC/zsh/rc.d

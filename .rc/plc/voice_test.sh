@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for voice.sh: install and ensure against a throwaway $HOME, with
-# cargo, curl and plc stubbed. Run: bash .rcboot/plc/voice_test.sh
+# cargo, curl and plc stubbed. Run: bash .rc/plc/voice_test.sh
 set -u
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

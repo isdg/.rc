@@ -74,7 +74,7 @@ UPDATING THE SETUP INSIDE
 
 The bootstrap runs once, on the first boot. Afterwards, as on any machine:
 
-    > cd ~/.rc && git pull && .rcboot/boot.sh
+    > cd ~/.rc && git pull && .rc/boot.sh
 
 -------------------------------------------------------------------------------
 START FROM SCRATCH
@@ -139,8 +139,8 @@ before linking dotfiles. To verify the setup and later update it, run
 these inside the guest:
 
     > cd ~/.rc
-    > .rcboot/boot.sh --ensure
-    > git pull --ff-only && .rcboot/boot.sh
+    > .rc/boot.sh --ensure
+    > git pull --ff-only && .rc/boot.sh
 
 If you use Lima's global defaults or overrides, check the effective
 settings before starting. Global mounts can add host directories and

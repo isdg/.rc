@@ -1,4 +1,4 @@
-# One package set, cut by the bootstrap level (.rcboot/modules). HOMEBREW_
+# One package set, cut by the bootstrap level (.rc/modules). HOMEBREW_
 # prefix because brew drops every other variable; plain `brew bundle` gets 3.
 level = ENV.fetch("HOMEBREW_RC_LEVEL", "3").to_i
 
@@ -10,7 +10,7 @@ if level >= 1
   brew "vim"
   brew "git"
   brew "gnupg"        # .gitconfig sets commit.gpgsign = true against key E32BE35A
-                      # and .rcboot/git/signing.sh gates on `gpg`
+                      # and .rc/git/signing.sh gates on `gpg`
                       # being on PATH, but nothing here ever installed it: a fresh
                       # machine silently got signing switched off instead.
   brew "pinentry-mac" # the passphrase prompt gpg/gpg-agent.conf names by absolute
@@ -108,7 +108,7 @@ if level >= 3
   brew "k9s"      # k8s TUI; this repo carries its skins, plugins.yaml and a
                   # tmux TERM wrapper (zsh/rc.d/15-aliases.zsh), so it has to
                   # be here
-  brew "argocd"   # GitOps CD for k8s; Linux gets it from .rcboot/argocd
+  brew "argocd"   # GitOps CD for k8s; Linux gets it from .rc/argocd
   brew "grafanactl"  # Grafana resources (dashboards, folders) as code
   brew "logcli"      # Loki log queries (LogQL) from the shell
   brew "prometheus"  # for promtool: PromQL queries from the shell

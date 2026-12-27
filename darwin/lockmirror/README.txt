@@ -41,7 +41,7 @@ AFTER THE BOOTSTRAP
 
 4. Check:
 
-    > ~/.rc/.rcboot/boot.sh --ensure
+    > ~/.rc/.rc/boot.sh --ensure
 
    The lockmirror lines should all be [OK].
 

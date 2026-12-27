@@ -15,12 +15,12 @@ rediscovered from scratch later (see misc/modularize.txt).
 PIECES
 -------------------------------------------------------------------------------
 
-1. The plc and plc-lsp binaries, installed by .rcboot/plc/plc.sh (clones
+1. The plc and plc-lsp binaries, installed by .rc/plc/plc.sh (clones
    github.com/isdg/plc, cargo installs both). plc creates/resolves note
    files and prints their path; it never opens an editor itself.
    plc ledger (plc lr), graph, orphans, bar and earth are plugins from the
    same checkout, which plc.sh installs and enables.
-   On Darwin .rcboot/plc/voice.sh adds plc-voice, a plugin, and its speech
+   On Darwin .rc/plc/voice.sh adds plc-voice, a plugin, and its speech
    model: plc voice writes what you say, in Russian or English, into
    the daily note, -w into the week's, signed voice (-x TEXT: voice+TEXT).
 
@@ -172,6 +172,6 @@ WHY IT'S SPREAD OUT
 -------------------------------------------------------------------------------
 
 Each piece lives with its own kind (zsh commands in zsh/, a Vimscript
-plugin in vim/, an installer in .rcboot/) rather than under one palace/
+plugin in vim/, an installer in .rc/) rather than under one palace/
 directory, so it follows the rest of the repo's per-concern layout. This
 file is the map between them.

@@ -1,7 +1,7 @@
 VIM SETUP
 =========
 
-Plain Vim with vim-plug and CoC for language servers. .rcboot's vim and
+Plain Vim with vim-plug and CoC for language servers. boot.sh's vim and
 vimplug modules do all of this; the steps below are the manual path.
 
 

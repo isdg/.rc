@@ -24,7 +24,7 @@ fi
 # Quoted, so ~ is the VM's home: the Mac's would reach its own checkout
 # through the mount.
 if limactl shell "$name" sh -c \
-    "~/.rc/.rcboot/boot.sh --ensure --level=$level"; then
+    "~/.rc/.rc/boot.sh --ensure --level=$level"; then
     echo "ok   NixOS VM at level $level"
     limactl shell "$name" readlink /run/current-system
 else

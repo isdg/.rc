@@ -162,7 +162,7 @@ _relink() {
 }
 
 # ── Modules ───────────────────────────────────────────────────────────────────
-# A module is .rcboot/<name>/module.sh, run top to bottom by run_modules. Its
+# A module is .rc/<name>/module.sh, run top to bottom by run_modules. Its
 # link, step and hook calls install when $RC_MODE is install, and only verify,
 # counting failures in $RC_FAILURES, when it is ensure.
 RC_BOOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

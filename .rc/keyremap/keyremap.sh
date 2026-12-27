@@ -114,7 +114,7 @@ install_keyremap_darwin() {
         echo "[WARN] Key mapping not active yet — log out and back in, or run:"
         echo "       launchctl kickstart -k $domain/com.local.KeyRemap"
     else
-        echo "[WARN] Active key mapping differs from the plist; run ./.rcboot/boot.sh --ensure"
+        echo "[WARN] Active key mapping differs from the plist; run ./.rc/boot.sh --ensure"
     fi
 
     return 0

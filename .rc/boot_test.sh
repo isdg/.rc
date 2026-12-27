@@ -18,7 +18,7 @@ check() {
     fi
 }
 
-boot="$tmp/dots/.rcboot"
+boot="$tmp/dots/.rc"
 mkdir -p "$boot/ok" "$boot/bad" "$tmp/home"
 cp "$here/boot.sh" "$here/lib.sh" "$boot/"
 

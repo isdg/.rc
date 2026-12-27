@@ -48,7 +48,7 @@ check_isolation
 guest sh -ec '
     test -f ~/.config/isg/.lima-bootstrapped
     git -C ~/.rc ls-remote --exit-code origin HEAD
-    ~/.rc/.rcboot/boot.sh --ensure --level="$1"
+    ~/.rc/.rc/boot.sh --ensure --level="$1"
 ' sh "$level"
 
 limactl copy --backend=scp "$tmp/rc.bundle" "$name:/tmp/rc.bundle"
@@ -57,7 +57,7 @@ guest sh -ec '
     git fetch /tmp/rc.bundle HEAD
     git checkout --detach FETCH_HEAD
     test "$(git rev-parse HEAD)" = "$1"
-    .rcboot/boot.sh --level="$2"
+    .rc/boot.sh --level="$2"
     echo "$1" > ~/.persistence-test
 ' sh "$rev" "$level"
 
@@ -67,7 +67,7 @@ check_isolation
 guest sh -ec '
     test "$(cat ~/.persistence-test)" = "$1"
     test "$(nixos-version --configuration-revision)" = "$1"
-    ~/.rc/.rcboot/boot.sh --ensure --level="$2"
+    ~/.rc/.rc/boot.sh --ensure --level="$2"
     readlink /run/current-system
 ' sh "$rev" "$level"
 echo "ok   persistent isolated NixOS at level $level"

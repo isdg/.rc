@@ -2,7 +2,7 @@
 # palace.zsh — zsh wrappers for the palace notes vault
 # ============================================================
 # Sourced by ~/.rc/zsh/rc.d/15-aliases.zsh. The heavy lifting lives in the
-# `plc` binary (installed by .rcboot/plc/plc.sh): it creates/resolves
+# `plc` binary (installed by .rc/plc/plc.sh): it creates/resolves
 # note files and prints their path. These wrappers just open that path in
 # $EDITOR, and add fzf pickers for the notes of a kind and recent ones. The
 # vault is whatever `plc config` names: $PALACE_DIR, else the vault line of

@@ -41,7 +41,7 @@ run() {
     (
         HOME="$tmp/home" DOTFILES_DIR="$tmp/dots"
         unset XDG_CONFIG_HOME
-        source "$repo/.rcboot/lib.sh"
+        source "$repo/.rc/lib.sh"
         RC_OS=darwin RC_MODE="$mode"
         source "$here/module.sh"
         echo "failures=$RC_FAILURES"
@@ -101,7 +101,7 @@ check "ensure fails on a missing link" said '^failures=1$'
 rm -rf "$tmp/home"
 (
     HOME="$tmp/home" DOTFILES_DIR="$tmp/dots"
-    source "$repo/.rcboot/lib.sh"
+    source "$repo/.rc/lib.sh"
     RC_OS=debian
     source "$here/module.sh"
 ) > /dev/null 2>&1

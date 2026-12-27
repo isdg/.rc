@@ -1,5 +1,5 @@
 # The package set, cut by level like darwin/Brewfile and packages/debian.sh.
-# .rcboot/packages/commands.sh lists what each level must provide; keep the
+# .rc/packages/commands.sh lists what each level must provide; keep the
 # two in step.
 { config, lib, pkgs, ... }:
 let

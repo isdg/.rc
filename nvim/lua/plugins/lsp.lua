@@ -4,7 +4,7 @@
 
 return {
     -- Treesitter highlight. The main branch neither installs parsers from
-    -- setup() nor starts highlighting; .rcboot installs lua/ts_parsers.lua.
+    -- setup() nor starts highlighting; boot.sh installs lua/ts_parsers.lua.
     {
         "nvim-treesitter/nvim-treesitter",
         branch = "main",
@@ -254,7 +254,7 @@ return {
         version = "1.*",
         dependencies = { { "L3MON4D3/LuaSnip", version = "v2.*" } },
         -- Fetch the prebuilt fuzzy matcher here, in Lazy's build step, which
-        -- .rcboot runs, instead of on first start.
+        -- boot.sh runs, instead of on first start.
         build = function()
             local done, err = false, nil
             require("blink.cmp.fuzzy.download").ensure_downloaded(

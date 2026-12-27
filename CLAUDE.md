@@ -63,15 +63,15 @@ bootstrap; this file holds the rules for changing them.
 
 - One tool per top-level directory, or `darwin/<tool>` when it can only
   exist on Darwin (a Darwin-only module alone doesn't count), installed by
-  `.rcboot/<tool>/module.sh` (`link`, or `seed` when the tool rewrites its
-  file) and registered in `.rcboot/modules` at the lowest level it
+  `.rc/<tool>/module.sh` (`link`, or `seed` when the tool rewrites its
+  file) and registered in `.rc/modules` at the lowest level it
   fits: 1 downloads nothing, 2 adds static binaries, 3 adds runtimes,
   plugins and GUI apps.
 - Shell, tmux, vim and nvim behaviour goes in a numbered `rc.d/NN-name`
   fragment, enabled with `fragment` in its module.
 - Packages go in `darwin/Brewfile` under their level with a why-comment, and
-  in `.rcboot/packages/debian.sh` where Debian has them, and in
-  `nixos/packages.nix`; `.rcboot/packages/commands.sh` lists the commands
+  in `.rc/packages/debian.sh` where Debian has them, and in
+  `nixos/packages.nix`; `.rc/packages/commands.sh` lists the commands
   every system must end up with.
 - Every install has an ensure function, so `boot.sh --ensure` reports drift.
 - Machine-only facts go in `~/.zshrc.local` or a `*.local` file; per-machine

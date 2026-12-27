@@ -22,16 +22,16 @@ already has the change: recording it is a commit, never a re-install.
   sibling module, and copy its shape:
   - Homebrew formula or cask: `darwin/Brewfile`, in the lowest level block
     whose tools need it, with a short why-comment like its neighbours;
-    Debian too where `.rcboot/packages/debian.sh` can install it.
+    Debian too where `.rc/packages/debian.sh` can install it.
   - A tool's config file: `<tool>/` at the repo root, put in place by
-    `.rcboot/<tool>/module.sh` with `link`, or `seed` when the tool
+    `.rc/<tool>/module.sh` with `link`, or `seed` when the tool
     rewrites the file itself.
   - Shell, tmux, vim or nvim behaviour: a new `<tool>/rc.d/NN-name`
     fragment, enabled with `fragment` in the owning module; never append to
     an unrelated fragment.
   - An install that is not a package: `install_<x>` / `ensure_<x>` in
-    `.rcboot/<x>/<x>.sh`, run by `step` in its module.
-  - A new module: register it in `.rcboot/modules` at its level, and add a
+    `.rc/<x>/<x>.sh`, run by `step` in its module.
+  - A new module: register it in `.rc/modules` at its level, and add a
     LAYOUT line to `README.txt` for a new top-level directory.
   - macOS defaults: `darwin/defaults.sh`.
 - **Make --ensure see it.** Every install gets an ensure function, so

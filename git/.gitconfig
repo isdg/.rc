@@ -8,7 +8,7 @@
 	lg = log --all --oneline --graph --decorate
 	lgc = log --oneline --graph --decorate HEAD @{u}
 ; Pager and diff styling live in delta/delta.gitconfig, linked here by
-; .rcboot/delta. git ignores a missing include, so without delta this pages
+; boot.sh. git ignores a missing include, so without delta this pages
 ; with plain less instead of failing.
 [include]
 	path = ~/.config/git/delta.gitconfig
@@ -101,11 +101,11 @@
 
 ; Commit subjects stay within 50 characters. A config hook runs beside each
 ; repo's own .git/hooks, where a global core.hooksPath would replace them;
-; .rcboot/git links the script. `git commit --no-verify` skips it.
+; boot.sh links the script. `git commit --no-verify` skips it.
 [hook "commit-title"]
 	event = commit-msg
 	command = ~/.config/git/commit-title.sh
-; Saves what Claude pushes, for a review after the push; .rcboot/claude links
+; Saves what Claude pushes, for a review after the push; boot.sh links
 ; the script. `|| true`, so that not even a broken script stops a push. Your
 ; own pushes never reach it, nor do machines without Claude Code.
 [hook "review-gate"]
@@ -116,7 +116,7 @@
 ; fine, git ignores an include path that does not exist. Untracked, so nothing
 ; here follows the repo to another machine.
 ;
-; .rcboot/git/signing.sh writes `commit.gpgsign = false` here on a
+; .rc/git/signing.sh writes `commit.gpgsign = false` here on a
 ; machine without the signing key above -- otherwise every commit dies with
 ; "error: gpg failed to sign the data / fatal: failed to write commit object",
 ; which is what a fresh Linux box hits.

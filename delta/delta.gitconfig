@@ -1,5 +1,5 @@
 ; delta as git's pager. Included from git/.gitconfig through the
-; ~/.config/git/delta.gitconfig link .rcboot/delta makes; unlinked, git pages
+; ~/.config/git/delta.gitconfig link boot.sh makes; unlinked, git pages
 ; with plain less.
 [core]
 	pager = delta

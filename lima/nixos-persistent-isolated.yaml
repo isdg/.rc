@@ -48,7 +48,7 @@ provision:
     if [ -n "${PARAM_Postfix:-}" ] && [ ! -f ~/.config/isg/postfix ]; then
       echo "$PARAM_Postfix" > ~/.config/isg/postfix
     fi
-    ~/.rc/.rcboot/boot.sh --level="${PARAM_Level:-3}"
+    ~/.rc/.rc/boot.sh --level="${PARAM_Level:-3}"
     touch "$marker"
 
 # Lima 2.2 retries its final boot check for only ten minutes, even with

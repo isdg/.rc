@@ -10,7 +10,7 @@
 #   ./boot.sh --level=N   — up to level N; fragments above it are switched off
 #   ./boot.sh --ensure    — verify, with or without --level (no changes)
 #
-# Levels (.rcboot/modules): 0 bare (nothing yet), 1 core (zsh, tmux, vim,
+# Levels (.rc/modules): 0 bare (nothing yet), 1 core (zsh, tmux, vim,
 # git), 2 tools (fzf, zoxide, delta, bat, tig), 3 full (nvim, plugins, GUI
 # apps, toolchains). Modules branch on the OS themselves ($RC_OS).
 #
@@ -98,12 +98,12 @@ if $installed && [ "$FAILURES" -eq 0 ]; then
     if [ "$RC_LEVEL" -lt 3 ]; then
         echo ""
         echo "Level $RC_LEVEL: no nvim plugins, vim plugins, tmux plugins,"
-        echo "language toolchains or side tools. Run ./.rcboot/boot.sh for"
+        echo "language toolchains or side tools. Run ./.rc/boot.sh for"
         echo "the full set."
     fi
     echo ""
 elif $installed; then
     echo ""
-    echo "Fix the [FAIL] lines above, then: ./.rcboot/boot.sh --ensure"
+    echo "Fix the [FAIL] lines above, then: ./.rc/boot.sh --ensure"
 fi
 exit "$FAILURES"

@@ -11,7 +11,7 @@ A. CUSTOM EXTENSIONS YOU'VE BUILT
 Real tools hiding in here, not just config:
 
 1. PALACE NOTES SYSTEM  — a personal knowledge vault:
-   - `plc` binary        installed by .rcboot/plc/plc.sh; creates /
+   - `plc` binary        installed by .rc/plc/plc.sh; creates /
                          resolves note files, prints their path
    - zsh/palace.zsh      commands: daily/weekly/shot/note/plctop/todo/murmur/
                          isg/pst (+ aliases dl, wk, no, td, mm, mu)
@@ -47,8 +47,8 @@ Real tools hiding in here, not just config:
 B. MODULARIZATION
 ------------------------------------------------------------
 Already well-modularized (done right):
-   - .rcboot/<tool>/module.sh    one module per tool, run in the order
-                                 and up to the level .rcboot/modules gives.
+   - .rc/<tool>/module.sh        one module per tool, run in the order
+                                 and up to the level .rc/modules gives.
    - theme system                per-app files behind one toggle.
    - *_FUNCS registry convention e.g. BANNER_LOG_FUNCS in
                                  zsh/banner.zsh — "add a function,
