@@ -29,7 +29,7 @@ concerns (small, focused PRs — see the pr-conventions skill) never trim them:
 a feature designed under these principles gets *divided* into several PRs for
 delivery, not simplified to fit.
 
-Three properties apply to every change (features, fixes, refactors):
+Four properties apply to every change (features, fixes, refactors):
 
 - **Complete** — implement every relevant case and conform to the full
   semantics of what you're touching. No quiet edge-case breakage; a fix that
@@ -40,6 +40,11 @@ Three properties apply to every change (features, fixes, refactors):
   has a known answer, use it instead of a hand-rolled one.
 - **Robust** — the code must be well tested and reliable, and must keep the
   things that depend on it easy to test.
+- **General over specific** — when a model, tool, paradigm or technique is
+  already general and powerful, use it as it is. Be very careful about
+  narrowing it with rules, wrappers or special cases: each one answers a
+  failure seen, a case that must be handled or a safety limit, and stays
+  easy to delete.
 
 Two more apply when designing an API, interface, or abstraction:
 
@@ -47,7 +52,7 @@ Two more apply when designing an API, interface, or abstraction:
   incompatible change to the public surface later.
 - **Extensible** — stay minimal; admit extension through simple interfaces,
   middleware, or hooks instead of baking in every use case. Minimalism serves
-  the other four: prefer the smallest surface that stays complete, and expose
+  the others: prefer the smallest surface that stays complete, and expose
   seams rather than features.
 
 And three rules on how the work reads:
