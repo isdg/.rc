@@ -61,6 +61,13 @@ fn each_level_shows_the_way_to_the_next() {
     assert!(names("session/a-0/").contains(&"client".to_string()));
     assert_eq!(names("version/"), ["rc", "origin", "rcd"]);
     assert!(names("session/a-0/name/").is_empty());
+    assert!(names("patch_listed/").is_empty());
+
+    // a name is no failure
+    let odd = home.repo("error").display().to_string();
+    home.tmux("a", &["new-window", "-d", "-c", &odd]);
+    let top = home.rcctl(&["ls"]);
+    assert!(top.status.success(), "{}", text(&top.stdout));
 }
 
 #[test]

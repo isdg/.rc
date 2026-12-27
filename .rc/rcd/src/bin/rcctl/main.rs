@@ -139,14 +139,15 @@ async fn run(command: Command) -> Result<ExitCode> {
         Command::Version => version().await,
         Command::Paths { path } => paths(&path).await,
         Command::Completion { shell } => {
-            print::text(&completion::script(shell, &mut Cli::command()))?;
+            print::text(&completion::script(shell, &Cli::command()))?;
             Ok(ExitCode::SUCCESS)
         }
     }
 }
 
 fn is_list(path: &Path) -> bool {
-    !matches!(path.kind.as_deref(), Some("version" | "machine"))
+    let single = ["version", "machine", "patch_listed"];
+    path.kind.as_deref().is_none_or(|kind| !single.contains(&kind))
 }
 
 fn daemon_only(command: &str) -> Result<()> {
@@ -230,10 +231,11 @@ fn overview(path: &Path, object: &Object) -> Result<ExitCode> {
     };
     let texts = machines.iter().map(|(host, o)| overview::machine(host, o));
     print::text(&texts.collect::<Vec<_>>().join("\n"))?;
+    // the word, not an item that happens to have the name
+    let error = |value: &Value| value["error"].is_string();
     let failed = |value: &Value| {
-        let items = value.as_object().into_iter().flatten();
-        value.get("error").is_some()
-            || items.into_iter().any(|(_, item)| item.get("error").is_some())
+        let mut items = value.as_object().into_iter().flatten();
+        error(value) || items.any(|(_, item)| error(item))
     };
     let gap = machines.iter().any(|(_, kinds)| kinds.values().any(failed));
     Ok(if gap { ExitCode::FAILURE } else { ExitCode::SUCCESS })

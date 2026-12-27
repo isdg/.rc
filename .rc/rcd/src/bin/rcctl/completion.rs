@@ -14,8 +14,8 @@ _rcctl_path() {
     for line in ${(f)"$(rcctl paths "${(Q)IPREFIX}" 2>/dev/null)"}; do
         name=${line%%$'\t'*} about=${line#*$'\t'}
         case $name in
-            */) more+=( "${${name%/}//:/\\:}:$about" ) ;;
-            *) last+=( "${name//:/\\:}:$about" ) ;;
+            */) more+=( "${${${name%/}//\\/\\\\}//:/\\:}:$about" ) ;;
+            *) last+=( "${${name//\\/\\\\}//:/\\:}:$about" ) ;;
         esac
     done
     _describe -t paths path more -q -S / -- last
@@ -26,9 +26,14 @@ _rcctl_path() {
 /// What agents can be waited for; other facts take any value.
 const STATES: &str = "(approve idle input rating running unknown)";
 
-pub fn script(shell: Shell, command: &mut Command) -> String {
+pub fn script(shell: Shell, command: &Command) -> String {
+    // clap offers hidden commands all the same
+    let shown = command.get_subcommands().filter(|c| !c.is_hide_set());
+    let mut command = Command::new("rcctl")
+        .version(env!("CARGO_PKG_VERSION"))
+        .subcommands(shown.cloned());
     let mut out = Vec::new();
-    clap_complete::generate(shell, command, "rcctl", &mut out);
+    clap_complete::generate(shell, &mut command, "rcctl", &mut out);
     let script = String::from_utf8_lossy(&out).into_owned();
     if shell != Shell::Zsh {
         return script;
@@ -49,10 +54,20 @@ mod tests {
 
     #[test]
     fn every_path_completes_from_the_tree() {
-        let script = script(Shell::Zsh, &mut crate::Cli::command());
+        let script = script(Shell::Zsh, &crate::Cli::command());
         assert!(script.starts_with("#compdef rcctl\n"));
         assert!(script.contains("':path:_rcctl_path'"));
         assert!(!script.contains("path:_default"), "clap's words changed");
         assert_eq!(script.matches(STATES).count(), 2);
+    }
+
+    #[test]
+    fn the_command_behind_it_is_offered_nowhere() {
+        for shell in [Shell::Bash, Shell::Zsh, Shell::Fish] {
+            let script = script(shell, &crate::Cli::command());
+            assert!(script.contains("status"), "{shell}");
+            assert!(!script.contains("The names below a path,"), "{shell}");
+            assert!(!script.contains(" paths completion"), "{shell}");
+        }
     }
 }

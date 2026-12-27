@@ -1,6 +1,6 @@
 [package]
 name = "rcd"
-version = "0.1.3"
+version = "0.1.4"
 edition = "2021"
 description = "one tree of facts about your machines: tmux, agents, worktrees, jobs"
 license = "MIT"

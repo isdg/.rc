@@ -73,12 +73,19 @@ fn kind_line(kind: &str, value: &Value) -> (String, String) {
     let count = |of: &dyn Fn(&Value) -> bool| {
         known.iter().filter(|item| of(item)).count()
     };
+    // by the order given, then any state it doesn't know
     let states = |order: &[&str]| {
+        let mut names = order.to_vec();
+        for state in known.iter().filter_map(|item| item["state"].as_str()) {
+            if !names.contains(&state) {
+                names.push(state);
+            }
+        }
         let part = |state: &&str| {
             let n = count(&|item| item["state"] == **state);
             (n > 0).then(|| format!("{n} {state}"))
         };
-        order.iter().filter_map(part).collect::<Vec<_>>()
+        names.iter().filter_map(part).collect::<Vec<_>>()
     };
     let listed = |fact: &'static str| {
         move |item: &Value| item[fact].as_array().is_some_and(|l| !l.is_empty())
@@ -100,10 +107,13 @@ fn kind_line(kind: &str, value: &Value) -> (String, String) {
         "job" => {
             let runs = |job: &Value| {
                 let state = job["state"].as_str().unwrap_or("");
-                state == "running" || state.starts_with("active")
+                state == "running" || state == "active (running)"
             };
-            let failed =
-                |job: &Value| job["last_exit"].as_i64().is_some_and(|c| c != 0);
+            let failed = |job: &Value| {
+                let state = job["state"].as_str().unwrap_or("");
+                state.starts_with("failed")
+                    || job["last_exit"].as_i64().is_some_and(|c| c != 0)
+            };
             vec![
                 format!("{} running", count(&runs)),
                 format!("{} failed", count(&failed)),
@@ -146,10 +156,13 @@ mod tests {
             "agent": {
                 "a-1": {"state": "idle"}, "a-2": {"state": "approve"},
                 "a-3": {"state": "idle"}, "b": {"error": "orchbus: boom"},
+                "a-4": {"state": "musing"},
             },
             "job": {
                 "x": {"state": "running", "last_exit": null},
                 "y": {"state": "not running", "last_exit": 1},
+                "t": {"state": "active (waiting)", "last_exit": null},
+                "u": {"state": "failed (failed)", "last_exit": null},
             },
             "later": {"z": {}},
             "machine": {"os": "Darwin 25", "user": "me", "boot": null},
@@ -167,12 +180,12 @@ mod tests {
         });
         let want = "\
 m   Darwin 25, up -
-  agent            3  1 approve, 2 idle, b: orchbus: boom
+  agent            4  1 approve, 2 idle, 1 musing, b: orchbus: boom
   session          2  1 attached
   server           2  a, b
   worktree         2  1 with agents, 1 dirty, 0 unpushed, 1 checked
   patch            -  run `pr` once
-  job              2  1 running, 1 failed
+  job              4  1 running, 2 failed
   machine             me, Darwin 25
   version             .rc 0.1, rcd -
   patch_listed        -
