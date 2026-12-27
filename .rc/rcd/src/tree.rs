@@ -92,6 +92,37 @@ impl Path {
     fn is_item(&self) -> bool {
         self.name.is_some() || self.fact.is_some()
     }
+
+    /// The path of an item with its machine named, `own` where it wasn't.
+    pub fn on(mut self, own: &str) -> Path {
+        if self.is_item() {
+            self.machine.get_or_insert_with(|| own.into());
+        }
+        self
+    }
+
+    /// Is `full`, the path of an item or a kind, at or below this one? One
+    /// without a machine covers all of them.
+    pub fn covers(&self, full: &str) -> bool {
+        let parts = [&self.machine, &self.kind, &self.name];
+        let full = full.splitn(3, '/').map(Some).chain([None; 3]);
+        let same = |(part, full): (&Option<String>, Option<&str>)| {
+            part.as_deref().is_none_or(|part| full == Some(part))
+        };
+        parts.into_iter().zip(full).all(same)
+    }
+
+    /// Is there anything it could lead to? An item may still come.
+    pub fn check(&self, tree: &Tree) -> Result<()> {
+        let Some(machine) = self.machine.as_deref() else { return Ok(()) };
+        let facts = facts(tree, machine)?;
+        match &self.kind {
+            Some(kind) if !facts.contains_key(kind) => {
+                missing(format!("{machine}/{kind}: no such kind"))
+            }
+            _ => Ok(()),
+        }
+    }
 }
 
 impl std::fmt::Display for Path {
@@ -276,6 +307,28 @@ mod tests {
         assert_eq!(there, Node::Fact(json!("running")));
         assert_eq!(state("version/rc"), Node::Fact(json!("0.1")));
         assert_eq!(state("sigma/patch_listed"), Node::Fact(json!(7)));
+    }
+
+    #[test]
+    fn a_path_covers_what_is_below_it() {
+        let all = ["m/agent/a-1", "m/agent/a-12", "n/agent/a-1", "m/version"];
+        for (text, covered) in [
+            ("", vec![0, 1, 2, 3]),
+            ("agent", vec![0, 1, 2]),
+            ("m", vec![0, 1, 3]),
+            ("m/agent", vec![0, 1]),
+            ("agent/a-1", vec![0]),
+            ("agent/a-1/state", vec![0]),
+            ("version/rc", vec![3]),
+        ] {
+            let path = path(text).on("m");
+            let got: Vec<usize> =
+                (0..4).filter(|i| path.covers(all[*i])).collect();
+            assert_eq!(got, covered, "{text}");
+        }
+        assert!(path("pi").check(&tree()).is_err());
+        assert!(path("omega/agnet").check(&tree()).is_err());
+        assert!(path("omega/agent/new-9").check(&tree()).is_ok());
     }
 
     #[test]

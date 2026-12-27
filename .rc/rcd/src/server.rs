@@ -18,6 +18,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::net::{UnixListener, UnixStream};
 use tokio::signal::unix::{signal, SignalKind};
+use tokio::sync::watch;
 
 /// What `sun_path` holds on macOS, the shorter of the two.
 const LONGEST: usize = 103;
@@ -178,38 +179,51 @@ fn body(node: Node, json: bool) -> (&'static str, String) {
 struct Under {
     #[serde(default)]
     under: String,
+    /// Also say when a scan ended, changes or none.
+    #[serde(default)]
+    scans: bool,
 }
 
 /// The present state as `added`, then `ready`, then every change, a JSON
 /// object a line.
 async fn events(
     State(keeper): State<Arc<Keeper>>,
-    Query(Under { under }): Query<Under>,
+    Query(Under { under, scans }): Query<Under>,
 ) -> Response {
+    let under = match Path::parse(&under) {
+        Ok(path) => path.on(&keeper.host),
+        Err(e) => return problem(StatusCode::NOT_FOUND, &e.to_string()),
+    };
     let mut current = keeper.subscribe();
     if current.wait_for(|s| s.ready()).await.is_err() {
         return problem(StatusCode::SERVICE_UNAVAILABLE, "stopping");
     }
-    let start = (current, View::new(&under), true);
-    let lines =
-        stream::unfold(start, |(mut current, mut view, first)| async move {
-            loop {
-                if !first {
-                    current.changed().await.ok()?;
-                }
-                let snapshot = current.borrow_and_update().clone();
-                let changes = view.update(&snapshot.tree);
-                let mut text: String =
-                    changes.iter().map(|c| format!("{c}\n")).collect();
-                if first {
-                    text.push_str("{\"change\":\"ready\"}\n");
-                }
-                if !text.is_empty() {
-                    let text = Ok::<_, std::convert::Infallible>(text);
-                    return Some((text, (current, view, false)));
-                }
+    if let Err(e) = under.check(&current.borrow().tree) {
+        return problem(StatusCode::NOT_FOUND, &e.to_string());
+    }
+    let start = (current, View::new(under), None);
+    type Reader = (watch::Receiver<Arc<Snapshot>>, View, Option<u64>);
+    let next = move |(mut current, mut view, last): Reader| async move {
+        loop {
+            if last.is_some() {
+                current.changed().await.ok()?;
             }
-        });
+            let snapshot = current.borrow_and_update().clone();
+            let changes = view.update(&snapshot.tree);
+            let mut text: String =
+                changes.iter().map(|c| format!("{c}\n")).collect();
+            if last.is_none() {
+                text.push_str("{\"change\":\"ready\"}\n");
+            } else if scans && last != Some(snapshot.scans) {
+                text.push_str("{\"change\":\"scan\"}\n");
+            }
+            if !text.is_empty() {
+                let text = Ok::<_, std::convert::Infallible>(text);
+                return Some((text, (current, view, Some(snapshot.scans))));
+            }
+        }
+    };
+    let lines = stream::unfold(start, next);
     let headers =
         [(header::SERVER, NAME), (header::CONTENT_TYPE, "application/jsonl")];
     (headers, Body::from_stream(lines)).into_response()

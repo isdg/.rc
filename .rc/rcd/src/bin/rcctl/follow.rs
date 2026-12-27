@@ -3,13 +3,12 @@
 use crate::print::{self, plain};
 use anyhow::{bail, Result};
 use rcd::client::{self, Down, Events};
-use rcd::keeper::scan_pause;
 use rcd::tree::{Object, Path};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::process::ExitCode;
 use std::time::Duration;
-use tokio::time::{sleep, timeout_at, Instant};
+use tokio::time::{sleep, timeout, timeout_at, Instant};
 
 /// What `timeout(1)` exits with.
 const TIMED_OUT: u8 = 124;
@@ -21,7 +20,7 @@ const APPEARS: Duration = Duration::from_secs(30);
 const RETURNS: Duration = Duration::from_secs(20);
 
 pub async fn watch(under: &str, json: bool) -> Result<ExitCode> {
-    let mut events = client::events(under).await?;
+    let mut events = client::events(under, false).await?;
     let mut known: HashMap<String, Object> = HashMap::new();
     let mut ready = false;
     while let Some(change) = events.next().await? {
@@ -37,13 +36,17 @@ pub async fn watch(under: &str, json: bool) -> Result<ExitCode> {
         match change["change"].as_str().unwrap_or("") {
             "ready" => ready = true,
             _ if !ready => {}
-            "changed" => {
+            "changed" if change["value"]["error"].is_null() => {
                 let new = known.get(&path);
                 let facts = moved(&old.unwrap_or_default(), new);
                 print::text(&format!("changed  {path}  {facts}\n"))?;
             }
             "failed" => {
                 let error = plain(&change["error"]);
+                print::text(&format!("failed   {path}  {error}\n"))?;
+            }
+            _ if change["value"]["error"].is_string() => {
+                let error = plain(&change["value"]["error"]);
                 print::text(&format!("failed   {path}  {error}\n"))?;
             }
             other => print::text(&format!("{other:7}  {path}\n"))?,
@@ -82,8 +85,8 @@ struct Item {
     not: Vec<String>,
     seen: bool,
     pid: Option<u64>,
-    /// Since when the condition holds, and the value it holds with.
-    holds: Option<(Instant, String)>,
+    /// The value the condition holds with, and the scans it has held for.
+    holds: Option<(String, u32)>,
 }
 
 impl Item {
@@ -95,7 +98,7 @@ impl Item {
         }
     }
 
-    fn take(&mut self, facts: &Object, now: Instant) -> Result<()> {
+    fn take(&mut self, facts: &Object) -> Result<()> {
         self.seen = true;
         let pid = facts.get("pid").and_then(Value::as_u64);
         // unknown at first is no other process
@@ -111,8 +114,8 @@ impl Item {
         let value = plain(value);
         self.holds = match self.wanted(&value) {
             true => {
-                let since = self.holds.take().map_or(now, |(since, _)| since);
-                Some((since, value))
+                let scans = self.holds.take().map_or(0, |(_, scans)| scans);
+                Some((value, scans))
             }
             false => None,
         };
@@ -123,50 +126,61 @@ impl Item {
 /// Wait until the condition has held for a second scan: agents pause between
 /// steps, and a pause is not the end.
 pub async fn wait(wait: Wait) -> Result<ExitCode> {
-    let Wait { path, values, not, timeout } = wait;
-    let shown = path.to_string();
+    let (shown, limit) = (wait.path.to_string(), wait.timeout);
+    match timeout(limit, until(wait)).await {
+        Ok(value) => {
+            let value = value.map_err(|e| e.context(shown))?;
+            print::text(&format!("{value}\n"))?;
+            Ok(ExitCode::SUCCESS)
+        }
+        Err(_) => {
+            eprintln!("rcctl: {shown}: gave up after {limit:?}");
+            Ok(ExitCode::from(TIMED_OUT))
+        }
+    }
+}
+
+async fn until(Wait { path, values, not, .. }: Wait) -> Result<String> {
     let fact = path.fact.clone().unwrap_or_else(|| "state".into());
     let item = Path { fact: None, ..path }.to_string();
     let mut state =
         Item { fact, values, not, seen: false, pid: None, holds: None };
     let start = Instant::now();
-    let steady = scan_pause() + scan_pause() / 5;
-    let mut events = client::events(&item).await?;
+    let mut events = client::events(&item, true).await?;
+    // told by this rcd: one that restarted starts over
+    let mut present = false;
     loop {
-        let mut until = start + timeout;
-        if !state.seen {
-            until = until.min(start + APPEARS);
-        }
-        if let Some((since, _)) = &state.holds {
-            until = until.min(*since + steady);
-        }
-        let Ok(change) = timeout_at(until, events.next()).await else {
-            let now = Instant::now();
-            if let Some((_, value)) =
-                state.holds.as_ref().filter(|(since, _)| now >= *since + steady)
-            {
-                print::text(&format!("{value}\n"))?;
-                return Ok(ExitCode::SUCCESS);
-            }
-            if now >= start + timeout {
-                eprintln!("rcctl: {shown}: gave up after {timeout:?}");
-                return Ok(ExitCode::from(TIMED_OUT));
-            }
-            bail!("{shown}: not there after {APPEARS:?}");
+        let next = match state.seen {
+            true => events.next().await,
+            false => match timeout_at(start + APPEARS, events.next()).await {
+                Ok(next) => next,
+                Err(_) => bail!("not there after {APPEARS:?}"),
+            },
         };
-        let Some(change) = change? else {
+        let Some(change) = next? else {
             events = again(&item).await?;
+            present = false;
             continue;
         };
-        if change["path"] != item.as_str() {
-            continue;
-        }
-        match (change["change"].as_str(), change["value"].as_object()) {
-            (Some("removed"), _) => bail!("{shown}: gone"),
-            (_, Some(facts)) if !facts.contains_key("error") => state
-                .take(facts, Instant::now())
-                .map_err(|e| e.context(shown.clone()))?,
-            _ => {}
+        match change["change"].as_str().unwrap_or("") {
+            "ready" if state.seen && !present => bail!("gone"),
+            "scan" => {
+                if let Some((value, scans)) = &mut state.holds {
+                    *scans += 1;
+                    if *scans >= 2 {
+                        return Ok(value.clone());
+                    }
+                }
+            }
+            _ if change["path"] != item.as_str() => {}
+            "removed" => bail!("gone"),
+            _ => match change["value"].as_object() {
+                Some(facts) if !facts.contains_key("error") => {
+                    present = true;
+                    state.take(facts)?;
+                }
+                _ => {}
+            },
         }
     }
 }
@@ -174,7 +188,7 @@ pub async fn wait(wait: Wait) -> Result<ExitCode> {
 async fn again(under: &str) -> Result<Events> {
     let start = Instant::now();
     loop {
-        match client::events(under).await {
+        match client::events(under, true).await {
             Err(e) if e.is::<Down>() && start.elapsed() < RETURNS => {
                 sleep(Duration::from_millis(500)).await;
             }
@@ -220,26 +234,26 @@ mod tests {
     }
 
     #[test]
-    fn a_condition_holds_from_its_first_match() {
-        let (mut i, t) = (item(&[], &["running"]), Instant::now());
-        let later = t + Duration::from_secs(3);
-        i.take(&facts("running", json!(1)), t).unwrap();
+    fn a_condition_holds_whatever_value_it_holds_with() {
+        let mut i = item(&[], &["running"]);
+        i.take(&facts("running", json!(1))).unwrap();
         assert!(i.holds.is_none());
-        i.take(&facts("idle", json!(1)), t).unwrap();
-        i.take(&facts("approve", json!(1)), later).unwrap();
-        assert_eq!(i.holds, Some((t, "approve".into())), "still not running");
-        i.take(&facts("running", json!(1)), later).unwrap();
+        i.take(&facts("idle", json!(1))).unwrap();
+        i.holds.as_mut().unwrap().1 = 1;
+        i.take(&facts("approve", json!(1))).unwrap();
+        assert_eq!(i.holds, Some(("approve".into(), 1)), "still not running");
+        i.take(&facts("running", json!(1))).unwrap();
         assert!(i.holds.is_none(), "it was only a pause");
     }
 
     #[test]
     fn another_process_is_another_agent() {
-        let (mut i, t) = (item(&["idle"], &[]), Instant::now());
-        i.take(&facts("running", Value::Null), t).unwrap();
-        i.take(&facts("running", json!(7)), t).unwrap();
-        i.take(&facts("running", Value::Null), t).unwrap();
-        i.take(&facts("running", json!(7)), t).unwrap();
-        assert!(i.take(&facts("idle", json!(8)), t).is_err());
+        let mut i = item(&["idle"], &[]);
+        i.take(&facts("running", Value::Null)).unwrap();
+        i.take(&facts("running", json!(7))).unwrap();
+        i.take(&facts("running", Value::Null)).unwrap();
+        i.take(&facts("running", json!(7))).unwrap();
+        assert!(i.take(&facts("idle", json!(8))).is_err());
     }
 
     #[test]

@@ -1,27 +1,20 @@
 //! What changed between two looks at the tree, for `/v1/event`.
 
-use crate::tree::{Object, Tree};
+use crate::tree::{Object, Path, Tree};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
 /// One reader's picture of the part of the tree it asked for.
 #[derive(Default)]
 pub struct View {
-    under: String,
+    under: Path,
     items: BTreeMap<String, Value>,
     errors: BTreeMap<String, String>,
 }
 
 impl View {
-    /// `under` is a path; empty for everything.
-    pub fn new(under: &str) -> View {
-        View { under: under.trim_matches('/').into(), ..View::default() }
-    }
-
-    fn covers(&self, path: &str) -> bool {
-        let rest = path.strip_prefix(&self.under);
-        self.under.is_empty()
-            || rest.is_some_and(|r| r.is_empty() || r.starts_with('/'))
+    pub fn new(under: Path) -> View {
+        View { under, ..View::default() }
     }
 
     /// Move on to `tree`, telling the difference. A kind that fails keeps its
@@ -40,7 +33,7 @@ impl View {
                             let path = o.shift_remove("path");
                             let path = path.unwrap_or_default();
                             let path = path.as_str().unwrap_or_default();
-                            if self.covers(path) {
+                            if self.under.covers(path) {
                                 items.insert(path.into(), Value::Object(o));
                             }
                         }
@@ -52,9 +45,8 @@ impl View {
                         });
                         let mine = mine.map(|(p, v)| (p.clone(), v.clone()));
                         items.extend(mine);
-                        if self.covers(&prefix)
-                            || self.under.starts_with(&slash)
-                        {
+                        let kind = Path { name: None, ..self.under.clone() };
+                        if kind.covers(&prefix) {
                             errors.insert(prefix, e.clone());
                         }
                     }
@@ -104,6 +96,10 @@ mod tests {
     use super::*;
     use crate::tree::Facts;
 
+    fn view(under: &str) -> View {
+        View::new(Path::parse(under).unwrap().on("m"))
+    }
+
     fn tree(agents: Result<Value, String>) -> Tree {
         let version = Ok(json!({"rc": "1"}));
         let facts = Facts::from([
@@ -124,7 +120,7 @@ mod tests {
 
     #[test]
     fn a_reader_hears_only_what_changed() {
-        let mut view = View::new("");
+        let mut view = view("");
         let one = tree(Ok(json!({"a-1": {"state": "idle"}})));
         assert_eq!(
             told(&view.update(&one)),
@@ -149,14 +145,15 @@ mod tests {
     #[test]
     fn a_reader_hears_only_what_it_asked_for() {
         let agents = tree(Ok(json!({"a-1": {}, "a-12": {}})));
-        for (under, count) in
-            [("m/agent/a-1", 1), ("/m/agent/", 2), ("m", 4), ("n", 0)]
-        {
-            assert_eq!(
-                View::new(under).update(&agents).len(),
-                count,
-                "{under}"
-            );
+        for (under, count) in [
+            ("m/agent/a-1", 1),
+            ("/m/agent/", 2),
+            ("m", 4),
+            ("n", 0),
+            ("agent", 2),
+            ("agent/a-1", 1),
+        ] {
+            assert_eq!(view(under).update(&agents).len(), count, "{under}");
         }
     }
 
@@ -164,7 +161,7 @@ mod tests {
     fn a_failure_is_told_once_and_removes_nothing() {
         let good = tree(Ok(json!({"a-1": {}})));
         for under in ["m/agent", "m/agent/a-1"] {
-            let mut view = View::new(under);
+            let mut view = view(under);
             view.update(&good);
             let bad = tree(Err("no tmux".into()));
             let changes = view.update(&bad);
@@ -183,7 +180,7 @@ mod tests {
                 Facts::from([("worktree".into(), Ok(w))]),
             )])
         };
-        let mut view = View::new("");
+        let mut view = view("");
         view.update(&at(Value::Null, 0));
         assert_eq!(view.update(&at(json!(5), 0)).len(), 1, "first look");
         assert!(view.update(&at(json!(65), 0)).is_empty());

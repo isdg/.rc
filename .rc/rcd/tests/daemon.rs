@@ -50,6 +50,7 @@ fn agent(home: &Home, state: &str) {
         "orchbus",
         "read state < \"$HOME/state\"
         [ \"$state\" = none ] && echo '[]' && exit
+        [ \"$state\" = fail ] && echo boom >&2 && exit 1
         n=$(($(cat \"$HOME/n\" 2>/dev/null) + 1)); echo $n > \"$HOME/n\"
         mark=$([ $((n % 2)) = 0 ] && echo ◐ || echo ◑)
         echo '[{\"pane\":\"%0\",\"state\":\"'$state'\",\"agent\":\"CC\",
@@ -172,4 +173,82 @@ fn wait_ends_when_the_agent_stops_running() {
     let gone = gone.wait_with_output().unwrap();
     assert_eq!(gone.status.code(), Some(1));
     assert_eq!(text(&gone.stderr), "rcctl: box/agent/a-0: gone\n");
+}
+
+#[test]
+fn watch_reads_a_path_as_ls_does() {
+    let home = Home::new("paths");
+    agent(&home, "idle");
+    let _rcd = Daemon::start(&home);
+    for (path, count) in
+        [("", 6), ("agent", 1), ("agent/a-0", 1), ("box/agent", 1)]
+    {
+        let mut watch = home.command(env!("CARGO_BIN_EXE_rcctl"));
+        watch.args(["watch", path, "-o", "json"]).stdout(Stdio::piped());
+        let mut watch = Daemon(watch.spawn().unwrap());
+        let lines = BufReader::new(watch.0.stdout.take().unwrap()).lines();
+        let first = lines.map(|l| l.unwrap());
+        let first = first.take_while(|l| !l.contains("ready")).count();
+        assert!(first >= count, "{path}: {first}");
+    }
+    for path in ["nonsense", "box/agnet", "pi/agent"] {
+        let out = home.rcctl(&["watch", path]);
+        assert!(!out.status.success(), "{path}");
+        assert!(text(&out.stderr).contains("no such"), "{path}");
+    }
+}
+
+#[test]
+fn a_scan_that_fails_once_is_not_the_end() {
+    let home = Home::new("once");
+    agent(&home, "running");
+    let _rcd = Daemon::start(&home);
+    let mut wait = home.command(env!("CARGO_BIN_EXE_rcctl"));
+    wait.args(["wait", "agent/a-0", "idle", "--timeout", "20s"]);
+    let wait = wait.stdout(Stdio::piped()).stderr(Stdio::piped());
+    let wait = wait.spawn().unwrap();
+    std::thread::sleep(Duration::from_millis(700));
+    set(&home, "fail");
+    std::thread::sleep(Duration::from_millis(1300));
+    let agents = home.rcctl(&["ls", "agent"]);
+    let shown = text(&agents.stdout);
+    assert!(shown.contains("orchbus: boom"), "{shown}");
+    assert!(shown.contains("a-0  "), "what was known stays: {shown}");
+    set(&home, "idle");
+    let done = wait.wait_with_output().unwrap();
+    assert_eq!(text(&done.stdout), "idle\n", "{}", text(&done.stderr));
+}
+
+#[test]
+fn wait_notices_what_left_while_rcd_was_away() {
+    let home = Home::new("away");
+    agent(&home, "running");
+    let mut rcd = Daemon::start(&home);
+    let mut wait = home.command(env!("CARGO_BIN_EXE_rcctl"));
+    wait.args(["wait", "agent/a-0", "idle", "--timeout", "20s"])
+        .stderr(Stdio::piped());
+    let wait = wait.spawn().unwrap();
+    std::thread::sleep(Duration::from_millis(700));
+    rcd.signal("TERM");
+    set(&home, "none");
+    let _rcd = Daemon::start(&home);
+    let done = wait.wait_with_output().unwrap();
+    assert_eq!(done.status.code(), Some(1));
+    assert_eq!(text(&done.stderr), "rcctl: box/agent/a-0: gone\n");
+}
+
+#[test]
+fn a_crashed_agent_is_gone_though_its_pane_stays() {
+    let home = Home::new("crash");
+    agent(&home, "running");
+    home.tmux("a", &["set-option", "-g", "remain-on-exit", "on"]);
+    let _rcd = Daemon::start(&home);
+    let mut wait = home.command(env!("CARGO_BIN_EXE_rcctl"));
+    wait.args(["wait", "agent/a-0", "--not", "running", "--timeout", "20s"]);
+    let wait = wait.stderr(Stdio::piped()).spawn().unwrap();
+    std::thread::sleep(Duration::from_millis(700));
+    home.tmux("a", &["respawn-pane", "-k", "-t", "%0", "exit 1"]);
+    let done = wait.wait_with_output().unwrap();
+    assert_eq!(done.status.code(), Some(1));
+    assert_eq!(text(&done.stderr), "rcctl: box/agent/a-0: gone\n");
 }

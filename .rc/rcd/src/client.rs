@@ -63,9 +63,11 @@ pub struct Events {
     lines: VecDeque<String>,
 }
 
-pub async fn events(under: &str) -> Result<Events> {
+/// With `scans`, also when each scan ended.
+pub async fn events(under: &str, scans: bool) -> Result<Events> {
     let under = encoded(under);
-    let answer = ask(&format!("/v1/event?under={under}"), false).await?;
+    let target = format!("/v1/event?under={under}&scans={scans}");
+    let answer = ask(&target, false).await?;
     let body = answer.into_body();
     Ok(Events { body, partial: Vec::new(), lines: VecDeque::new() })
 }

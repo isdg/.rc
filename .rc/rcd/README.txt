@@ -62,8 +62,8 @@ rcd runs in the foreground: let launchd or systemd start it at login and keep
 it running. It
 
   - scans tmux and the agents every 5 seconds, as long as a tmux server runs;
-    asks Claude Code every 30 seconds, and looks at jobs and at worktrees with
-    an agent every minute
+    asks Claude Code and lists worktrees every 30; reads jobs every minute,
+    and checks worktrees where an agent was busy, others every 10 minutes
   - sends a notification when an agent has waited for you for a scan, unless
     you are looking at its pane
   - listens on ~/.local/state/rcd/rcd.sock, for your user only
@@ -87,7 +87,8 @@ Plain HTTP, the path in the URL:
     GET /v1/HOST/agent/lab-120/state  text, or JSON if you accept only that
     GET /v1/event?under=HOST/agent    a JSON object a line: what is there as
                                       `added`, then `ready`, then `added`,
-                                      `changed`, `removed` and `failed`
+                                      `changed`, `removed` and `failed`;
+                                      &scans=true adds a `scan` after each
 
   - `Age` says how old an answer is, `Cache-Control: no-cache` asks for a new
     scan (rcctl --fresh).
@@ -116,7 +117,7 @@ KINDS
   - Times are Unix seconds, shown as an age in a table. What is not known is
     null, `-` in a table.
   - What could not be read is an item with an `error`, and rcctl then exits
-    with 1: a gap never looks like nothing.
+    with 1: a gap never looks like nothing. rcd keeps what it knew beside it.
   - `dirty` and `unpushed` are counted where an agent works, and everywhere
     with --fresh: git reads the whole checkout for it.
   - The notes vault, $PALACE_DIR or else `plc config`, is never read.

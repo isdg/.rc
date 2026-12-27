@@ -11,6 +11,7 @@ use rcd::{collect, machine, patch, status, tmux};
 use serde_json::Value;
 use std::process::ExitCode;
 use std::time::Duration;
+use tokio::time::timeout;
 
 /// Read one tree of facts about your machines: tmux sessions, agents,
 /// worktrees, patches, jobs.
@@ -261,11 +262,17 @@ fn collected() -> Result<[Object; 3]> {
     Ok([servers, sessions, agents])
 }
 
+const STARTING: Duration = Duration::from_millis(500);
+
 async fn status_lines(long: bool) -> Result<ExitCode> {
     let mut lines = Vec::new();
     let kept = match client::is_local() {
         true => None,
-        false => match kept().await {
+        // one that is only starting must not hold up a new shell
+        false => match timeout(STARTING, kept())
+            .await
+            .unwrap_or_else(|_| Err(anyhow::anyhow!("starting")))
+        {
             Err(e) if e.is::<Down>() => {
                 lines.push("rcd\tnot running".to_string());
                 None
