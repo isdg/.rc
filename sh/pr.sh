@@ -4,8 +4,9 @@
 # so they live here.
 #
 #   pr.sh list [QUALIFIER...]    one row per open PR involving me; with no
-#                                qualifier, also saves each row's repo and state
-#                                cell to ~/.cache/zsh/pr for the banner
+#                                qualifier, also saves each row's repo, number,
+#                                title, branch and state cell to
+#                                ~/.cache/zsh/pr for rcctl
 #   pr.sh merge REPO NUMBER      confirm, then `gh pr merge --merge`, with the
 #                                PR's title and description as the message
 #
@@ -19,7 +20,8 @@ set -u
 QUERY='query($q: String!) {
   search(query: $q, type: ISSUE, first: 100) {
     nodes { ... on PullRequest {
-      number title isDraft updatedAt mergeable reviewDecision
+      number title headRefName isDraft updatedAt mergeable
+      reviewDecision
       author { login }
       repository { name nameWithOwner }
       commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
@@ -45,7 +47,8 @@ def age:
     else "\($s / 86400 | floor)d" end;
 .data.search.nodes[]
 | [.repository.nameWithOwner, .number, cell,
-   "\(.repository.name)#\(.number)", .title, .author.login, age]
+   "\(.repository.name)#\(.number)", .title, .author.login, age,
+   .headRefName]
 | @tsv'
 
 list() {
@@ -53,7 +56,7 @@ list() {
   rows=$(gh api graphql -f query="$QUERY" \
     -f q="is:pr is:open involves:@me sort:updated-desc $*" --jq "$JQ") \
     || return
-  # an unfiltered list is the whole picture: the banner's pr line reads it
+  # an unfiltered list is the whole picture: rcctl reads it
   (( $# )) || save "$rows"
   [[ -n $rows ]] || return 0
   printf '%s\n' "$rows" | awk -F'\t' -v OFS='\t' '
@@ -71,7 +74,9 @@ save() {
   local dir="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
   mkdir -p "$dir" || return 0
   printf '%s\n' "$1" \
-    | awk -F'\t' 'NF { gsub(/\033\[[0-9;]*m/, "", $3); print $1 "\t" $3 }' \
+    | awk -F'\t' -v OFS='\t' 'NF {
+        gsub(/\033\[[0-9;]*m/, "", $3); print $1, $2, $5, $8, $3
+      }' \
     > "$dir/pr.$$" && mv -f "$dir/pr.$$" "$dir/pr"
 }
 
