@@ -3,7 +3,7 @@
 
 use crate::collect::{self, home, now, told, Told};
 use crate::tree::{Object, Tree, KINDS};
-use crate::{agent, job, machine, notify, worktree};
+use crate::{agent, job, machine, notify, tmux, worktree};
 use anyhow::Result;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -30,6 +30,8 @@ const IDLE: u64 = 600;
 pub struct Snapshot {
     pub tree: Tree,
     pub at: BTreeMap<String, u64>,
+    /// How many scans have ended.
+    pub scans: u64,
 }
 
 impl Snapshot {
@@ -154,24 +156,35 @@ impl Keeper {
         self.scanning.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// Without tmux there is no one to look at the names.
     fn ask_claude(&self) {
-        if crate::tmux::live().is_empty() {
-            return;
-        }
         let sessions = agent::claude_sessions();
         self.slow().claude = sessions;
     }
 
     fn scan(&self) -> notify::Scan {
         let mut slow = self.slow();
+        let before = self.current.borrow().clone();
+        let before = |kind: &str| {
+            let own = before.tree.get(&self.host);
+            match own.and_then(|facts| facts.get(kind)) {
+                Some(Ok(Value::Object(items))) => items.clone(),
+                _ => Object::new(),
+            }
+        };
         let panes = collect::panes(true);
         let mut agents = panes.agents;
         if let (Ok(agents), Ok(servers)) = (&mut agents, &panes.servers) {
             agent::add_pids(agents, servers);
             agent::add_claude(agents, &slow.claude, &home());
         }
-        let dirs = collect::dirs(&panes.servers, &agents);
+        if let Ok(agents) = &mut agents {
+            keep_unread(agents, &before("agent"));
+        }
+        let mut dirs = collect::dirs(&panes.servers, &agents);
+        let unread = |s: &tmux::Server| s.facts.contains_key("error");
+        if panes.servers.iter().flatten().any(unread) {
+            dirs.extend(slow.listed.iter().flat_map(|(of, _)| of.clone()));
+        }
         let known = slow.listed.take().filter(|(of, _)| *of == dirs);
         let listed = match known {
             Some((_, listed)) => Ok(listed),
@@ -191,12 +204,17 @@ impl Keeper {
         }
         let focused = panes.servers.iter().flatten();
         let scan = notify::Scan::new(&agents, focused);
-        self.publish(collect::servers(&panes.servers));
+        let mut servers = collect::servers(&panes.servers);
+        if let (_, Ok(Value::Object(sessions))) = &mut servers[1] {
+            keep_unread(sessions, &before("session"));
+        }
+        self.publish(servers);
         self.publish(collect::patches(&home()));
         self.publish([
             ("agent".into(), told(agents)),
             ("worktree".into(), told(found)),
         ]);
+        self.current.send_modify(|s| Arc::make_mut(s).scans += 1);
         scan
     }
 
@@ -239,6 +257,23 @@ impl Keeper {
     }
 }
 
+/// Unreadable is not gone: beside the error of a server, or of Claude Code's
+/// background agents, stay the items it had `before`.
+fn keep_unread(items: &mut Object, before: &Object) {
+    let failed = |(name, item): (&String, &Value)| {
+        (!item["error"].is_null()).then(|| name.clone())
+    };
+    let failed: Vec<String> = items.iter().filter_map(failed).collect();
+    let of = |item: &Value, name: &String| {
+        item["server"] == name.as_str() || item["kind"] == name.as_str()
+    };
+    for (name, item) in before {
+        if item["error"].is_null() && failed.iter().any(|f| of(item, f)) {
+            items.entry(name).or_insert_with(|| item.clone());
+        }
+    }
+}
+
 /// The worktrees an agent is doing something in.
 fn busy(worktrees: &Result<Object>, agents: &Result<Object>) -> Vec<String> {
     let (Ok(worktrees), Ok(agents)) = (worktrees, agents) else {
@@ -259,6 +294,23 @@ fn busy(worktrees: &Result<Object>, agents: &Result<Object>) -> Vec<String> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_server_unread_once_keeps_its_items() {
+        let object = |v: Value| v.as_object().unwrap().clone();
+        let before = object(json!({
+            "a-1": {"server": "a", "state": "idle", "kind": null},
+            "b-1": {"server": "b", "state": "idle", "kind": null},
+            "77": {"server": null, "kind": "background"},
+            "old": {"error": "no"},
+        }));
+        let mut now = object(json!({"a": {"error": "orchbus: no"}}));
+        keep_unread(&mut now, &before);
+        assert_eq!(now.keys().collect::<Vec<_>>(), ["a", "a-1"], "b-1 is gone");
+        let mut now = object(json!({"background": {"error": "claude: no"}}));
+        keep_unread(&mut now, &before);
+        assert_eq!(now.keys().collect::<Vec<_>>(), ["background", "77"]);
+    }
 
     #[test]
     fn a_worktree_is_busy_while_an_agent_there_is() {
