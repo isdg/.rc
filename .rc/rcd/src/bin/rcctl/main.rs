@@ -1,6 +1,8 @@
 //! rcctl: read the tree.
 
+mod completion;
 mod follow;
+mod overview;
 mod print;
 
 use anyhow::{bail, Result};
@@ -28,7 +30,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// List what a path holds; the machines without one
+    /// List what a path holds; without one, what there is to look at
     Ls {
         #[arg(default_value = "")]
         path: String,
@@ -72,6 +74,12 @@ enum Command {
     },
     /// Print the versions of .rc and of this program
     Version,
+    /// The names below a path, for the shell's completion
+    #[command(hide = true)]
+    Paths {
+        #[arg(default_value = "")]
+        path: String,
+    },
     /// Print a shell's completion script
     Completion { shell: clap_complete::Shell },
 }
@@ -129,11 +137,9 @@ async fn run(command: Command) -> Result<ExitCode> {
         }
         Command::Status { form } => status_lines(form == Form::Long).await,
         Command::Version => version().await,
+        Command::Paths { path } => paths(&path).await,
         Command::Completion { shell } => {
-            let mut out = Vec::new();
-            let command = &mut Cli::command();
-            clap_complete::generate(shell, command, "rcctl", &mut out);
-            print::text(&String::from_utf8_lossy(&out))?;
+            print::text(&completion::script(shell, &mut Cli::command()))?;
             Ok(ExitCode::SUCCESS)
         }
     }
@@ -190,12 +196,10 @@ fn whole(objects: &[Object]) -> ExitCode {
 }
 
 async fn ls(path: &Path, how: &How) -> Result<ExitCode> {
-    let machines = Path { kind: Some("machine".into()), ..Path::default() };
-    let path = match (path == &Path::default(), how.output) {
-        (true, None) => &machines,
-        _ => path,
-    };
     let node = node(path, how.fresh).await?;
+    if let (None, None, Node::One(object)) = (&path.kind, how.output, &node) {
+        return overview(path, object);
+    }
     let code = match &node {
         Node::Many(objects) => whole(objects),
         _ => ExitCode::SUCCESS,
@@ -213,6 +217,78 @@ async fn ls(path: &Path, how: &How) -> Result<ExitCode> {
         Node::Fact(_) => print::text(&format!("{path}\n"))?,
     }
     Ok(code)
+}
+
+/// Every kind of each machine, or of the one named.
+fn overview(path: &Path, object: &Object) -> Result<ExitCode> {
+    let machines: Vec<(&String, &Object)> = match &path.machine {
+        Some(host) => vec![(host, object)],
+        None => {
+            let kinds = |(host, v)| Some((host, Value::as_object(v)?));
+            object.iter().filter_map(kinds).collect()
+        }
+    };
+    let texts = machines.iter().map(|(host, o)| overview::machine(host, o));
+    print::text(&texts.collect::<Vec<_>>().join("\n"))?;
+    let failed = |value: &Value| {
+        let items = value.as_object().into_iter().flatten();
+        value.get("error").is_some()
+            || items.into_iter().any(|(_, item)| item.get("error").is_some())
+    };
+    let gap = machines.iter().any(|(_, kinds)| kinds.values().any(failed));
+    Ok(if gap { ExitCode::FAILURE } else { ExitCode::SUCCESS })
+}
+
+/// One name a line, a slash behind one that holds more, then a tab and a few
+/// words on it.
+async fn paths(text: &str) -> Result<ExitCode> {
+    let path = Path::parse(text)?;
+    let mut lines = Vec::new();
+    let mut line = |name: &str, about: &str| {
+        lines.push(format!("{name}\t{about}\n"));
+    };
+    match (&path.kind, &path.machine) {
+        (None, machine) => {
+            for (kind, about) in overview::KINDS {
+                let end = if kind == "patch_listed" { "" } else { "/" };
+                line(&format!("{kind}{end}"), about);
+            }
+            if machine.is_none() {
+                line(&format!("{}/", machine::host()), "this machine");
+            }
+        }
+        (Some(kind), _) if path.fact.is_none() => {
+            let on = match is_list(&path) && path.name.is_none() {
+                true => path.clone(),
+                false => {
+                    let own = Some(machine::host());
+                    Path {
+                        machine: path.machine.clone().or(own),
+                        ..path.clone()
+                    }
+                }
+            };
+            match node(&on, false).await? {
+                Node::Many(items) => {
+                    for item in &items {
+                        let full = item["path"].as_str().unwrap_or_default();
+                        let name = full.rsplit('/').next().unwrap_or_default();
+                        let about = overview::about(kind, item);
+                        line(&format!("{name}/"), &about);
+                    }
+                }
+                Node::One(object) => {
+                    for (fact, value) in &object {
+                        line(fact, &print::plain(value));
+                    }
+                }
+                Node::Fact(_) => {}
+            }
+        }
+        _ => {}
+    }
+    print::text(&lines.concat())?;
+    Ok(ExitCode::SUCCESS)
 }
 
 async fn cat(text: &str, how: &How) -> Result<ExitCode> {

@@ -37,6 +37,33 @@ fn servers_and_sessions_are_the_live_ones() {
 }
 
 #[test]
+fn each_level_shows_the_way_to_the_next() {
+    let home = Home::local("levels");
+    home.tmux("a", &["new-session", "-d", "-s", "rc/main"]);
+    let shown = |args: &[&str]| text(&home.rcctl(args).stdout);
+    let top = shown(&["ls"]);
+    assert!(top.starts_with("box   "), "{top}");
+    for kind in rcd::tree::KINDS {
+        assert!(top.contains(&format!("\n  {kind} ")), "{kind}: {top}");
+    }
+    assert!(top.contains("server           1  a\n"), "{top}");
+    assert_eq!(shown(&["ls", "box"]), top);
+    assert!(shown(&["ls", "machine"]).starts_with("MACHINE"));
+
+    let names = |path: &str| -> Vec<String> {
+        let lines = shown(&["paths", path]);
+        let name = |l: &str| l.split('\t').next().unwrap().to_string();
+        lines.lines().map(name).collect()
+    };
+    assert!(names("").contains(&"box/".to_string()));
+    assert!(names("box/").contains(&"session/".to_string()));
+    assert_eq!(names("session/"), ["a-0/"]);
+    assert!(names("session/a-0/").contains(&"client".to_string()));
+    assert_eq!(names("version/"), ["rc", "origin", "rcd"]);
+    assert!(names("session/a-0/name/").is_empty());
+}
+
+#[test]
 fn nothing_running_is_empty_not_an_error() {
     let home = Home::local("none");
     for kind in ["server", "session", "agent", "worktree", "patch", "job"] {

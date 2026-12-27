@@ -30,7 +30,7 @@ rcctl reads what these tell it, each needed only for its own part:
 USE
 -------------------------------------------------------------------------------
 
-    > rcctl ls                       # machines
+    > rcctl ls                       # what there is: every kind, how many
     > rcctl ls agent                 # a table, one row each
     > rcctl cat agent/lab-120        # every fact about one
     > rcctl cat agent/lab-120/state  # one fact
@@ -45,7 +45,8 @@ USE
 `-o json` prints JSON instead, with the full path of each item.
 
 A path is [machine/]kind[/name[/fact]], every name singular. Without a
-machine, a list covers all machines and a single item is on this one.
+machine, a list covers all machines and a single item is on this one. In
+zsh, Tab completes it level by level, from what is there right now.
 
 `wait` wants a value to hold for a second scan, about 5 seconds: agents pause
 between steps. It prints the value it ended on, and exits with
