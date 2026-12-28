@@ -91,8 +91,11 @@ the steps its lock needs once per Mac.
 LAYOUT
 -------------------------------------------------------------------------------
 
-    .rc/            install scripts (boot.sh, lib.sh, modules registry
-                    + one folder with a module.sh per tool)
+    .rc/            what the setup itself runs on: install scripts
+                    (boot.sh, lib.sh, modules registry + one folder with a
+                    module.sh per tool), and rcd/, which keeps this
+                    machine's tmux sessions, agents, worktrees and jobs as
+                    one tree; `rc` reads it
     zsh/            .zshrc loader + rc.d/ fragments (NN-name.zsh), isg theme
     vim/            .vimrc loader + rc.d/ fragments, color schemes, coc
     nvim/           init.lua loader + rc.d/ fragments (NN-name.lua), lua/
@@ -135,9 +138,6 @@ LAYOUT
     postfix/        name pools: machine/ for hostnames (isg-<os>-<name>,
                     picked once into ~/.config/isg/postfix), git/ for
                     worktrees; the other lists are candidates
-    rcd/            systemd unit for rcd, which serves this machine's tmux
-                    sessions, agents, worktrees and jobs as one tree; `rc`
-                    reads it (https://github.com/isdg/rcd)
     sh/             standalone scripts (theme toggle, ghostty padding)
     manuals/        command and tool reference sheets (*.txt)
     misc/           task log, worktree manifest, inventories

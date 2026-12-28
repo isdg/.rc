@@ -50,6 +50,6 @@ ensure_no_rcd() {
 if [ "$(_rcd_mode)" = local ]; then
     hook stop_rcd ensure_no_rcd
 else
-    link rcd/rcd.service "$RCD_UNIT"
+    link .rc/rcd/rcd.service "$RCD_UNIT"
     hook start_rcd ensure_rcd_runs
 fi

@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 # Component: rcd — this machine as one tree of facts (shared)
 #
-# Clones the rcd repo if needed and installs rcd and rcctl via cargo into
+# Installs rcd and rcctl from the source beside this file via cargo into
 # ~/.cargo/bin. rcd runs under launchd (darwin/launchd) or systemd
-# (rcd/rcd.service); the banner's log lines and the rc alias read rcctl.
+# (rcd.service); the banner's log lines and the rc alias read rcctl.
 
-RCD_REPO="https://github.com/isdg/rcd.git"
-RCD_SRC="$HOME/rcd"
+RCD_SRC="$RC_BOOT/rcd"
 
 ensure_rcd() {
     echo "[STEP] Verifying rcd..."
@@ -41,22 +40,11 @@ install_rcd() {
         return 0
     fi
 
-    if [ ! -d "$RCD_SRC/.git" ]; then
-        echo "[INFO] Cloning rcd into $RCD_SRC..."
-        git clone "$RCD_REPO" "$RCD_SRC" || {
-            echo "[WARN] git clone failed — skipping rcd."
-            return 0
-        }
-    else
-        echo "[INFO] rcd source present at $RCD_SRC — pulling latest..."
-        git -C "$RCD_SRC" pull --ff-only ||
-            echo "[WARN] git pull rcd failed — building it as it is."
-    fi
-
     _export_buildable_sdk
 
     echo "[INFO] cargo install --path $RCD_SRC..."
-    if cargo install --path "$RCD_SRC"; then
+    # --locked: a rewritten Cargo.lock would leave this checkout dirty
+    if cargo install --locked --path "$RCD_SRC"; then
         echo "[OK] rcd and rcctl installed to ~/.cargo/bin"
         _restart_rcd
     else

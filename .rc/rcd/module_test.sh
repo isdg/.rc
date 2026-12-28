@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Runs the rcd module as on Debian, in a throwaway HOME, with systemctl
-# stubbed to remember whether rcd.service runs, and the install left out.
+# Runs the rcd module as on Debian, in a throwaway HOME, with cargo stubbed
+# and systemctl stubbed to remember whether rcd.service runs.
 set -uo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -31,11 +31,12 @@ case "\$*" in
 esac
 EOF
 sed -i.bak 's/\*enable --now\*/*\\ enable\\ --now*/' "$tmp/bin/systemctl"
-chmod +x "$tmp/bin/systemctl"
+printf '#!/bin/sh\necho "cargo $*" >> "%s"\n' "$tmp/calls" > "$tmp/bin/cargo"
+chmod +x "$tmp/bin/systemctl" "$tmp/bin/cargo"
 PATH="$tmp/bin:$PATH"
 unit="$tmp/home/.config/systemd/user/rcd.service"
 
-run() { # install|ensure; its output lands in $tmp/out
+run() { # install|ensure [function to call after]; output in $tmp/out
     : > "$tmp/calls"
     (
         HOME="$tmp/home" DOTFILES_DIR="$repo" RC_BOOT="$repo/.rc"
@@ -44,7 +45,7 @@ run() { # install|ensure; its output lands in $tmp/out
         RC_OS=debian RC_MODE="$1"
         step() { :; }
         source "$here/module.sh"
-        [ "${2:-}" != restart ] || _restart_rcd
+        [ $# -lt 2 ] || "$2"
         echo "failures=$RC_FAILURES"
     ) > "$tmp/out" 2>&1
 }
@@ -56,6 +57,10 @@ check "the daemon mode links and starts the unit" test -L "$unit"
 check "...which runs" test -e "$tmp/active"
 run ensure
 check "...and passes ensure" said '^failures=0$'
+run install install_rcd
+check "built from this checkout, its lock file kept" \
+    grep -qxF "cargo install --locked --path $repo/.rc/rcd" "$tmp/calls"
+check "...and started again" grep -q try-restart "$tmp/calls"
 rm "$tmp/active"
 run ensure
 check "ensure fails when it does not run" said '^failures=1$'
@@ -64,7 +69,7 @@ run install
 echo 'local ' > "$tmp/home/.config/isg/rcd"
 run ensure
 check "local: ensure fails while it is there" said '^failures=1$'
-run install restart
+run install _restart_rcd
 check "local: stopped" no test -e "$tmp/active"
 check "...unlinked" no test -L "$unit"
 check "...and not started by a reinstall" no grep -q restart "$tmp/calls"

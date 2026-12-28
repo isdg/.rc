@@ -533,7 +533,7 @@ info_origin() {
     return 0
 }
 
-# tmux, agents and open PRs, as rcctl tells them (https://github.com/isdg/rcd).
+# tmux, agents and open PRs, as rcctl tells them (.rc/rcd).
 # Skipped when no log is shown: a scan takes about 40 ms, half a startup.
 log_status() {
     local -a mode=( ${=BANNER_MODE:-tiny nomascot nologs} )

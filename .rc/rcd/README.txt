@@ -1,9 +1,10 @@
 RCD
 ===
 
-One tree of facts about your machines: which tmux sessions run, which coding
-agents wait for you, where work is not committed or pushed, which background
-jobs failed. Every fact has a path, and you read it with rcctl:
+The part of .rc that keeps running: one tree of facts about this machine.
+Which tmux sessions run, which coding agents wait for you, where work is not
+committed or pushed, which background jobs failed. Every fact has a path, and
+you read it with rcctl:
 
     > rcctl cat agent/lab-120/state
     approve
@@ -17,7 +18,12 @@ read: nothing here answers or approves an agent.
 INSTALL
 -------------------------------------------------------------------------------
 
-    > cargo install --path .
+boot.sh builds it at level 3 and has launchd or systemd run it. By hand,
+after a change here:
+
+    > cargo install --locked --path ~/.rc/.rc/rcd
+    > launchctl kickstart -k "gui/$(id -u)/com.local.rcd"   # Darwin
+    > systemctl --user restart rcd                          # Linux
 
 rcctl reads what these tell it, each needed only for its own part:
 

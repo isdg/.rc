@@ -67,6 +67,8 @@ bootstrap; this file holds the rules for changing them.
   file) and registered in `.rc/modules` at the lowest level it
   fits: 1 downloads nothing, 2 adds static binaries, 3 adds runtimes,
   plugins and GUI apps.
+- `.rc/` is the setup itself, not a config: the installers, and `.rc/rcd`,
+  the Rust daemon behind `rc` and the banner.
 - Shell, tmux, vim and nvim behaviour goes in a numbered `rc.d/NN-name`
   fragment, enabled with `fragment` in its module.
 - Packages go in `darwin/Brewfile` under their level with a why-comment, and
@@ -86,7 +88,7 @@ bootstrap; this file holds the rules for changing them.
 ## Tests
 
 - Tests are `*_test.sh` beside their subject. Run the matching one after a
-  change, and add one for new logic.
+  change, and add one for new logic. rcd's are `cargo test` in `.rc/rcd`.
 
 ## Tool rules
 
