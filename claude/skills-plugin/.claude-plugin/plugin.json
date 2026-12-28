@@ -1,6 +1,6 @@
 {
   "name": "isg-skills",
-  "version": "0.18.3",
+  "version": "0.18.4",
   "description": "Personal agent skills, maintained locally in .rc.",
   "author": {
     "name": "Isai Gordeev"

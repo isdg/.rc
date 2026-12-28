@@ -103,7 +103,7 @@ def check(block: str, width: int) -> list[str]:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("file", nargs="?", default="-")
-    ap.add_argument("--width", type=int, default=100)
+    ap.add_argument("--width", type=int, default=80)
     args = ap.parse_args()
     if args.file == "-":
         text = sys.stdin.read()

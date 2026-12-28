@@ -41,8 +41,9 @@ Examples of each are in [SHAPES.md](SHAPES.md).
 - **Single-width glyphs only:** `─ │ ┌ ┐ └ ┘ ├ ┤ ┬ ┴ ┼`, `═ ║ ╔ ╗ ╚ ╝`,
   `─► ◄─ ▼ ▲ → ←`. No emoji, ✅ ❌ ⚠ ✔ or CJK, no tabs: they shift every
   column after them. Status is text: `OK`, `FAIL`, `!`, `(R1)`.
-- **Width:** at most 100 columns in chat, 80 in a file committed to a
-  repo. Too wide means split it into views; don't squeeze it.
+- **Width:** at most 80 columns, in chat as in files: the terminal
+  wraps a wider line and breaks the picture. Too wide means stack it
+  vertically or split it into views; don't squeeze it.
 - **Label every arrow** with the call, protocol or payload, and every
   boundary (process, pod, machine, network hop). Use `──►` for a call and
   `══►` for a stream or socket; add a one-line legend for any other style.
@@ -66,7 +67,7 @@ Examples of each are in [SHAPES.md](SHAPES.md).
 ## Check before sending
 
 Write the draft to a scratch file and run the checker next to this file:
-`python3 <skill dir>/check.py <draft>` (add `--width 80` for repo files).
+`python3 <skill dir>/check.py <draft>`.
 It flags drifted box edges, wide glyphs, tabs and long lines; fix them
 and re-run until it prints nothing. About a third of past boxed schemas
 shipped with a right edge one column off.
