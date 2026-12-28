@@ -61,6 +61,22 @@ run install install_rcd
 check "built from this checkout, its lock file kept" \
     grep -qxF "cargo install --locked --path $repo/.rc/rcd" "$tmp/calls"
 check "...and started again" grep -q try-restart "$tmp/calls"
+
+programs() { # version: what rcd and rcctl say they are
+    local bin
+    for bin in rcd rcctl; do
+        printf '#!/bin/sh\necho "%s %s"\n' "$bin" "$1" > "$tmp/bin/$bin"
+        chmod +x "$tmp/bin/$bin"
+    done
+}
+programs "$(cat "$repo/VERSION")"
+run ensure ensure_rcd
+check "ensure passes with this checkout's build" no said '^\[FAIL\]'
+programs 0.0.1
+run ensure ensure_rcd
+check "...and fails when a build left the old one" \
+    said '^\[FAIL\] rcd was built from .rc 0.0.1'
+
 rm "$tmp/active"
 run ensure
 check "ensure fails when it does not run" said '^failures=1$'

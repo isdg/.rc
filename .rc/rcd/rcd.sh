@@ -9,12 +9,20 @@ RCD_SRC="$RC_BOOT/rcd"
 
 ensure_rcd() {
     echo "[STEP] Verifying rcd..."
-    local bin status=0
+    local bin built want status=0
+    want="$(cat "$DOTFILES_DIR/VERSION")"
     for bin in rcd rcctl; do
-        if command -v "$bin" >/dev/null 2>&1; then
-            echo "[OK] $bin installed ($(command -v "$bin"))"
-        else
+        if ! command -v "$bin" >/dev/null 2>&1; then
             echo "[FAIL] $bin not found on PATH (expected ~/.cargo/bin/$bin)"
+            status=1
+            continue
+        fi
+        built="$("$bin" --version)"
+        if [ "${built##* }" = "$want" ]; then
+            echo "[OK] $bin $want installed ($(command -v "$bin"))"
+        else
+            echo "[FAIL] $bin was built from .rc ${built##* }, this is $want" \
+                "(boot.sh builds it; by hand: .rc/rcd/README.txt)"
             status=1
         fi
     done
