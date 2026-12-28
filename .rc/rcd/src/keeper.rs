@@ -140,7 +140,7 @@ impl Keeper {
     /// Read the version again: a merge shows at the next request.
     pub fn read_version(&self) {
         let mut version = machine::version(&home());
-        version["rcd"] = env!("CARGO_PKG_VERSION").into();
+        version["rcd"] = env!("RC_VERSION").into();
         self.publish([("version".into(), Ok(version))]);
     }
 

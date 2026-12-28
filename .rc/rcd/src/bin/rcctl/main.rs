@@ -22,7 +22,11 @@ use tokio::time::timeout;
 /// all of them and a single item is on this one. Kinds: version, machine,
 /// server, session, agent, worktree, patch, patch_listed, job.
 #[derive(Parser)]
-#[command(name = "rcctl", version, arg_required_else_help = true)]
+#[command(
+    name = "rcctl",
+    version = env!("RC_VERSION"),
+    arg_required_else_help = true
+)]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -167,7 +171,7 @@ async fn node(path: &Path, fresh: bool) -> Result<Node> {
         return Ok(tree::get(&Tree::from([(own.clone(), facts)]), path, &own)?);
     }
     let answer = client::get(&path.to_string(), fresh).await?;
-    let own = concat!("rcd/", env!("CARGO_PKG_VERSION"));
+    let own = concat!("rcd/", env!("RC_VERSION"));
     if answer.server != own {
         eprintln!(
             "rcctl: {} answered, this is {own}: restart it",
@@ -386,7 +390,7 @@ async fn version() -> Result<ExitCode> {
         Some(there) if there != here => format!(" (origin/main {there})"),
         _ => String::new(),
     };
-    let own = env!("CARGO_PKG_VERSION");
+    let own = env!("RC_VERSION");
     print::text(&format!(".rc    {here}{origin}\nrcctl  {own}\n"))?;
     if !client::is_local() {
         let path = format!("{}/version/rcd", machine::host());

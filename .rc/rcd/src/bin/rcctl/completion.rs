@@ -30,7 +30,7 @@ pub fn script(shell: Shell, command: &Command) -> String {
     // clap offers hidden commands all the same
     let shown = command.get_subcommands().filter(|c| !c.is_hide_set());
     let mut command = Command::new("rcctl")
-        .version(env!("CARGO_PKG_VERSION"))
+        .version(env!("RC_VERSION"))
         .subcommands(shown.cloned());
     let mut out = Vec::new();
     clap_complete::generate(shell, &mut command, "rcctl", &mut out);

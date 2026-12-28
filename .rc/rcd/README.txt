@@ -25,6 +25,9 @@ after a change here:
     > launchctl kickstart -k "gui/$(id -u)/com.local.rcd"   # Darwin
     > systemctl --user restart rcd                          # Linux
 
+It carries the VERSION of the .rc it was built from, so `rcctl version` shows
+when the one that runs is older than the checkout.
+
 rcctl reads what these tell it, each needed only for its own part:
 
     tmux        servers and sessions

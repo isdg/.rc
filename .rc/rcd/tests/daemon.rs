@@ -117,7 +117,7 @@ fn plain_http_serves_the_tree() {
     let list: Value = serde_json::from_str(&list).unwrap();
     assert_eq!(list[0]["path"], "box/session/a-0");
     let code = ["-o", "/dev/null", "-w", "%{http_code} %header{server}"];
-    let version = concat!(" rcd/", env!("CARGO_PKG_VERSION"));
+    let version = concat!(" rcd/", env!("RC_VERSION"));
     for (path, status) in
         [("box/session/a-9", "404"), ("pi", "404"), ("box/version", "200")]
     {

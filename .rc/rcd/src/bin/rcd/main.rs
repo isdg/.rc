@@ -7,7 +7,7 @@ use std::process::ExitCode;
 /// Serve this machine's tree on ~/.local/state/rcd/rcd.sock, in the
 /// foreground. Read it with rcctl.
 #[derive(Parser)]
-#[command(name = "rcd", version)]
+#[command(name = "rcd", version = env!("RC_VERSION"))]
 struct Cli {}
 
 #[tokio::main(worker_threads = 2)]

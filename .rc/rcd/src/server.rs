@@ -100,7 +100,7 @@ fn problem(status: StatusCode, text: &str) -> Response {
     (status, [(header::SERVER, NAME)], format!("{text}\n")).into_response()
 }
 
-const NAME: &str = concat!("rcd/", env!("CARGO_PKG_VERSION"));
+const NAME: &str = concat!("rcd/", env!("RC_VERSION"));
 
 async fn all(keeper: State<Arc<Keeper>>, headers: HeaderMap) -> Response {
     one(keeper, extract::Path(String::new()), headers).await
