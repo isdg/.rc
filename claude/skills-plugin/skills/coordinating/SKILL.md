@@ -16,9 +16,10 @@ coordinator, and coordinates its own workers once the user has said yes.
   Unless they asked for workers, offer in one line.
 - **Whoever launches owns.** You brief the worker, check its proof, send it
   the fixes and report the result. Never edit what a worker owns.
-- **Keep your context for the user.** Hand out anything that means reading a
-  diff or running checks, commits included. Do it yourself only when the
-  brief would take longer.
+- **Hand out almost everything,** commits included. Keep the conversation,
+  the decisions, the briefs and the final check. Do a task yourself only if
+  the request alone shows it is tiny, such as a one-line fix. Judge before
+  opening the work: once you have read it, doing it always looks quicker.
 - **tmux for work the user may want to enter.** Such a task gets a session
   of its own. Closed chores, such as committing finished work, and read-only
   research go to subagents, with no offer first. Tasks that share files or
