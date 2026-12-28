@@ -29,6 +29,10 @@ impl Home {
         home.stub("orchbus", "echo '[]'");
         home.stub("claude", "echo '[]'");
         home.stub("plc", "echo \"$HOME/notes\"");
+        // the notifiers of both systems: never the user's screen
+        for name in ["osascript", "notify-send"] {
+            home.stub(name, "echo \"$@\" >> \"$HOME/told\"");
+        }
         home
     }
 

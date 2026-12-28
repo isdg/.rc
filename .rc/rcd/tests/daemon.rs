@@ -193,6 +193,16 @@ fn an_agent_that_cannot_be_read_has_not_stopped() {
 }
 
 #[test]
+fn an_agent_that_waited_before_rcd_is_announced_once() {
+    let home = Home::new("told");
+    agent(&home, "approve");
+    let _rcd = Daemon::start(&home);
+    std::thread::sleep(Duration::from_secs(3));
+    let told = std::fs::read_to_string(home.dir.join("told")).unwrap();
+    assert_eq!(told.matches("Work waits for you").count(), 1, "{told}");
+}
+
+#[test]
 fn watch_reads_a_path_as_ls_does() {
     let home = Home::new("paths");
     agent(&home, "idle");

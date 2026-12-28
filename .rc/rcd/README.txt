@@ -77,7 +77,7 @@ it running. It
     asks Claude Code and lists worktrees every 30; reads jobs every minute,
     and checks worktrees where an agent was busy, others every 10 minutes
   - sends a notification when an agent has waited for you for a scan, unless
-    you are looking at its pane
+    you are looking at its pane; those that waited when rcd started share one
   - listens on ~/.local/state/rcd/rcd.sock, for your user only
 
 A machine that can't have it does without: rcctl then collects what you ask

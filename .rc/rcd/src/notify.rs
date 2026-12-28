@@ -64,21 +64,19 @@ impl Scan {
 #[derive(Default)]
 pub struct Waiting {
     known: HashMap<String, (Ask, bool)>,
-    started: bool,
 }
 
 impl Waiting {
     pub fn update(&mut self, scan: &Scan) {
-        for ask in self.due(scan) {
-            // no notifier is no reason to stop watching
-            if let Err(e) = send(&ask) {
-                eprintln!("rcd: notification: {e:#}");
-            }
+        let Some((title, text)) = words(&self.due(scan)) else { return };
+        // no notifier is no reason to stop watching
+        if let Err(e) = send(&title, &text) {
+            eprintln!("rcd: notification: {e:#}");
         }
     }
 
     /// The asks seen a second time: one answered at once is no news, nor is
-    /// one from before rcd started or on the pane you are looking at.
+    /// one on the pane you are looking at.
     fn due(&mut self, scan: &Scan) -> Vec<Ask> {
         let Some(asking) = &scan.asking else {
             return Vec::new();
@@ -93,30 +91,48 @@ impl Waiting {
                     }
                     true
                 }
-                _ => !self.started,
+                _ => false,
             };
             known.insert(name.clone(), (ask.clone(), told));
         }
         self.known = known;
-        self.started = true;
         due
     }
 }
 
+/// A title and a text for all that is due: when rcd starts, that is whoever
+/// waited already, and one notification each would bury you.
+fn words(due: &[Ask]) -> Option<(String, String)> {
+    match due {
+        [] => None,
+        [ask] => {
+            let who =
+                if ask.topic.is_empty() { "An agent" } else { &ask.topic };
+            Some((format!("{who} waits for you"), ask.question.clone()))
+        }
+        many => {
+            let mut topics: Vec<&str> =
+                many.iter().map(|ask| ask.topic.as_str()).collect();
+            topics.retain(|topic| !topic.is_empty());
+            topics.sort();
+            let title = format!("{} agents wait for you", many.len());
+            Some((title, topics.join(", ")))
+        }
+    }
+}
+
 /// Passed as arguments, never as part of a script: the words are an agent's.
-fn send(ask: &Ask) -> Result<()> {
-    let title = if ask.topic.is_empty() { "An agent" } else { &ask.topic };
-    let title = format!("{title} waits for you");
+fn send(title: &str, text: &str) -> Result<()> {
     let mut cmd = if cfg!(target_os = "macos") {
         let mut c = Command::new("osascript");
         c.args(["-e", "on run {said, called}"])
             .args(["-e", "display notification said with title called"])
             .args(["-e", "end run", "--"]);
-        c.args([&ask.question, &title]);
+        c.args([text, title]);
         c
     } else {
         let mut c = Command::new("notify-send");
-        c.args(["--app-name=rcd", "--", &title, &ask.question]);
+        c.args(["--app-name=rcd", "--", title, text]);
         c
     };
     match crate::run::output(&mut cmd) {
@@ -184,9 +200,20 @@ mod tests {
     }
 
     #[test]
-    fn an_ask_from_before_the_start_is_no_news() {
+    fn who_waited_before_the_start_is_told_once() {
         let ask = ("approve", 5, "");
-        assert_eq!(told(&[ask, ask, ask]), [0, 0, 0]);
+        assert_eq!(told(&[ask, ask, ask]), [0, 1, 0]);
+        let ask = |topic: &str| Ask {
+            id: String::new(),
+            topic: topic.into(),
+            question: "Which?".into(),
+        };
+        let said = |due: &[Ask]| words(due).map(|(t, q)| format!("{t}: {q}"));
+        assert_eq!(said(&[]), None);
+        let one = said(&[ask("Plan")]);
+        assert_eq!(one.unwrap(), "Plan waits for you: Which?");
+        let all = said(&[ask("Plan"), ask(""), ask("Build")]);
+        assert_eq!(all.unwrap(), "3 agents wait for you: Build, Plan");
     }
 
     #[test]
