@@ -327,7 +327,7 @@ banner_render() {
         if (( nomascot || ${mode[(Ie)tiny]} || ${mode[(Ie)mini]} )); then
             if (( nomascot )); then
                 # the prompt's directory colour (isg.zsh-theme), so it
-                # follows tt; root's is its caret
+                # follows tc; root's is its caret
                 head='$_' mascot='%B%F{blue}$_%f%b'
                 _banner_is_root && head='#_' mascot='%B%F{red}#_%f%b'
             else

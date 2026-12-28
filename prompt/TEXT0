@@ -99,7 +99,7 @@ Link the config into your home:
 THEME
 -------------------------------------------------------------------------------
 
-.tigrc sources theme-active.tigrc, a symlink that `tt` flips:
+.tigrc sources theme-active.tigrc, a symlink that `tc` flips:
 
     dark    color24 (#005f87)   one selection blue for the whole UI
     light   ANSI blue           tig's default

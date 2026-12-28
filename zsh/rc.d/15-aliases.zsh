@@ -30,7 +30,7 @@ alias s='rcs'  # state, status: the banner with its logs
 (( $+commands[rcctl] )) && alias rc='rcctl' || alias rc='rcs'
 alias os='orchbus'   # cockpit for triaging Claude Code sessions
 # oui tints its heatmaps for the terminal's background. The mode file is
-# read at each run, not at startup, so tt needs no new shell.
+# read at each run, not at startup, so tc needs no new shell.
 oui() {
   local mode=light file="${XDG_CONFIG_HOME:-$HOME/.config}/isg/theme"
   [[ -r $file ]] && mode="$(<$file)"
@@ -38,8 +38,8 @@ oui() {
 }
 ost() { oui stat "$@"; }  # oui's recorded tests, as pst is plc stat
 # toggle light/dark, and list each app's switch
-alias tt='bash "${ISGRC:-$HOME/.rc}/sh/toggle_theme.sh"'
-alias ttd='tt'  # its old name, when tt alone kept the list back
+alias tc='bash "${ISGRC:-$HOME/.rc}/sh/toggle_theme.sh"'
+alias ttd='tc'  # an older name
 alias wx='bash "${ISGRC:-$HOME/.rc}/sh/padding.sh" x'  # ghostty padding-x
 alias wy='bash "${ISGRC:-$HOME/.rc}/sh/padding.sh" y'  # ghostty padding-y
 alias rcversion='bash "${ISGRC:-$HOME/.rc}/sh/rcversion.sh"'
