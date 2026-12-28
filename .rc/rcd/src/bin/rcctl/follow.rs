@@ -83,23 +83,26 @@ struct Item {
     fact: String,
     values: Vec<String>,
     not: Vec<String>,
-    seen: bool,
+    /// The fact as last read; none before the item is there.
+    last: Option<String>,
     pid: Option<u64>,
     /// The value the condition holds with, and the scans it has held for.
     holds: Option<(String, u32)>,
 }
 
 impl Item {
-    fn wanted(&self, value: &str) -> bool {
-        let among = |list: &[String]| list.iter().any(|v| v == value);
+    fn wanted(&self, value: &Value) -> bool {
+        let text = plain(value);
+        let among = |list: &[String]| list.contains(&text);
+        // an agent that can't be read may still be running
+        let known = !value.is_null() && value != "unknown";
         match self.not.is_empty() {
             true => among(&self.values),
-            false => !among(&self.not),
+            false => known && !among(&self.not),
         }
     }
 
     fn take(&mut self, facts: &Object) -> Result<()> {
-        self.seen = true;
         let pid = facts.get("pid").and_then(Value::as_u64);
         // unknown at first is no other process
         if let (Some(old), Some(new)) = (self.pid, pid) {
@@ -111,14 +114,14 @@ impl Item {
         let Some(value) = facts.get(&self.fact) else {
             bail!("no such fact: {}", self.fact);
         };
-        let value = plain(value);
-        self.holds = match self.wanted(&value) {
+        self.holds = match self.wanted(value) {
             true => {
                 let scans = self.holds.take().map_or(0, |(_, scans)| scans);
-                Some((value, scans))
+                Some((plain(value), scans))
             }
             false => None,
         };
+        self.last = Some(plain(value));
         Ok(())
     }
 }
@@ -126,31 +129,36 @@ impl Item {
 /// Wait until the condition has held for a second scan: agents pause between
 /// steps, and a pause is not the end.
 pub async fn wait(wait: Wait) -> Result<ExitCode> {
-    let (shown, limit) = (wait.path.to_string(), wait.timeout);
-    match timeout(limit, until(wait)).await {
+    let Wait { path, values, not, timeout: limit } = wait;
+    let shown = path.to_string();
+    let fact = path.fact.clone().unwrap_or_else(|| "state".into());
+    let item = Path { fact: None, ..path }.to_string();
+    let mut state =
+        Item { fact, values, not, last: None, pid: None, holds: None };
+    match timeout(limit, until(&item, &mut state)).await {
         Ok(value) => {
             let value = value.map_err(|e| e.context(shown))?;
             print::text(&format!("{value}\n"))?;
             Ok(ExitCode::SUCCESS)
         }
         Err(_) => {
-            eprintln!("rcctl: {shown}: gave up after {limit:?}");
+            let last = match state.last {
+                Some(value) => format!("{} is {value}", state.fact),
+                None => "it is not there".into(),
+            };
+            eprintln!("rcctl: {shown}: gave up after {limit:?}, {last}");
             Ok(ExitCode::from(TIMED_OUT))
         }
     }
 }
 
-async fn until(Wait { path, values, not, .. }: Wait) -> Result<String> {
-    let fact = path.fact.clone().unwrap_or_else(|| "state".into());
-    let item = Path { fact: None, ..path }.to_string();
-    let mut state =
-        Item { fact, values, not, seen: false, pid: None, holds: None };
+async fn until(item: &str, state: &mut Item) -> Result<String> {
     let start = Instant::now();
-    let mut events = client::events(&item, true).await?;
+    let mut events = client::events(item, true).await?;
     // told by this rcd: one that restarted starts over
     let mut present = false;
     loop {
-        let next = match state.seen {
+        let next = match state.last.is_some() {
             true => events.next().await,
             false => match timeout_at(start + APPEARS, events.next()).await {
                 Ok(next) => next,
@@ -158,13 +166,13 @@ async fn until(Wait { path, values, not, .. }: Wait) -> Result<String> {
             },
         };
         let Some(change) = next? else {
-            events = again(&item).await?;
+            events = again(item).await?;
             present = false;
             continue;
         };
         match change["change"].as_str().unwrap_or("") {
             // it left while rcd was away
-            "scan" if state.seen && !present => bail!("gone"),
+            "scan" if state.last.is_some() && !present => bail!("gone"),
             "scan" => {
                 if let Some((value, scans)) = &mut state.holds {
                     *scans += 1;
@@ -173,7 +181,7 @@ async fn until(Wait { path, values, not, .. }: Wait) -> Result<String> {
                     }
                 }
             }
-            _ if change["path"] != item.as_str() => {}
+            _ if change["path"] != item => {}
             "removed" => bail!("gone"),
             _ => match change["value"].as_object() {
                 Some(facts) if !facts.contains_key("error") => {
@@ -223,7 +231,7 @@ mod tests {
             fact: "state".into(),
             values: owned(values),
             not: owned(not),
-            seen: false,
+            last: None,
             pid: None,
             holds: None,
         }
@@ -245,6 +253,21 @@ mod tests {
         assert_eq!(i.holds, Some(("approve".into(), 1)), "still not running");
         i.take(&facts("running", json!(1))).unwrap();
         assert!(i.holds.is_none(), "it was only a pause");
+    }
+
+    #[test]
+    fn what_is_not_known_is_no_other_value() {
+        let mut i = item(&[], &["running"]);
+        for unread in [json!("unknown"), Value::Null] {
+            let facts = json!({"state": unread});
+            i.take(facts.as_object().unwrap()).unwrap();
+            assert!(i.holds.is_none(), "{unread}");
+        }
+        i.take(&facts("", json!(1))).unwrap();
+        assert!(i.holds.is_some(), "empty is a value");
+        let mut i = item(&["unknown"], &[]);
+        i.take(&facts("unknown", json!(1))).unwrap();
+        assert!(i.holds.is_some(), "unless it is what you wait for");
     }
 
     #[test]

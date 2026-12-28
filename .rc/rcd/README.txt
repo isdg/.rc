@@ -58,11 +58,13 @@ machine, a list covers all machines and a single item is on this one. In
 zsh, Tab completes it level by level, from what is there right now.
 
 `wait` wants a value to hold for a second scan, about 5 seconds: agents pause
-between steps. It prints the value it ended on, and exits with
+between steps. `--not` wants another value that is known: an agent that reads
+`unknown` may well be running. It prints the value it ended on, and exits with
 
     0      it holds
     1      the item is gone, or another process took its place
-    124    time is up, 10 minutes unless --timeout says otherwise
+    124    time is up, 10 minutes unless --timeout says otherwise; the last
+           value is in the message
 
 -------------------------------------------------------------------------------
 THE DAEMON

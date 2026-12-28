@@ -64,7 +64,7 @@ enum Command {
         path: String,
         #[arg(required_unless_present = "not", conflicts_with = "not")]
         value: Vec<String>,
-        /// Wait until it has any other value
+        /// Wait until it has any other value that is known
         #[arg(long, value_name = "VALUE")]
         not: Vec<String>,
         /// Give up after this long: 90s, 10m, 2h

@@ -181,6 +181,18 @@ fn wait_ends_when_the_agent_stops_running() {
 }
 
 #[test]
+fn an_agent_that_cannot_be_read_has_not_stopped() {
+    let home = Home::new("unread");
+    agent(&home, "unknown");
+    let _rcd = Daemon::start(&home);
+    let args = ["wait", "agent/a-0", "--not", "running", "--timeout", "2s"];
+    let done = home.rcctl(&args);
+    assert_eq!(done.status.code(), Some(124), "{}", text(&done.stdout));
+    let said = text(&done.stderr);
+    assert!(said.ends_with("gave up after 2s, state is unknown\n"), "{said}");
+}
+
+#[test]
 fn watch_reads_a_path_as_ls_does() {
     let home = Home::new("paths");
     agent(&home, "idle");
