@@ -4,8 +4,9 @@ mod common;
 
 use common::Home;
 use serde_json::Value;
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Write};
 use std::os::unix::fs::PermissionsExt;
+use std::os::unix::net::UnixListener;
 use std::process::{Child, Stdio};
 use std::time::{Duration, Instant};
 
@@ -200,6 +201,37 @@ fn an_agent_that_waited_before_rcd_is_announced_once() {
     std::thread::sleep(Duration::from_secs(3));
     let told = std::fs::read_to_string(home.dir.join("told")).unwrap();
     assert_eq!(told.matches("Work waits for you").count(), 1, "{told}");
+}
+
+#[test]
+fn an_rcd_that_fell_behind_does_not_pass_for_current() {
+    let home = Home::new("late");
+    let dir = home.dir.join(".local/state/rcd");
+    std::fs::create_dir_all(&dir).unwrap();
+    let socket = UnixListener::bind(dir.join("rcd.sock")).unwrap();
+    let answers = |age: &'static str, args: &[&str], times: usize| {
+        std::thread::scope(|s| {
+            s.spawn(|| {
+                for _ in 0..times {
+                    let (mut io, _) = socket.accept().unwrap();
+                    let lines = BufReader::new(io.try_clone().unwrap()).lines();
+                    lines.map_while(Result::ok).find(|l| l.is_empty());
+                    let version = env!("RC_VERSION");
+                    let head = format!("server: rcd/{version}\r\nage: {age}");
+                    let length = "content-length: 2\r\nconnection: close";
+                    let ok = "HTTP/1.1 200 OK";
+                    write!(io, "{ok}\r\n{head}\r\n{length}\r\n\r\n[]").unwrap();
+                }
+            });
+            home.rcctl(args)
+        })
+    };
+    let said = answers("300", &["ls", "agent"], 1);
+    assert_eq!(text(&said.stderr), "rcctl: from 5m ago, rcd is behind\n");
+    let said = answers("300", &["status"], 3);
+    assert_eq!(text(&said.stdout), "rcd\tfrom 5m ago, rcd is behind\n");
+    let said = answers("60", &["ls", "agent"], 1);
+    assert_eq!(text(&said.stderr), "", "a slow kind is no late one");
 }
 
 #[test]

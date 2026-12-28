@@ -178,6 +178,9 @@ async fn node(path: &Path, fresh: bool) -> Result<Node> {
             answer.server
         );
     }
+    if let Some(late) = answer.late() {
+        eprintln!("rcctl: {late}");
+    }
     Ok(match answer.value {
         value if path.fact.is_some() => Node::Fact(value),
         Value::Array(all) => {
@@ -312,19 +315,22 @@ async fn cat(text: &str, how: &How) -> Result<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
-/// The servers, sessions and agents by name, as rcd keeps them.
-async fn kept() -> Result<[Object; 3]> {
+/// The servers, sessions and agents by name, as rcd keeps them, and whether
+/// they are late.
+async fn kept() -> Result<([Object; 3], Option<String>)> {
     let host = machine::host();
+    let mut late = None;
     let mut kinds = <[Object; 3]>::default();
     for (all, kind) in kinds.iter_mut().zip(["server", "session", "agent"]) {
         let answer = client::get(&format!("{host}/{kind}"), false).await?;
+        late = late.or(answer.late());
         for item in answer.value.as_array().into_iter().flatten() {
             let path = item["path"].as_str().unwrap_or_default();
             let name = path.rsplit('/').next().unwrap_or_default();
             all.insert(name.into(), item.clone());
         }
     }
-    Ok(kinds)
+    Ok((kinds, late))
 }
 
 /// The same, collected here; without tmux or orchbus there is nothing to say.
@@ -363,7 +369,10 @@ async fn status_lines(long: bool) -> Result<ExitCode> {
                 lines.push(format!("rcd\t{e:#}"));
                 None
             }
-            kept => Some(kept?),
+            Ok((kept, late)) => {
+                lines.extend(late.map(|late| format!("rcd\t{late}")));
+                Some(kept)
+            }
         },
     };
     let [servers, sessions, agents] = match kept {

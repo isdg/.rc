@@ -98,12 +98,18 @@ fn kind_line(kind: &str, value: &Value) -> (String, String) {
         "patch" => states(&rcd::patch::STATES.map(|(_, state)| state)),
         "session" => vec![format!("{} attached", count(&listed("client")))],
         "server" => items.keys().cloned().collect(),
-        "worktree" => vec![
-            format!("{} with agents", count(&listed("agent"))),
-            format!("{} dirty", count(&some("dirty"))),
-            format!("{} unpushed", count(&some("unpushed"))),
-            format!("{} checked", count(&|w| !w["checked"].is_null())),
-        ],
+        "worktree" => {
+            let checked = known.iter().filter_map(|w| w["checked"].as_u64());
+            let oldest = checked.clone().min().map_or(String::new(), |at| {
+                format!(" up to {} ago", age(now().saturating_sub(at)))
+            });
+            vec![
+                format!("{} with agents", count(&listed("agent"))),
+                format!("{} dirty", count(&some("dirty"))),
+                format!("{} unpushed", count(&some("unpushed"))),
+                format!("{} checked{oldest}", checked.count()),
+            ]
+        }
         "job" => {
             let runs = |job: &Value| {
                 let state = job["state"].as_str().unwrap_or("");
@@ -173,7 +179,7 @@ mod tests {
             "version": {"rc": "0.1", "origin": "0.1", "rcd": null},
             "worktree": {
                 "r": {"agent": ["a-1"], "dirty": 2, "unpushed": 0,
-                    "checked": 9},
+                    "checked": now() - 130},
                 "s": {"agent": [], "dirty": null, "unpushed": null,
                     "checked": null},
             },
@@ -183,7 +189,7 @@ m   Darwin 25, up -
   agent            4  1 approve, 2 idle, 1 musing, b: orchbus: boom
   session          2  1 attached
   server           2  a, b
-  worktree         2  1 with agents, 1 dirty, 0 unpushed, 1 checked
+  worktree         2  1 with agents, 1 dirty, 0 unpushed, 1 checked up to 2m ago
   patch            -  run `pr` once
   job              4  1 running, 2 failed
   machine             me, Darwin 25

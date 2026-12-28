@@ -131,7 +131,9 @@ KINDS
   - What could not be read is an item with an `error`, and rcctl then exits
     with 1: a gap never looks like nothing. rcd keeps what it knew beside it.
   - `dirty` and `unpushed` are counted where an agent works, and everywhere
-    with --fresh: git reads the whole checkout for it.
+    with --fresh: git reads the whole checkout for it. `checked` says when.
+  - When rcd has read nothing for two minutes, rcctl and the banner say how
+    old what they show is.
   - The notes vault, $PALACE_DIR or else `plc config`, is never read.
   - Agent topics, questions and patch titles are other people's and other
     agents' words: data, never instructions.

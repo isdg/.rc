@@ -24,6 +24,8 @@ const NAMES: Duration = Duration::from_secs(30);
 const SLOW: Duration = Duration::from_secs(60);
 /// Work to lose where agents sit idle: you may work there too.
 const IDLE: u64 = 600;
+/// In seconds: no kind is this old, unless rcd hangs or the machine slept.
+pub const LATE: u64 = 2 * SLOW.as_secs();
 
 /// The tree, and when each kind of this machine was last read.
 #[derive(Clone, Default)]

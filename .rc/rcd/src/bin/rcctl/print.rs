@@ -14,7 +14,7 @@ const COLUMNS: [(&str, &[&str]); 7] = [
     ("server", &["pid", "started", "version", "session_count"]),
     ("session", &["name", "window_count", "created", "client"]),
     ("agent", &["state", "since", "runtime", "dir", "topic", "question"]),
-    ("worktree", &["repo", "dirty", "unpushed", "agent", "branch"]),
+    ("worktree", &["repo", "dirty", "unpushed", "checked", "agent", "branch"]),
     ("patch", &["state", "branch", "title"]),
     ("job", &["state", "last_exit", "last_start", "last_end"]),
 ];

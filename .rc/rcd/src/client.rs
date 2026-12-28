@@ -1,6 +1,8 @@
 //! Asking a running rcd.
 
+use crate::keeper::LATE;
 use crate::server::socket_path;
+use crate::status::age;
 use anyhow::{bail, Context, Result};
 use http_body_util::{BodyExt, Empty};
 use hyper::body::{Bytes, Incoming};
@@ -43,17 +45,31 @@ pub struct Answer {
     pub value: Value,
     /// Which rcd answered, `rcd/0.1.0`.
     pub server: String,
+    /// How many seconds ago its oldest part was read.
+    pub age: u64,
+}
+
+impl Answer {
+    /// Says so when rcd has fallen behind: old facts look like new ones.
+    pub fn late(&self) -> Option<String> {
+        let ago = age(self.age);
+        (self.age > LATE).then(|| format!("from {ago} ago, rcd is behind"))
+    }
 }
 
 /// What is at `path`, as JSON.
 pub async fn get(path: &str, fresh: bool) -> Result<Answer> {
     let answer = ask(&format!("/v1/{}", encoded(path)), fresh).await?;
-    let server = answer.headers().get(header::SERVER);
-    let server = server.and_then(|s| s.to_str().ok()).unwrap_or("").into();
+    let field = |name| {
+        let value = answer.headers().get(name);
+        value.and_then(|v| v.to_str().ok()).unwrap_or("").to_string()
+    };
+    let server = field(header::SERVER);
+    let age = field(header::AGE).parse().unwrap_or(0);
     let bytes = answer.into_body().collect().await?.to_bytes();
     let value =
         serde_json::from_slice(&bytes).context("rcd: unexpected answer")?;
-    Ok(Answer { value, server })
+    Ok(Answer { value, server, age })
 }
 
 /// The changes under a path, as they come.
