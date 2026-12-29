@@ -45,9 +45,9 @@ source = "/Users/isg/.rc"
 source_type = "git"
 source = "https://github.com/anthropics/claude-plugins-official.git"
 
-[marketplaces.orchbus]
+[marketplaces.obp]
 source_type = "git"
-source = "https://github.com/isdg/orchbus.git"
+source = "https://github.com/isdg/obp.git"
 
 [marketplaces.isg-codex]
 source_type = "local"

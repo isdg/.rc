@@ -124,7 +124,7 @@
     "mattpocock-skills@mattpocock": false,
     "isg-skills@isg": true,
     "clangd-lsp@claude-plugins-official": true,
-    "orchbus-probe@orchbus": true
+    "obp-probe@obp": true
   },
   "extraKnownMarketplaces": {
     "mattpocock": {
@@ -139,10 +139,10 @@
         "path": "/Users/isg/.rc"
       }
     },
-    "orchbus": {
+    "obp": {
       "source": {
         "source": "github",
-        "repo": "isdg/orchbus"
+        "repo": "isdg/obp"
       }
     }
   },

@@ -31,7 +31,7 @@ coordinator, and coordinates its own workers once the user has said yes.
 - **Trust output, not claims.** Rerun the proof yourself on the commit the
   worker pushed: in its worktree, or in a throwaway one if that is gone.
 - **Permission is the user's.** Never answer another session's permission
-  prompt, by keys or by `orchbus approve`: say which server and window
+  prompt, by keys or by `obp approve`: say which server and window
   waits. Message a session you did not launch only after a yes to that
   message.
 - **Bring the user** decisions, blocked workers, failed proofs and PRs ready
