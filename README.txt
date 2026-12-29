@@ -205,3 +205,14 @@ NOTES
     dark in one shot; the macOS appearance stays as it is.
   - `rc ls worktree` lists the git worktrees, with the branch and agent in
     each.
+  - s (rcs) redraws the banner with its logs. rc lists this machine's
+    tmux sessions, agents, worktrees and jobs; without rcctl installed
+    it is rcs too.
+  - VERSION holds the version and LOG.txt the release notes, newest
+    first: read it after a pull to see which keys and commands changed.
+  - Colours come from theme/palette.sh and theme/templates/: edit those,
+    then run `bash theme/generate.sh`. Generated files get overwritten.
+  - Tests are *_test.sh beside what they test; rcd's run with
+    `cargo test` in .rc/rcd.
+  - Longer guides sit beside their tool: vim/, nvim/, tig/, plc/, lima/
+    and .rc/rcd/ each have a README.txt.
