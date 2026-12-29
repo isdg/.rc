@@ -24,7 +24,7 @@ _cc_links() {
 #   tapi error: malformed file .../MacOSX27.0.sdk/usr/lib/libSystem.B.tbd:
 #   unknown architecture arm64e.x1-macos
 #
-# Every build that links libc dies there. That took out plc, omni and orchbus
+# Every build that links libc dies there. That took out plc, omni and obp
 # at once, and read as a problem with the repos they clone from -- the clone
 # and the compile both succeed, only the final link fails. MacOSX.sdk still
 # points at the SDK the CLT shipped with, so prefer that.

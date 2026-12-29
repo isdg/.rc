@@ -71,7 +71,7 @@ if level >= 3
   brew "llvm@17"
   brew "zig"
   brew "zls"   # Zig language server
-  brew "rust"  # cargo — builds the plc, omni and orchbus binaries
+  brew "rust"  # cargo — builds the plc, omni and obp binaries
   brew "lspmux"  # keeps rust-analyzer alive between nvim sessions
   brew "go"    # builds the hr binary
   brew "delve"   # dlv, the Go debugger; rust-lldb ships with rust

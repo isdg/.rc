@@ -11,7 +11,7 @@
 #                                PR's title and description as the message
 #
 # A row is `repo<TAB>number<TAB>display`. The display starts with an
-# orchbus-style state cell, worst state first:
+# obp-style state cell, worst state first:
 #   [!] conflicts   [x] checks failing   [c] changes requested   [d] draft
 #   [~] checks running   [?] GitHub still computing mergeability
 #   [✓] mergeable, checks green or absent

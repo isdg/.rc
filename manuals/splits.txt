@@ -175,7 +175,7 @@ from <BS> here — verified in both editors.
 
 tmux: prefix E is unbound, equalize having moved into the layer where HJKL
 already lives; prefix o (cycle panes) moved into the layer too, displaced by
-orchbus. Both were spent on the layer rather than lost.
+obp. Both were spent on the layer rather than lost.
 
 
 -- Beyond the shared set (tmux only) -------------------------------------

@@ -66,7 +66,7 @@ automatically. The Mac home is mounted read-only at its usual path
 (/Users/isg).
 
 boot.sh --ensure inside reports what the VM lacks on purpose: no Go or
-Rust, so no hr, plc, oui, rcd, omni or orchbus.
+Rust, so no hr, plc, oui, rcd, omni or obp.
 
 -------------------------------------------------------------------------------
 UPDATING THE SETUP INSIDE

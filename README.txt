@@ -10,7 +10,7 @@ Includes configs for:
   - zsh (plain zsh, no framework + isg theme (forked from sobole) + fzf,
     fzf-tab)
   - vim and neovim
-  - tmux (with tpm, tmux-resurrect, omni and orchbus)
+  - tmux (with tpm, tmux-resurrect, omni and obp)
   - ghostty
   - git (with delta as the pager), tig
   - lldb
@@ -67,7 +67,7 @@ modules by level, in run order; --level=N runs those up to N:
     1  core   zsh, tmux, vim without plugins, git, ssh, gpg, mg
     2  tools  + fzf, fzf-tab, zoxide, direnv, syntax highlighting, delta, bat,
               tig, emacs
-    3  full   + nvim and lazy.nvim, vim-plug + coc, tpm with omni/orchbus,
+    3  full   + nvim and lazy.nvim, vim-plug + coc, tpm with omni/obp,
               Ghostty, fonts, Claude, k9s, GUI apps, toolchains (default)
 
     > ./.rc/boot.sh --level=2
