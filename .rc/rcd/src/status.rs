@@ -6,7 +6,7 @@ use crate::tree::Object;
 use serde_json::Value;
 use std::collections::BTreeMap;
 
-/// orchbus's marks, worst first.
+/// obp's marks, worst first.
 const MARKS: [&str; 6] = ["[!]", "[?]", "[*]", "[=]", "[o]", "[.]"];
 
 /// The agents that get a line, in order.
@@ -275,13 +275,13 @@ mod tests {
             "a": {"error": "tmux: no"}, "b": {"session_count": 1},
             "empty": {"session_count": 0},
         }));
-        let failed = object(json!({"b": {"error": "orchbus: boom"}}));
+        let failed = object(json!({"b": {"error": "obp: boom"}}));
         let none = Object::new();
         assert_eq!(
             tmux(&servers, &none, None, false),
             ["tm\tb:1", "tm\ta: tmux: no"]
         );
-        assert_eq!(agents(&servers, &failed, false), ["ag\tb: orchbus: boom"]);
+        assert_eq!(agents(&servers, &failed, false), ["ag\tb: obp: boom"]);
     }
 
     fn agent(server: &str, runtime: &str, window: &str, glyph: &str) -> Value {

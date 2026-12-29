@@ -1,4 +1,4 @@
-//! Agents: those in tmux panes, as orchbus sees them, and Claude Code's
+//! Agents: those in tmux panes, as obp sees them, and Claude Code's
 //! background ones, which have no pane.
 
 use crate::run;
@@ -8,19 +8,19 @@ use anyhow::{Context, Result};
 use serde_json::{json, Value};
 use std::process::Command;
 
-/// orchbus's tags and the programs they stand for.
+/// obp's tags and the programs they stand for.
 const RUNTIMES: [(&str, &str); 4] =
     [("CC", "claude"), ("CX", "codex"), ("FX", "fx"), ("OC", "opencode")];
 
-/// The rows of `orchbus scan --json` for one server. It scans the server in
+/// The rows of `obp scan --json` for one server. It scans the server in
 /// `$TMUX`.
 pub fn scan(socket: &Socket) -> Result<Vec<Object>> {
-    let mut cmd = Command::new("orchbus");
+    let mut cmd = Command::new("obp");
     cmd.args(["scan", "--json"])
         .env("TMUX", format!("{},0,0", socket.path.display()))
         .env_remove("TMUX_PANE");
     let text = run::output(&mut cmd)?;
-    serde_json::from_str(&text).context("orchbus: unexpected output")
+    serde_json::from_str(&text).context("obp: unexpected output")
 }
 
 /// Could the agent `name` be told in this tree? Not while its server, or
@@ -36,7 +36,7 @@ pub fn readable(agents: &Value, name: &str) -> bool {
     !items.is_some_and(|items| items.iter().any(failed))
 }
 
-/// A server's agents by `<server>-<pane>`, in orchbus's order. Every field of
+/// A server's agents by `<server>-<pane>`, in obp's order. Every field of
 /// a row is kept, those added later included.
 pub fn in_panes(server: &Server, rows: Vec<Object>) -> Object {
     let mut agents = Object::new();
@@ -44,7 +44,7 @@ pub fn in_panes(server: &Server, rows: Vec<Object>) -> Object {
         let Some(pane) = row.get("pane").and_then(Value::as_str) else {
             continue;
         };
-        // a crashed agent's pane may stay, and orchbus still reads it
+        // a crashed agent's pane may stay, and obp still reads it
         if !server.ttys.contains_key(pane) {
             continue;
         }

@@ -85,16 +85,13 @@ fn nothing_running_is_empty_not_an_error() {
 fn a_failed_scan_is_an_error_not_an_empty_list() {
     let home = Home::local("fail");
     home.tmux("a", &["new-session", "-d"]);
-    home.stub("orchbus", "echo 'tmux list-panes failed' >&2; exit 1");
+    home.stub("obp", "echo 'tmux list-panes failed' >&2; exit 1");
     let out = home.rcctl(&["ls", "agent"]);
     assert!(!out.status.success());
     let shown = text(&out.stdout);
-    assert!(
-        shown.ends_with("a      orchbus: tmux list-panes failed\n"),
-        "{shown}"
-    );
+    assert!(shown.ends_with("a      obp: tmux list-panes failed\n"), "{shown}");
     let status = text(&home.rcctl(&["status"]).stdout);
-    assert_eq!(status, "tm\ta:1\nag\ta: orchbus: tmux list-panes failed\n");
+    assert_eq!(status, "tm\ta:1\nag\ta: obp: tmux list-panes failed\n");
     let all = home.json(&["cat", "box"]);
     assert!(all["agent"]["a"]["error"].is_string());
     assert_eq!(all["server"]["a"]["session_count"], 1, "the rest is told");
@@ -112,7 +109,7 @@ fn whatever_fails_leaves_a_trace_and_the_rest() {
     };
     assert_eq!(worktree(&home).1["agent"], Value::Array(vec![]));
 
-    home.stub("orchbus", "echo boom >&2; exit 1");
+    home.stub("obp", "echo boom >&2; exit 1");
     let (_, w) = worktree(&home);
     assert_eq!(w["agent"], Value::Array(vec![]), "a's agents are an error");
     home.stub("claude", "echo no login >&2; exit 1");
@@ -194,7 +191,7 @@ fn the_vault_is_private_however_it_is_reached() {
     std::os::unix::fs::symlink(&vault, &link).unwrap();
     home.tmux("a", &["new-session", "-d"]);
     home.stub(
-        "orchbus",
+        "obp",
         "echo '[{\"pane\":\"%0\",\"state\":\"idle\",\"agent\":\"CC\",\"dir\":\"~/link\"}]'",
     );
     for (set, plc) in [

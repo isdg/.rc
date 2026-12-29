@@ -26,7 +26,7 @@ impl Home {
         let dir = format!("/tmp/rcd-{name}-{}", std::process::id());
         let home = Home { dir: PathBuf::from(dir) };
         std::fs::create_dir_all(home.dir.join("bin")).unwrap();
-        home.stub("orchbus", "echo '[]'");
+        home.stub("obp", "echo '[]'");
         home.stub("claude", "echo '[]'");
         home.stub("plc", "echo \"$HOME/notes\"");
         // the notifiers of both systems: never the user's screen

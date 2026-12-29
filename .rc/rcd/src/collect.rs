@@ -19,7 +19,7 @@ pub fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
-/// `$HOME/x` as `~/x`, the way orchbus writes directories.
+/// `$HOME/x` as `~/x`, the way obp writes directories.
 pub fn tilde(path: &str, home: &str) -> String {
     match path.strip_prefix(home) {
         Some(rest) if rest.is_empty() || rest.starts_with('/') => {
@@ -44,7 +44,7 @@ pub struct Panes {
     pub agents: Result<Object>,
 }
 
-/// All servers at once, and orchbus beside tmux.
+/// All servers at once, and obp beside tmux.
 pub fn panes(with_agents: bool) -> Panes {
     let sockets = tmux::live();
     let origins: &OnceLock<Origins> = &OnceLock::new();
@@ -61,7 +61,7 @@ pub fn panes(with_agents: bool) -> Panes {
             })
         };
         let reads: Vec<_> = sockets.iter().map(read).collect();
-        let mut orchbus = None;
+        let mut obp = None;
         let mut servers = Vec::new();
         let mut agents = Object::new();
         let mut scans = scans.into_iter();
@@ -94,14 +94,14 @@ pub fn panes(with_agents: bool) -> Panes {
                 Some(Ok(rows)) => {
                     agents.append(&mut agent::in_panes(&server, rows));
                 }
-                Some(Err(e)) if run::missing(&e) => orchbus = Some(e),
+                Some(Err(e)) if run::missing(&e) => obp = Some(e),
                 Some(Err(e)) => {
                     agents.insert(server.name.clone(), tmux::failed(&e));
                 }
             }
             servers.push(server);
         }
-        let agents = orchbus.map_or(Ok(agents), Err);
+        let agents = obp.map_or(Ok(agents), Err);
         let servers = Ok(servers);
         Panes { servers, agents }
     })

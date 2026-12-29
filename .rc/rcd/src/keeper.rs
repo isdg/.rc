@@ -314,7 +314,7 @@ mod tests {
             "77": {"server": null, "kind": "background"},
             "old": {"error": "no"},
         }));
-        let mut now = object(json!({"a": {"error": "orchbus: no"}}));
+        let mut now = object(json!({"a": {"error": "obp: no"}}));
         keep_unread(&mut now, &before);
         assert_eq!(now.keys().collect::<Vec<_>>(), ["a", "a-1"], "b-1 is gone");
     }

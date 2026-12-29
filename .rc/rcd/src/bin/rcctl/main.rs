@@ -333,7 +333,7 @@ async fn kept() -> Result<([Object; 3], Option<String>)> {
     Ok((kinds, late))
 }
 
-/// The same, collected here; without tmux or orchbus there is nothing to say.
+/// The same, collected here; without tmux or obp there is nothing to say.
 fn collected() -> Result<[Object; 3]> {
     let panes = collect::panes(true);
     let mut servers = Object::new();

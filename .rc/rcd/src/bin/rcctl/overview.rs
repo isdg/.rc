@@ -161,7 +161,7 @@ mod tests {
         let kinds = json!({
             "agent": {
                 "a-1": {"state": "idle"}, "a-2": {"state": "approve"},
-                "a-3": {"state": "idle"}, "b": {"error": "orchbus: boom"},
+                "a-3": {"state": "idle"}, "b": {"error": "obp: boom"},
                 "a-4": {"state": "musing"},
             },
             "job": {
@@ -186,7 +186,7 @@ mod tests {
         });
         let want = "\
 m   Darwin 25, up -
-  agent            4  1 approve, 2 idle, 1 musing, b: orchbus: boom
+  agent            4  1 approve, 2 idle, 1 musing, b: obp: boom
   session          2  1 attached
   server           2  a, b
   worktree         2  1 with agents, 1 dirty, 0 unpushed, 1 checked up to 2m ago

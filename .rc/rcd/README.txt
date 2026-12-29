@@ -31,7 +31,7 @@ when the one that runs is older than the checkout.
 rcctl reads what these tell it, each needed only for its own part:
 
     tmux        servers and sessions
-    orchbus     agents in tmux panes (https://github.com/isdg/orchbus)
+    obp         agents in tmux panes (https://github.com/isdg/obp)
     claude      names of Claude Code's sessions, and its background ones
     git         worktrees
 

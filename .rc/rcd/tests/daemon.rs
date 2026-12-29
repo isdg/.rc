@@ -53,7 +53,7 @@ fn agent(home: &Home, state: &str) {
     home.tmux("a", &["new-session", "-d"]);
     set(home, state);
     home.stub(
-        "orchbus",
+        "obp",
         "read state < \"$HOME/state\"
         [ \"$state\" = none ] && echo '[]' && exit
         [ \"$state\" = fail ] && echo boom >&2 && exit 1
@@ -271,7 +271,7 @@ fn a_scan_that_fails_once_is_not_the_end() {
     std::thread::sleep(Duration::from_millis(1300));
     let agents = home.rcctl(&["ls", "agent"]);
     let shown = text(&agents.stdout);
-    assert!(shown.contains("orchbus: boom"), "{shown}");
+    assert!(shown.contains("obp: boom"), "{shown}");
     assert!(shown.contains("a-0  "), "what was known stays: {shown}");
     set(&home, "idle");
     let done = wait.wait_with_output().unwrap();
