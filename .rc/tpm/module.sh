@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Module: tpm — TPM, the tmux plugins it loads (resurrect, omni, orchbus),
-# their keys, and the omni and orchbus binaries.
+# Module: tpm — TPM, the tmux plugins it loads (resurrect, omni, obp),
+# their keys, and the omni and obp binaries.
 
 fragment tmux/rc.d/07-plugins.conf
 fragment tmux/rc.d/08-tpm.conf
 fragment tmux/rc.d/09-omni.conf
-fragment tmux/rc.d/14-orchbus.conf
+fragment tmux/rc.d/14-obp.conf
 fragment zsh/rc.d/18-omni.zsh
 
 ensure_tpm() {

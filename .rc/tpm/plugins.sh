@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Component: omni + orchbus — tmux plugin binaries (Rust, shared)
+# Component: omni + obp — tmux plugin binaries (Rust, shared)
 #
-# The omni and orchbus tmux plugins are served by small Rust binaries. TPM clones
+# The omni and obp tmux plugins are served by small Rust binaries. TPM clones
 # the plugins into ~/.tmux/plugins, but the binaries have to be built; we clone
 # each source repo and `cargo install` it into ~/.cargo/bin (same pattern as plc,
 # see plc.sh). The plugins' .tmux entrypoints resolve the binary from PATH, and
@@ -9,15 +9,15 @@
 # the build deterministic at setup time.
 #
 # Registry: one "name|repo|src[|crate]" per binary, crate being the package's
-# path inside src when it isn't the root (orchbus's root is a virtual
+# path inside src when it isn't the root (obp's root is a virtual
 # workspace, which cargo install refuses). Add a line to ship another.
 _TMUX_PLUGIN_BINS=(
     "omni|https://github.com/isdg/omni.git|$HOME/omni"
-    "orchbus|https://github.com/isdg/orchbus.git|$HOME/orchbus|crates/orchbus"
+    "obp|https://github.com/isdg/obp.git|$HOME/obp|crates/obp"
 )
 
 ensure_tmux_plugins() {
-    echo "[STEP] Verifying tmux plugin binaries (omni, orchbus)..."
+    echo "[STEP] Verifying tmux plugin binaries (omni, obp)..."
     local rc=0 entry name
     for entry in "${_TMUX_PLUGIN_BINS[@]}"; do
         name="${entry%%|*}"
@@ -32,10 +32,10 @@ ensure_tmux_plugins() {
 }
 
 install_tmux_plugins() {
-    echo "[STEP] Installing tmux plugin binaries (omni, orchbus)..."
+    echo "[STEP] Installing tmux plugin binaries (omni, obp)..."
 
     if ! command -v cargo >/dev/null 2>&1; then
-        echo "[WARN] cargo not found — install rust first (Brewfile: brew \"rust\"). Skipping omni/orchbus."
+        echo "[WARN] cargo not found — install rust first (Brewfile: brew \"rust\"). Skipping omni/obp."
         return 0
     fi
 
