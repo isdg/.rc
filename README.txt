@@ -103,12 +103,22 @@ LAYOUT
     tmux/           .tmux.conf loader + rc.d/ fragments (NN-name.conf)
     ghostty/        terminal config
     git/            .gitconfig
+    delta/          git's pager: options + light and dark themes
     tig/            git TUI config
+    fzf/            fzf's colours, light and dark, for every picker
+    bat/            bat themes
+    k9s/            skins + log plugins
+    emacs/          init.el, near stock, for the terminal
+    mg/             .mg, for the small Emacs that Darwin ships
+    ssh/            ssh client config
+    gpg/            gpg-agent.conf (Darwin)
     lldb/           .lldbinit
     readline/       .inputrc + .editrc: line keys for psql, lldb, sqlite3...
     psql/           .psqlrc + pg_service.conf; setup/<machine> appends its
                     remote services, ~/.pgpass stays out of the repo
     fonts/          JetBrains Mono + Computer Modern
+    theme/          palette.sh and the templates that generate.sh turns into
+                    each tool's light and dark theme
     darwin/         Darwin system defaults + Brewfile; launchd/ holds
                     hr and ~/.rcstate sync jobs run at login and every 12 h
                     and rcd, kept running; loaded at level 3, driven by
@@ -124,6 +134,8 @@ LAYOUT
                     8 GiB); seeded once to ~/.colima/_templates/
     lspmux/         lspmux config: idle rust-analyzers live 8 hours, so
                     reopening a project skips the reindex (Darwin)
+    claude/         Claude Code: settings, keybindings, CLAUDE.md, rules,
+                    hooks, status line, themes and the skills plugin
     codex/          config, AGENTS.md, hooks and rules link into the Codex
                     home; standalone skills link into ~/.agents/skills
     lima/           Debian and NixOS VM templates with this repo
@@ -141,6 +153,8 @@ LAYOUT
     sh/             standalone scripts (theme toggle, ghostty padding)
     manuals/        command and tool reference sheets (*.txt)
     misc/           task log, worktree manifest, inventories
+    tests/          sample sources in several languages, to check how
+                    colours look
 
 -------------------------------------------------------------------------------
 MANUAL SETUP (if you'd rather not run bootstrap)
