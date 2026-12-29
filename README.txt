@@ -203,4 +203,5 @@ NOTES
     nvim-style <Space> leader.
   - sh/toggle_theme.sh (tc) switches the terminal tools between light and
     dark in one shot; the macOS appearance stays as it is.
-  - misc/manifest.txt lists the git worktrees used alongside main.
+  - `rc ls worktree` lists the git worktrees, with the branch and agent in
+    each.
