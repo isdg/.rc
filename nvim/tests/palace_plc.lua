@@ -109,6 +109,12 @@ local ok, err = pcall(function()
     Plc({ "nt", "given" })
     check("nt NAME: opens it", base() == "given.md", name())
 
+    local said = #notes
+    Plc({ "nt", "given", "-t", "late" })
+    check("nt -t: opens a note there already, and shows what plc says",
+        base() == "given.md" and #notes == said + 1
+            and notes[#notes]:find("@late not added", 1, true), notes)
+
     Plc({ "nt", "--last" })
     check("nt --last: opens the last note", base() == "given.md", name())
 

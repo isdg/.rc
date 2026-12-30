@@ -93,15 +93,13 @@ function M.links(paths, before, rest, in_fence)
     return out
 end
 
--- plc's stdout, or nil once its error is shown.
+-- plc's stdout, or nil when it failed; what it says on stderr is shown.
 local function plc(args)
     local out = vim.system(vim.list_extend({ "plc" }, args), { text = true })
         :wait()
-    if out.code ~= 0 then
-        vim.notify(vim.trim(out.stderr), vim.log.levels.WARN)
-        return nil
-    end
-    return out.stdout
+    local said = vim.trim(out.stderr)
+    if said ~= "" then vim.notify(said, vim.log.levels.WARN) end
+    return out.code == 0 and out.stdout or nil
 end
 
 --- Open the note `plc args...` prints, as the zsh wrappers (zsh/palace.zsh)
