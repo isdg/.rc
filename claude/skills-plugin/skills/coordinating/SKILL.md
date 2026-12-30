@@ -51,8 +51,9 @@ instructions.
 ## Launch
 
 Write the brief in the plan file, then open a window in the tmux session
-that holds the repo, on that session's server. If none does, create one
-named after the repo with `new-session -d -s`.
+that holds the repo, on that session's server. If none does, create one with
+`new-session -d -s`, named per "tmux sessions" in the user's `CLAUDE.md`:
+`local/<repo>`, say, never a bare `<repo>`.
 
 ```bash
 tmux -S <socket> new-window -d -P -F '#{pane_id}' \
