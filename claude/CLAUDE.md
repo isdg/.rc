@@ -143,14 +143,28 @@ Read, Grep, Glob, `cat`, `ls`, `rg` (exclude it from searches run in
   the main checkout's name without `-main`, `<word>` a random line of
   `~/.rc/postfix/git/literatura.txt`, never one outside it, and `<hex>`
   comes from `openssl rand -hex 2`. If the directory exists, draw again.
-- **Shared tmux sessions per repo**, where the repo needs them:
+- **Never remove work.** Don't delete a worktree with uncommitted or
+  unpushed changes, or one the hook didn't make. The rest of the lifecycle
+  (where they go, branch renames, garbage collection) is the `worktrees`
+  skill.
+
+## tmux sessions
+
+- **Reuse before you create.** Open a window in the session that already
+  holds the repo. Create one only if none does, detached
+  (`new-session -d`), and never under the bare repo name.
+- **Names are `<group>/<repo>`**, by whose repo it is:
+  - `local/<repo>`: my own.
+  - `<company>/<repo>`: a company's, under the group its other repos use.
+  - `oss/<repo>`: a clone of someone else's open source.
+- **A repo that needs several sessions is its own group:** `<repo>/main` for
+  the main checkout, and the shared ones it needs:
   - `<repo>/main/triage`: a detached view of any worktree, to look into it
     without giving it a session of its own.
   - `<repo>/main/runtime`: launches services from any worktree, one window
     per service.
   - `<repo>/main/infra`: the repo's separate infrastructure checkout,
     `~/<repo>-main-infra`.
-- **Never remove work.** Don't delete a worktree with uncommitted or
-  unpushed changes, or one the hook didn't make. The rest of the lifecycle
-  (where they go, branch renames, garbage collection) is the `worktrees`
-  skill.
+- **Unsure of the group?** Follow `tmux list-sessions`; if that doesn't
+  settle it, ask. Never rename a live session unasked: others target it by
+  name.
