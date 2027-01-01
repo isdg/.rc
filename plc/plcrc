@@ -4,6 +4,9 @@
 # The palace plc, plc-lsp and the zsh wrappers use.
 vault = ~/palace
 
+# Who signs the stamp of a note: from 0.1.52 on, plc makes none without it.
+sign = isg
+
 # Where `note` (plc add) puts notes: under the vault when relative.
 # notes = notes/triage
 

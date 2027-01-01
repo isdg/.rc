@@ -15,6 +15,7 @@ printf '%s\\n' "\$@" > "$tmp/opened"
 EOF
 chmod +x "$tmp/editor"
 export PALACE_DIR="$tmp/vault" PLC_HOME="$tmp/home" EDITOR="$tmp/editor"
+echo "sign = isg" > "$PLC_HOME/.plcrc"
 plc init >/dev/null
 
 # $@: a palace command. Prints what it printed, then what the editor opened.

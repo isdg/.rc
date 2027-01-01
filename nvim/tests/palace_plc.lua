@@ -33,6 +33,8 @@ local tmp = vim.fs.normalize(vim.fn.tempname())
 local ok, err = pcall(function()
     vim.fn.mkdir(tmp .. "/vault/notes", "p")
     vim.env.HOME, vim.env.PALACE_DIR = tmp, tmp .. "/vault"
+    vim.fn.mkdir(tmp .. "/.plc", "p")
+    vim.fn.writefile({ "sign = isg" }, tmp .. "/.plc/.plcrc")
     local palace = require("palace")
     local Plc = palace.command
 
