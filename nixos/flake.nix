@@ -16,7 +16,8 @@
       };
       vm = system: host [ ./hosts/vm.nix { nixpkgs.hostPlatform = system; } ];
       # A machine's own hosts/<postfix>.nix lives on its setup/<machine>
-      # branch and sets its platform itself.
+      # branch and sets its platform itself. In a VM it leaves
+      # networking.hostName "", as vm.nix does: boot.sh adds the 4 hex.
       machines = lib.mapAttrs'
         (file: _: lib.nameValuePair
           (lib.removeSuffix ".nix" file)
