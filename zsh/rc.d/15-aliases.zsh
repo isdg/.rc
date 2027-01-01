@@ -43,6 +43,7 @@ alias ttd='tc'  # an older name
 alias wx='bash "${ISGRC:-$HOME/.rc}/sh/padding.sh" x'  # ghostty padding-x
 alias wy='bash "${ISGRC:-$HOME/.rc}/sh/padding.sh" y'  # ghostty padding-y
 alias rcversion='bash "${ISGRC:-$HOME/.rc}/sh/rcversion.sh"'
+alias rctime='bash "${ISGRC:-$HOME/.rc}/sh/rctime.sh"'
 
 # gjobs — cross-terminal "jobs". The `jobs` builtin only sees the current
 # shell's job table, so this shows every terminal-attached process grouped by
