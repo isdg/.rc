@@ -13,17 +13,17 @@ ensure_commands() {
     local required=() optional=()
     if _level 1; then
         required+=(zsh git curl wget tmux vim)
-        optional+=(mg)
+        optional+=(mg rsync)
     fi
     if _level 2; then
         required+=(fzf rg tig)
-        optional+=(gh zoxide direnv jq tree htop emacs)
+        optional+=(gh zoxide direnv jq tree htop emacs fd)
     fi
     if _level 3; then
         required+=(nvim)
         optional+=(w3m sd prettier nom glow go cargo qemu-img)
         optional+=(gdb lldb dlv py-spy rr)
-        optional+=(claude codex)
+        optional+=(claude codex pyright-langserver)
     fi
 
     for cmd in "${required[@]}"; do

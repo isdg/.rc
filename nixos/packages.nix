@@ -21,17 +21,19 @@ in
 
     environment.systemPackages = available (with pkgs;
       lib.optionals (level >= 1) [
-        zsh git curl wget tmux vim mg man-pages
+        zsh git curl wget tmux vim mg man-pages rsync
       ]
       ++ lib.optionals (level >= 2) [
         fzf ripgrep tig gh zoxide direnv jq tree htop emacs-nox bat
-        delta
+        delta fd
       ]
       ++ lib.optionals (level >= 3) [
         neovim nodejs-slim python3 w3m sd prettier glow tree-sitter
         go cargo rustc gcc gnumake pkg-config zig elan
         # nvim's servers: mason's prebuilt ones cannot run on NixOS.
         clang-tools rust-analyzer gopls typescript-language-server zls
+        # Claude Code's pyright-lsp plugin.
+        pyright
         gdb lldb delve py-spy rr strace ltrace
         qemu qemu-utils k9s argocd
         claude-code codex
