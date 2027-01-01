@@ -23,6 +23,7 @@ ensure_commands() {
         required+=(nvim)
         optional+=(w3m sd prettier nom glow go cargo qemu-img)
         optional+=(gdb lldb dlv py-spy rr)
+        optional+=(claude codex)
     fi
 
     for cmd in "${required[@]}"; do

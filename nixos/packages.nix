@@ -16,6 +16,9 @@ in
   };
 
   config = {
+    nixpkgs.config.allowUnfreePredicate = p:
+      lib.getName p == "claude-code";
+
     environment.systemPackages = available (with pkgs;
       lib.optionals (level >= 1) [
         zsh git curl wget tmux vim mg man-pages
@@ -31,6 +34,7 @@ in
         clang-tools rust-analyzer gopls typescript-language-server zls
         gdb lldb delve py-spy rr strace ltrace
         qemu qemu-utils k9s argocd
+        claude-code codex
       ]);
 
     fonts.packages = lib.optionals (level >= 3) [ pkgs.jetbrains-mono ];
