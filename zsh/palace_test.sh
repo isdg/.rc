@@ -137,6 +137,13 @@ chmod +x "$tmp/plc-random"
 plc plugin enable "$tmp/plc-random" >/dev/null
 check "rn opens a random note" "$(run rn)" "|$isg"
 check "rn takes a kind" "$(run rn -k isg)" "|$isg"
+for flag in -p --print -c --color; do
+    check "rn $flag prints the note, opens nothing" \
+        "$(run rn $flag -k isg 2>/dev/null)" "$(cat "$isg")|"
+done
+check "rn -p says which on stderr" "$(run rn -p 2>&1 >/dev/null)" "$isg"
+check "rn -p prints nothing with none to pick" \
+    "$(run rn -p -k todo 2>&1 || true)" "|"
 check "rb changes a random note" "$(run rb)" "<bar><-e><$isg>|"
 check "rb takes a kind" "$(run rb -k isg)" "<bar><-e><$isg>|"
 check "rn opens nothing with none to pick" \

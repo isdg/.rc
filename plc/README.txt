@@ -122,6 +122,8 @@ PIECES
                                 @TAG
     rn  [-k KIND]               a note picked at random, any or one of
                                 KIND (plc random)
+        rn -p | -c              print it, opening nothing: as it is, or
+                                highlighted by bat; its path is on stderr
     rb  [-k KIND]               the text of one, changed in dd's bar (plc
                                 bar -e)
 

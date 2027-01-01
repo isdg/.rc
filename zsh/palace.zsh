@@ -92,6 +92,8 @@
 #
 #   rn  [-k KIND]               a note picked at random, any or one of KIND
 #                               (plc random, a plugin)
+#       rn -p | -c              print it, opening nothing: as it is, or
+#                               highlighted by bat; its path is on stderr
 #   rb  [-k KIND]               the text of one, changed in dd's bar (plc
 #                               bar -e)
 #
@@ -422,7 +424,23 @@ td() { todo "$@"; }
 mu() { murmur "$@"; }
 ig() { isg "$@"; }
 rr() { recent "$@"; }
-rn() { _plc_edit plc random "$@"; }
+# The path goes to stderr, so that a pipe gets the note alone.
+rn() {
+   local -a show color
+   zparseopts -D -E -- p=show -print=show c=color -color=color
+   if (( ! $#show && ! $#color )); then
+      _plc_edit plc random "$@"
+      return
+   fi
+   local f
+   f=$(plc random "$@") || return
+   print -ru2 -- "$f"
+   if (( $#color && $+commands[bat] )); then
+      bat --style=plain --paging=never -- "$f"
+   else
+      cat -- "$f"
+   fi
+}
 rb() {
    local f
    f=$(plc random "$@") && plc bar -e "$f"
