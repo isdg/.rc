@@ -90,6 +90,11 @@
 #                               the shot (plc recent lists them); -x TEXT
 #                               or -t TAG keeps those with +TEXT or @TAG
 #
+#   rn  [-k KIND]               a note picked at random, any or one of KIND
+#                               (plc random, a plugin)
+#   rb  [-k KIND]               the text of one, changed in dd's bar (plc
+#                               bar -e)
+#
 #   pd                          cd into the vault, stage it all, show the
 #                               diff against HEAD
 #
@@ -417,5 +422,10 @@ td() { todo "$@"; }
 mu() { murmur "$@"; }
 ig() { isg "$@"; }
 rr() { recent "$@"; }
+rn() { _plc_edit plc random "$@"; }
+rb() {
+   local f
+   f=$(plc random "$@") && plc bar -e "$f"
+}
 pc() { plc cd "$@"; }
 lr() { plc lr "$@"; }

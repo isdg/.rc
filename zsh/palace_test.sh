@@ -124,6 +124,25 @@ isg=$(plc isg -n)
 check "ii changes the last isg note" "$(run ii)" "<bar><-e><$isg>|"
 todo=$(plc todo -n)
 check "dt changes the last todo note" "$(run dt)" "<bar><-e><$todo>|"
+
+# A plc-random that always picks the same note, and none of another kind.
+cat > "$tmp/plc-random" <<EOF
+#!/bin/sh
+case "\$*" in
+    ''|'-k isg') echo "$isg" ;;
+    *) exit 1 ;;
+esac
+EOF
+chmod +x "$tmp/plc-random"
+plc plugin enable "$tmp/plc-random" >/dev/null
+check "rn opens a random note" "$(run rn)" "|$isg"
+check "rn takes a kind" "$(run rn -k isg)" "|$isg"
+check "rb changes a random note" "$(run rb)" "<bar><-e><$isg>|"
+check "rb takes a kind" "$(run rb -k isg)" "<bar><-e><$isg>|"
+check "rn opens nothing with none to pick" \
+    "$(run rn -k todo 2>/dev/null || true)" "|"
+check "rb opens no bar with none to pick" \
+    "$(run rb -k todo 2>/dev/null || true)" "|"
 check "mm asks for a name" "$(run mm)" "<bar><-k><murmur>|"
 check "mm takes a name" "$(run mm "on air")" "<bar><-k><murmur><on air>|"
 

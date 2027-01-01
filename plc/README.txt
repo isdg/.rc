@@ -18,10 +18,10 @@ PIECES
 1. The plc and plc-lsp binaries, installed by .rc/plc/plc.sh (clones
    github.com/isdg/plc, cargo installs both). plc creates/resolves note
    files and prints their path; it never opens an editor itself.
-   plc ledger (plc lr), graph, orphans, bar and earth are plugins from the
-   same checkout, which plc.sh installs and enables. plc isg, murmur, todo
-   and top are kinds of note, files in github.com/isdg/plc-isg, which it
-   clones to ~/plc-isg and enables too.
+   plc ledger (plc lr), graph, orphans, random, bar and earth are plugins
+   from the same checkout, which plc.sh installs and enables. plc isg,
+   murmur, todo and top are kinds of note, files in
+   github.com/isdg/plc-isg, which it clones to ~/plc-isg and enables too.
    Any other kind you enable, recipe.kind say, is a command in nvim too,
    :Plc recipe -l, with plc 0.2.2. zsh asks plc for none, to start fast:
    add recipe() { _plc_kind recipe "$@"; } to ~/.zshrc.local.
@@ -120,6 +120,10 @@ PIECES
                                 at the shot (plc recent lists them); -x
                                 TEXT or -t TAG keeps those with +TEXT or
                                 @TAG
+    rn  [-k KIND]               a note picked at random, any or one of
+                                KIND (plc random)
+    rb  [-k KIND]               the text of one, changed in dd's bar (plc
+                                bar -e)
 
         pst [DD [MM [YY]] | +N | -N] [-f FORMAT]
                                 bytes written (plc stat): a day lists its

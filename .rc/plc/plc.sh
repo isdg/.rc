@@ -5,14 +5,15 @@
 # ~/.cargo/bin: plc, which the zsh palace wrappers (zsh/palace.zsh) call,
 # and plc-lsp, which nvim starts on vault notes (nvim/lua/plugins/lsp.lua).
 # Then plc's plugins, each enabled once built: ledger (lr for short), graph,
-# which nvim draws (nvim/lua/palace_graph.lua), orphans, bar, which dd,
-# ww and nn type shots in, and earth. Last the kinds of note of plc-isg, a
-# repo of files plc reads: isg, murmur, todo and top.
+# which nvim draws (nvim/lua/palace_graph.lua), orphans, random, which rn
+# and rb pick a note with, bar, which dd, ww and nn type shots in, and
+# earth. Last the kinds of note of plc-isg, a repo of files plc reads: isg,
+# murmur, todo and top.
 
 PLC_REPO="https://github.com/isdg/plc.git"
 PLC_SRC="$HOME/plc"
 PLC_BINS=(plc plc-lsp)
-PLC_PLUGINS=(ledger graph orphans bar earth)
+PLC_PLUGINS=(ledger graph orphans random bar earth)
 PLC_KINDS_REPO="https://github.com/isdg/plc-isg.git"
 PLC_KINDS_SRC="$HOME/plc-isg"
 PLC_KINDS=(isg murmur todo top)
