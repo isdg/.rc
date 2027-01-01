@@ -41,3 +41,24 @@ done
 # custom:vs-light.
 link claude/themes/vs-dark.json "$HOME/.claude/themes/vs-dark.json"
 link claude/themes/vs-light.json "$HOME/.claude/themes/vs-light.json"
+
+# Claude's settings.json and Codex's config.toml name the repo holding the
+# skills by its path on the Mac; elsewhere that path leads to this checkout.
+MAC_RC=/Users/isg/.rc
+
+link_mac_rc() {
+    [ ! -e "$MAC_RC" ] || return 0
+    sudo mkdir -p "${MAC_RC%/*}" &&
+        sudo ln -sfn "$DOTFILES_DIR" "$MAC_RC" &&
+        echo "[OK] Linked $MAC_RC"
+}
+
+ensure_mac_rc() {
+    if [ -e "$MAC_RC/.claude-plugin/marketplace.json" ]; then
+        echo "[OK] $MAC_RC holds the skills"
+    else
+        echo "[FAIL] No skills at $MAC_RC: run boot.sh"
+        return 1
+    fi
+}
+[ "$RC_OS" = darwin ] || hook link_mac_rc ensure_mac_rc
