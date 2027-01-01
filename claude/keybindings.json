@@ -12,7 +12,11 @@
       "context": "Scroll",
       "bindings": {
         "meta+g": "scroll:bottom",
-        "meta+shift+g": "scroll:top"
+        "meta+shift+g": "scroll:top",
+        "meta+shift+j": "scroll:lineDown",
+        "meta+shift+k": "scroll:lineUp",
+        "meta+shift+d": "scroll:halfPageDown",
+        "meta+shift+u": "scroll:halfPageUp"
       }
     }
   ]
