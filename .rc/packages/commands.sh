@@ -13,7 +13,7 @@ ensure_commands() {
     local required=() optional=()
     if _level 1; then
         required+=(zsh git curl wget tmux vim)
-        optional+=(mg rsync)
+        optional+=(mg rsync gpg)
     fi
     if _level 2; then
         required+=(fzf rg tig)

@@ -19,6 +19,9 @@ in
     nixpkgs.config.allowUnfreePredicate = p:
       lib.getName p == "claude-code";
 
+    # Brings gpg too; its pinentry is the terminal one.
+    programs.gnupg.agent.enable = true;
+
     environment.systemPackages = available (with pkgs;
       lib.optionals (level >= 1) [
         zsh git curl wget tmux vim mg man-pages rsync
