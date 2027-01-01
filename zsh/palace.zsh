@@ -85,11 +85,6 @@
 #       isg -l | NAME           fzf-pick an isg note | open NAME
 #       isg -L NAME             mark NAME last (no editor)
 #
-#   KIND [args]                 the same for any kind of note you enable: with
-#                               plc plugin enable recipe.kind, recipe -n,
-#                               recipe -l, … (a short name is yours to add:
-#                               re() { recipe "$@" })
-#
 #   rr  recent [-n N]           fzf-pick among the notes changed and the
 #                               shots taken last, 100 or N, and open it at
 #                               the shot (plc recent lists them); -x TEXT
@@ -273,17 +268,10 @@ _plc_kind() {
    esac
 }
 
-# A command for each kind you enabled: recipe for plc recipe. A name that is
-# a command of yours already, as top, stays that, and plc top is the note.
-_plc_kinds() {
-   local name state what rest
-   while IFS=$'\t' read -r name state what rest; do
-      [[ $state == enabled && $what == (given|week|index|one) ]] || continue
-      whence -- "$name" >/dev/null && continue
-      functions[$name]="_plc_kind ${(q)name} \"\$@\""
-   done < <(command plc plugin -f tsv 2>/dev/null)
-}
-_plc_kinds
+# Named here, not read from plc plugin: that call adds 14 ms to each startup.
+todo() { _plc_kind todo "$@"; }
+murmur() { _plc_kind murmur "$@"; }
+isg() { _plc_kind isg "$@"; }
 
 # recent [-n N] [-x TEXT] [-t TAG]   fzf-pick among the notes changed and
 #                                    shots taken last
@@ -425,9 +413,9 @@ mm() {
    fi
 }
 pt() { plctop "$@"; }
-td() { _plc_kind todo "$@"; }
-mu() { _plc_kind murmur "$@"; }
-ig() { _plc_kind isg "$@"; }
+td() { todo "$@"; }
+mu() { murmur "$@"; }
+ig() { isg "$@"; }
 rr() { recent "$@"; }
 pc() { plc cd "$@"; }
 lr() { plc lr "$@"; }

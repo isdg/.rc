@@ -22,8 +22,9 @@ PIECES
    same checkout, which plc.sh installs and enables. plc isg, murmur, todo
    and top are kinds of note, files in github.com/isdg/plc-isg, which it
    clones to ~/plc-isg and enables too.
-   Any other kind you enable, recipe.kind say, is a command in zsh and nvim
-   too: recipe -n, recipe -l, :Plc recipe -l. That takes plc 0.2.2.
+   Any other kind you enable, recipe.kind say, is a command in nvim too,
+   :Plc recipe -l, with plc 0.2.2. zsh asks plc for none, to start fast:
+   add recipe() { _plc_kind recipe "$@"; } to ~/.zshrc.local.
    On Darwin .rc/plc/voice.sh adds plc-voice, a plugin, and its speech
    model: plc voice writes what you say, in Russian or English, into
    the daily note, -w into the week's, signed voice (-x TEXT: voice+TEXT).
