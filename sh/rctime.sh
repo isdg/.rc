@@ -68,8 +68,8 @@ read -r total median < <(sed -n 3p "$tmp/totals")
 
 # top <kind> <count>
 top() {
-    sed -n "s/^$1 //p" "$median" | sort -rn | sed -n "1,$2p" |
-        awk '{
+    sed -n "s/^$1 //p" "$median" | LC_ALL=C sort -rn | sed -n "1,$2p" |
+        LC_ALL=C awk '{
             ms = $1; sub(/^[^ ]* /, "")
             sub(/\|/, "\n         then ")
             printf "%7.1f  %s\n", ms, $0
