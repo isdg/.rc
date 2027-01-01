@@ -27,13 +27,22 @@ echo "$bin" >> "$HOME/cargo.log"
 [ -e "$HOME/.cargo/bin/$bin" ] || printf '#!/bin/sh\n' > "$HOME/.cargo/bin/$bin"
 chmod +x "$HOME/.cargo/bin/$bin"
 S
-printf '#!/bin/sh\n' > "$HOME/.cargo/bin/git"
+cat > "$HOME/.cargo/bin/git" <<'S'
+#!/bin/sh
+[ "$1" = clone ] || exit 0
+[ -e "$HOME/offline" ] && exit 1
+mkdir -p "$3/.git" "$3/kinds"
+touch "$3/kinds/isg.kind" "$3/kinds/murmur.kind" "$3/kinds/todo.kind" \
+    "$3/kinds/top.kind"
+S
 cat > "$HOME/.cargo/bin/plc" <<'S'
 #!/bin/sh
 case "$1 ${2-}" in
     "plugin enable")
-        [ -x "$3" ] || exit 1
-        name="${5:-${3##*/plc-}}"
+        case "$3" in
+            *.kind) [ -e "$3" ] || exit 1; name="$(basename "$3" .kind)" ;;
+            *) [ -x "$3" ] || exit 1; name="${5:-${3##*/plc-}}" ;;
+        esac
         echo "  $name  enabled    $3" >> "$HOME/enabled" ;;
     "plugin ") cat "$HOME/enabled" 2>/dev/null ;;
 esac
@@ -48,7 +57,8 @@ ensure_plc >/dev/null; check "nothing installed fails" $? 1
 echo plc-graph > "$HOME/broken"
 install_plc >/dev/null 2>&1; check "a failed build is no failure" $? 0
 check "the other plugins are enabled" \
-    "$(awk '{ print $1 }' "$HOME/enabled" | xargs)" "ledger orphans bar earth lr"
+    "$(awk '{ print $1 }' "$HOME/enabled" | xargs)" \
+    "ledger orphans bar earth lr isg murmur todo top"
 ensure_plc >/dev/null; check "a missing plugin fails" $? 1
 
 rm "$HOME/broken" "$HOME/enabled" "$HOME/cargo.log"
@@ -57,6 +67,16 @@ check "plc is built before its plugins" "$(xargs < "$HOME/cargo.log")" \
     "plc plc-lsp plc-ledger plc-graph plc-orphans plc-bar plc-earth"
 check "lr is the ledger" "$(awk '$1 == "lr" { print $3 }' "$HOME/enabled")" \
     "$HOME/.cargo/bin/plc-ledger"
+check "a kind is enabled by its file" \
+    "$(awk '$1 == "isg" { print $3 }' "$HOME/enabled")" \
+    "$HOME/plc-isg/kinds/isg.kind"
 ensure_plc >/dev/null; check "all installed passes" $? 0
+
+rm -rf "$HOME/plc-isg" "$HOME/enabled"; touch "$HOME/offline"
+install_plc >/dev/null 2>&1; check "no plc-isg is no failure" $? 0
+check "plc's own plugins do without it" \
+    "$(awk '{ print $1 }' "$HOME/enabled" | xargs)" \
+    "ledger graph orphans bar earth lr"
+ensure_plc >/dev/null; check "a missing kind fails" $? 1
 
 exit "$((fails > 0))"

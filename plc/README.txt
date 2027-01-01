@@ -19,7 +19,9 @@ PIECES
    github.com/isdg/plc, cargo installs both). plc creates/resolves note
    files and prints their path; it never opens an editor itself.
    plc ledger (plc lr), graph, orphans, bar and earth are plugins from the
-   same checkout, which plc.sh installs and enables.
+   same checkout, which plc.sh installs and enables. plc isg, murmur, todo
+   and top are kinds of note, files in github.com/isdg/plc-isg, which it
+   clones to ~/plc-isg and enables too.
    On Darwin .rc/plc/voice.sh adds plc-voice, a plugin, and its speech
    model: plc voice writes what you say, in Russian or English, into
    the daily note, -w into the week's, signed voice (-x TEXT: voice+TEXT).
@@ -101,7 +103,7 @@ PIECES
                                 becomes the last
     mm  [NAME]                  a murmur note typed in the bar, its name
                                 asked for first; the text of the one mu
-                                finds, to change (plc bar -m)
+                                finds, to change (plc bar -k murmur)
         mm -l                   fzf-pick the murmur note to change
 
     ig  isg [--last]            the last isg note (isg0, isg1, ...)

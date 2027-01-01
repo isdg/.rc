@@ -6,12 +6,16 @@
 # and plc-lsp, which nvim starts on vault notes (nvim/lua/plugins/lsp.lua).
 # Then plc's plugins, each enabled once built: ledger (lr for short), graph,
 # which nvim draws (nvim/lua/palace_graph.lua), orphans, bar, which dd,
-# ww and nn type shots in, and earth.
+# ww and nn type shots in, and earth. Last the kinds of note of plc-isg, a
+# repo of files plc reads: isg, murmur, todo and top.
 
 PLC_REPO="https://github.com/isdg/plc.git"
 PLC_SRC="$HOME/plc"
 PLC_BINS=(plc plc-lsp)
 PLC_PLUGINS=(ledger graph orphans bar earth)
+PLC_KINDS_REPO="https://github.com/isdg/plc-isg.git"
+PLC_KINDS_SRC="$HOME/plc-isg"
+PLC_KINDS=(isg murmur todo top)
 
 ensure_plc() {
     echo "[STEP] Verifying plc..."
@@ -26,7 +30,7 @@ ensure_plc() {
     done
     local name plugins
     plugins="$(plc plugin 2>/dev/null)"
-    for name in "${PLC_PLUGINS[@]}" lr; do
+    for name in "${PLC_PLUGINS[@]}" lr "${PLC_KINDS[@]}"; do
         if grep -q "^ *$name  *enabled " <<< "$plugins"; then
             echo "[OK] plc $name enabled"
         else
@@ -37,6 +41,19 @@ ensure_plc() {
     return "$status"
 }
 
+# Clone repo $1 into $2, or pull it there. Fails only with no checkout: one
+# that can't be pulled is used as it is.
+_fetch_plc() {
+    if [ ! -d "$2/.git" ]; then
+        echo "[INFO] Cloning $1 into $2..."
+        git clone "$1" "$2"
+    else
+        echo "[INFO] $2 already present — pulling latest..."
+        git -C "$2" pull --ff-only \
+            || echo "[WARN] git pull failed — using $2 as it is."
+    fi
+}
+
 install_plc() {
     echo "[STEP] Installing plc..."
 
@@ -45,16 +62,10 @@ install_plc() {
         return 0
     fi
 
-    if [ ! -d "$PLC_SRC/.git" ]; then
-        echo "[INFO] Cloning plc into $PLC_SRC..."
-        git clone "$PLC_REPO" "$PLC_SRC" || {
-            echo "[WARN] git clone failed — skipping plc."
-            return 0
-        }
-    else
-        echo "[INFO] plc source already present at $PLC_SRC — pulling latest..."
-        git -C "$PLC_SRC" pull --ff-only || echo "[WARN] git pull plc failed — building existing checkout as-is."
-    fi
+    _fetch_plc "$PLC_REPO" "$PLC_SRC" || {
+        echo "[WARN] git clone failed — skipping plc."
+        return 0
+    }
 
     _export_buildable_sdk
 
@@ -77,5 +88,14 @@ install_plc() {
     done
     "$plc" plugin enable "$HOME/.cargo/bin/plc-ledger" --as lr \
         || echo "[WARN] plc lr not enabled — see output above."
+
+    _fetch_plc "$PLC_KINDS_REPO" "$PLC_KINDS_SRC" || {
+        echo "[WARN] git clone failed — no plc ${PLC_KINDS[*]}."
+        return 0
+    }
+    for name in "${PLC_KINDS[@]}"; do
+        "$plc" plugin enable "$PLC_KINDS_SRC/kinds/$name.kind" \
+            || echo "[WARN] plc $name not enabled — see output above."
+    done
     return 0
 }

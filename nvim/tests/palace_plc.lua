@@ -29,12 +29,17 @@ local function plc(...)
     return vim.trim(vim.fn.system(vim.list_extend({ "plc" }, { ... })))
 end
 
+local kinds = vim.env.PLC_KINDS_DIR or vim.env.HOME .. "/plc-isg/kinds"
 local tmp = vim.fs.normalize(vim.fn.tempname())
 local ok, err = pcall(function()
     vim.fn.mkdir(tmp .. "/vault/notes", "p")
     vim.env.HOME, vim.env.PALACE_DIR = tmp, tmp .. "/vault"
     vim.fn.mkdir(tmp .. "/.plc", "p")
     vim.fn.writefile({ "sign = isg" }, tmp .. "/.plc/.plcrc")
+    -- Kinds of note that are in a plc before 0.2.0.
+    for _, kind in ipairs(vim.fn.glob(kinds .. "/*.kind", true, true)) do
+        vim.fn.system({ "plc", "plugin", "enable", kind })
+    end
     local palace = require("palace")
     local Plc = palace.command
 
