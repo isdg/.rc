@@ -16,9 +16,9 @@ Tmux Cheat Sheet
   ├──────────────────┼──────────────────────────────────────────────┤
   │ Ctrl+B :         │ Open tmux command prompt                     │
   ├──────────────────┼──────────────────────────────────────────────┤
-  │ Ctrl+B x         │ Kill current pane (asks confirmation)        │
+  │ Ctrl+B x         │ Kill current pane (asks on the last session) │
   ├──────────────────┼──────────────────────────────────────────────┤
-  │ Ctrl+B &         │ Kill current window (asks confirmation)      │
+  │ Ctrl+B &         │ Kill current window (asks on last session)   │
   ├──────────────────┼──────────────────────────────────────────────┤
   │ tmux kill-session -t name │ Kill a session by name              │
   ├──────────────────┼──────────────────────────────────────────────┤
