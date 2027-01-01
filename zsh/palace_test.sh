@@ -183,13 +183,13 @@ check "rr opens at the shot" \
     "$(sed -n "${at#+},\$p" "$today" | cut -c 1-7 | tr '\n' '|')" \
     "isg 202||find me|"
 run murmur "on it" >/dev/null
-check "rr opens a note" "$(pick "on it" rr)" "|$(plc murmur "on it")"
+check "rr opens a note" "$(pick "on_it" rr)" "|$(plc murmur "on it")"
 check "rr opens a note as it is" "$(cmd)" ""
 for list in -l --list; do
-    check "mu $list opens the pick" "$(pick "on it" mu "$list")" \
+    check "mu $list opens the pick" "$(pick "on_it" mu "$list")" \
         "|$(plc murmur "on it")"
     check "mm $list changes the pick in the bar" \
-        "$(pick "on it" mm "$list")" "<bar><-m><on it.md>|"
+        "$(pick "on_it" mm "$list")" "<bar><-m><on_it.md>|"
     for alias in mu mm; do
         check "$alias $list opens nothing when nothing is picked" \
             "$(pick "no such" "$alias" "$list" || true)" "|"
