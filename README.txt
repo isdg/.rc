@@ -223,7 +223,7 @@ NOTES
     tmux sessions, agents, worktrees and jobs; without rcctl installed
     it is rcs too.
   - rctime times a new shell's startup, then splits it by file and
-    lists the slowest lines.
+    lists the slowest steps.
   - VERSION holds the version and LOG.txt the release notes, newest
     first: read it after a pull to see which keys and commands changed.
   - Colours come from theme/palette.sh and theme/templates/: edit those,
