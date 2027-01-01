@@ -7,8 +7,9 @@ clones .rc and runs boot.sh --level=3. Nothing here runs from the Mac's
 own bootstrap; you launch it by hand.
 
 Inside, you are isg with passwordless sudo, your home is /home/isg.guest
-(Lima's naming), and the machine names itself isg-debian-<postfix>, like
-any bootstrapped box.
+(Lima's naming), and the machine names itself isg-debian-<postfix>-<hex>:
+like any bootstrapped box, plus the first 4 characters of its
+~/.config/isg/machine_id, so VMs sharing a postfix stay apart.
 
 
 -------------------------------------------------------------------------------
@@ -32,13 +33,13 @@ CREATE AND START
     3 took about 5 minutes on an M5 Pro, but a slow network can push it
     past Lima's default 10. A timeout only stops the waiting; the VM keeps
     going.
-  - --param Postfix=...: names the VM after this Mac (isg-debian-sigma on
-    sigma). Leave it out for a random Greek letter.
+  - --param Postfix=...: names the VM after this Mac (isg-debian-sigma-7c1e
+    on sigma). Leave it out for a random Greek letter.
 
 Other parameters, with their defaults:
 
     Level       3                   boot.sh --level inside the VM
-    Postfix     empty (random)      the hostname's last word
+    Postfix     empty (random)      the hostname's word
     Repo        GitHub's isdg/.rc   what to clone (see below)
 
 Repo also takes a path under the Mac home, which the VM sees mounted:
@@ -75,6 +76,15 @@ UPDATING THE SETUP INSIDE
 The bootstrap runs once, on the first boot. Afterwards, as on any machine:
 
     > cd ~/.rc && git pull && .rc/boot.sh
+
+-------------------------------------------------------------------------------
+CLONING A VM
+-------------------------------------------------------------------------------
+
+limactl clone copies the disk, machine_id included, so the copy keeps the
+original's hostname and ~/.rcstate slot. Inside the copy, give it its own:
+
+    > rm ~/.config/isg/machine_id && ~/.rc/.rc/boot.sh
 
 -------------------------------------------------------------------------------
 START FROM SCRATCH

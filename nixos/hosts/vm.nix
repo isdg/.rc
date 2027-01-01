@@ -28,7 +28,7 @@ in
     options = [ "umask=0077" ];
   };
 
-  # boot.sh names the machine isg-nixos-<postfix> with hostnamectl.
+  # boot.sh names the machine isg-nixos-<postfix>-<4 hex>.
   networking.hostName = "";
   networking.useDHCP = true;
 

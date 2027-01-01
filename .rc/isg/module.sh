@@ -2,8 +2,9 @@
 # Module: isg — ~/.config/isg, this machine's own state, never in a repo:
 # theme (light|dark, read by every tool, flipped by sh/toggle_theme.sh), rcd
 # (daemon, or local for a machine that must do without rcd running),
-# machine_id (~/.rcstate's per-machine slot) and postfix (the hostname's last
-# word). Created once, then left alone; edit a file to change it.
+# machine_id (~/.rcstate's per-machine slot; its start ends a VM's hostname)
+# and postfix (the hostname's word). Created once, then left alone; edit a
+# file to change it.
 
 RC_ISG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/isg"
 
@@ -23,8 +24,24 @@ _isg_pick_postfix() {
     printf '%s\n' "$pool" | sed -n "$((i % n + 1))p"
 }
 
+# A container in a VM does not count: it cannot rename itself.
+_isg_vm() {
+    if [ "$RC_OS" = darwin ]; then
+        [ "$(sysctl -n kern.hv_vmm_present 2>/dev/null)" = 1 ]
+    else
+        command -v systemd-detect-virt >/dev/null &&
+            ! systemd-detect-virt --container --quiet &&
+            systemd-detect-virt --vm --quiet
+    fi
+}
+
 _isg_hostname() {
-    echo "$(id -un)-$RC_OS-$(cat "$RC_ISG_DIR/postfix")"
+    local name
+    name="$(id -un)-$RC_OS-$(cat "$RC_ISG_DIR/postfix")"
+    if _isg_vm; then
+        name="$name-$(cut -c1-4 "$RC_ISG_DIR/machine_id")"
+    fi
+    echo "$name"
 }
 
 install_isg_state() {
@@ -83,8 +100,9 @@ ensure_isg_state() {
 
 step install_isg_state ensure_isg_state
 
-# The hostname: isg-<os>-<postfix>. Each name is set only when it differs, so
-# a rerun never asks for sudo; a failure (declined sudo) does not stop the run.
+# The hostname: isg-<os>-<postfix>, plus -<4 hex> in a VM, since several can
+# share a postfix. Each name is set only when it differs, so a rerun never
+# asks for sudo; a failure (declined sudo) does not stop the run.
 _isg_darwin_names="ComputerName LocalHostName HostName"
 
 set_hostname() {

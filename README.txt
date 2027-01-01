@@ -148,8 +148,9 @@ LAYOUT
     plc/            palace notes system (README.txt); plcrc, linked to
                     ~/.plc/.plcrc: the default vault
     postfix/        name pools: machine/ for hostnames (isg-<os>-<name>,
-                    picked once into ~/.config/isg/postfix), git/ for
-                    worktrees; the other lists are candidates
+                    plus -<4 hex> in a VM; picked once into
+                    ~/.config/isg/postfix), git/ for worktrees; the other
+                    lists are candidates
     sh/             standalone scripts (theme toggle, ghostty padding)
     manuals/        command and tool reference sheets (*.txt)
     misc/           task log, worktree manifest, inventories

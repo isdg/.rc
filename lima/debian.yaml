@@ -25,14 +25,14 @@ ssh:
 
 param:
   Level: "3"
-  # The hostname's last word (~/.config/isg/postfix); empty picks a random one.
+  # The hostname's word (~/.config/isg/postfix); empty picks a random one.
   Postfix: ""
   # What to clone; a path under the Mac home works too (it is mounted).
   Repo: https://github.com/isdg/.rc.git
 
 provision:
 # Lima hands cloud-init the hostname lima-<name>, which it would put back on
-# every boot over the isg-debian-<postfix> that boot.sh sets.
+# every boot over the isg-debian-<postfix>-<4 hex> that boot.sh sets.
 - mode: system
   script: |
     #!/bin/bash
