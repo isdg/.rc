@@ -21,10 +21,12 @@ cat > "$tmp/glob.zsh" <<'EOF'
 true innocent
 : ${#${(l:10000000:)}}
 EOF
+echo 'inner() { sleep 0.1; echo x }' > "$tmp/inner.zsh"
 echo 'nap() { sleep 0.2 }; nap' > "$tmp/slow.zsh"
 cat > "$tmp/.zshrc" <<'EOF'
 source ~/slow.zsh
 source ~/glob.zsh
+source ~/inner.zsh; x=$(inner)
 sleep 0.05; : 3456789012345678901234567890123456789éééé
 print noise; print noise >&2
 _banner_ms=42
@@ -40,12 +42,15 @@ check "the slow line leads the lines" \
     "$(sed -n '/^slowest/{n;s/^ *[0-9.]*  //p;}' <<< "$out")" \
     "~/slow.zsh:1  sleep 0.2"
 check "a command cut inside a character is still listed" \
-    "$(grep -c '.zshrc:3  : 3456789' <<< "$out")" 1
+    "$(grep -c '.zshrc:4  : 3456789' <<< "$out")" 1
 check "a slow expansion shows its own line too" \
     "$(grep -A1 'true innocent' <<< "$out" | sed 's/^ *[0-9.]*  *//')" \
     $'~/glob.zsh:1  true innocent\nthen ~/glob.zsh:2  : 10000000'
+check "a command substitution is not counted twice" \
+    "$(grep -cE '^ *1[0-9][0-9]\..*(sleep 0.1|x=)' <<< "$out") $(
+        grep -c -- '^ *-' <<< "$out")" "1 0"
 total="$(sed -n 's/^by file, of \([0-9]*\).*/\1/p' <<< "$out")"
-check "the exit hook is left out" "$((total >= 200 && total < 600))" 1
+check "the exit hook is left out" "$((total >= 200 && total < 700))" 1
 
 for arg in 0 x -1 '1 2'; do
     # shellcheck disable=SC2086

@@ -40,6 +40,8 @@ parts() {
         done || !/^\++[0-9]+\.[0-9]+\|[^|]*\|[0-9]+\|/ { next }
         {
             now = $1; sub(/^\++/, "", now)
+            # x=$(f) prints after the lines of f, with an older stamp
+            if (now < last) now = last
             ms = (now - last) * 1000
             total += ms; files[file] += ms
             prev = line; last = now; file = $2
