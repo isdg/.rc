@@ -85,6 +85,11 @@
 #       isg -l | NAME           fzf-pick an isg note | open NAME
 #       isg -L NAME             mark NAME last (no editor)
 #
+#   KIND [args]                 the same for any kind of note you enable: with
+#                               plc plugin enable recipe.kind, recipe -n,
+#                               recipe -l, … (a short name is yours to add:
+#                               re() { recipe "$@" })
+#
 #   rr  recent [-n N]           fzf-pick among the notes changed and the
 #                               shots taken last, 100 or N, and open it at
 #                               the shot (plc recent lists them); -x TEXT
@@ -252,55 +257,33 @@ _plc_picked() {
    print -r -- "$(_plc_dir "$1")/$pick"
 }
 
-# plc todo takes no name, so the pick is marked last, for plc todo to print.
-_todo_pick() {
+# A note of KIND, one plc has or a file of yours enabled as a plugin, opened
+# in $EDITOR; the arguments are plc KIND's own, but for two:
+#   -l / --list   : fzf-pick one and open it, which makes it the last
+#   -L / --mark   : mark NAME last, no editor
+# Usage: _plc_kind KIND [args...]
+_plc_kind() {
    local pick
-   pick=$(_plc_pick todo) && [[ -n $pick ]] || return
-   plc todo -L "$pick" >/dev/null
-}
-
-# todo [-n|-l|-L NAME|--last] manage todo notes
-#   -l / --list           : fzf-pick an existing note and open it
-#   -L NAME               : mark NAME last — no editor
-#   -n / --last / (none)  : create new / open last — opens in $EDITOR
-todo() {
-   case "$1" in
-      -l|--list) _todo_pick && _plc_edit plc todo ;;
-      -L|--mark) plc todo "$@" ;;
-      *)         _plc_edit plc todo "$@" ;;
+   case "$2" in
+      -l|--list)
+         pick=$(_plc_pick "$1") && [[ -n $pick ]] || return
+         _plc_edit plc "$1" "$pick" ;;
+      -L|--mark) plc "$@" ;;
+      *)         _plc_edit plc "$@" ;;
    esac
 }
 
-# murmur -l | NAME   manage murmur notes
-#   -l   : fzf-pick an existing note (by recency) and open it
-#   NAME : open NAME, as plc murmur resolves it; no NAME is plc's error
-murmur() {
-   if [[ "$1" == -l || "$1" == --list ]]; then
-      local pick
-      pick=$(_plc_pick murmur) && [[ -n $pick ]] || return
-      _plc_edit plc murmur -n "$pick"
-   else
-      _plc_edit plc murmur "$@"
-   fi
+# A command for each kind you enabled: recipe for plc recipe. A name that is
+# a command of yours already, as top, stays that, and plc top is the note.
+_plc_kinds() {
+   local name state what rest
+   while IFS=$'\t' read -r name state what rest; do
+      [[ $state == enabled && $what == (given|week|index|one) ]] || continue
+      whence -- "$name" >/dev/null && continue
+      functions[$name]="_plc_kind ${(q)name} \"\$@\""
+   done < <(command plc plugin -f tsv 2>/dev/null)
 }
-
-# isg [-l|--list | -n|--new [-f|--follow [N]] | NAME]
-#   (none)               : open the last note plc created or opened
-#   -n / --new           : create the next enumerated note and open it
-#   -nf / -n --follow [N]: follow up note N (or the last) → isg<N>a, isg<N>b, …
-#   -l / --list          : fzf-pick an existing note (by recency) and open it
-#   NAME                 : open an existing note by basename
-isg() {
-   if [[ "$1" == -l || "$1" == --list ]]; then
-      local pick
-      pick=$(_plc_pick isg) && [[ -n $pick ]] || return
-      _plc_edit plc isg "$pick"
-   elif [[ "$1" == -L || "$1" == --mark ]]; then
-      plc isg "$@"
-   else
-      _plc_edit plc isg "$@"
-   fi
-}
+_plc_kinds
 
 # recent [-n N] [-x TEXT] [-t TAG]   fzf-pick among the notes changed and
 #                                    shots taken last
@@ -421,14 +404,14 @@ ii() {
    f=$(plc isg $pick) && plc bar -e "$f" "$@"
 }
 dt() {
-   local f
+   local f pick
    if [[ "$1" == -l || "$1" == --list ]]; then
-      _todo_pick || return
+      pick=$(_plc_pick todo) && [[ -n $pick ]] || return
       shift
    elif [[ "$1" == --last ]]; then
       shift
    fi
-   f=$(plc todo) && plc bar -e "$f" "$@"
+   f=$(plc todo $pick) && plc bar -e "$f" "$@"
 }
 mm() {
    if [[ "$1" == -l || "$1" == --list ]]; then
@@ -442,9 +425,9 @@ mm() {
    fi
 }
 pt() { plctop "$@"; }
-td() { todo "$@"; }
-mu() { murmur "$@"; }
-ig() { isg "$@"; }
+td() { _plc_kind todo "$@"; }
+mu() { _plc_kind murmur "$@"; }
+ig() { _plc_kind isg "$@"; }
 rr() { recent "$@"; }
 pc() { plc cd "$@"; }
 lr() { plc lr "$@"; }

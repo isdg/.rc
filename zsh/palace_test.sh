@@ -20,6 +20,9 @@ echo "sign = isg" > "$PLC_HOME/.plcrc"
 for kind in "${PLC_KINDS_DIR:-$HOME/plc-isg/kinds}"/*.kind; do
     plc plugin enable "$kind" >/dev/null 2>&1 || true
 done
+printf 'names = index\ndir = notes/cooking\ncode = re\n' > "$tmp/recipe.kind"
+sed 's/cooking/files/; s/re$/fi/' "$tmp/recipe.kind" > "$tmp/ls.kind"
+for kind in recipe ls; do plc plugin enable "$tmp/$kind.kind" >/dev/null; done
 plc init >/dev/null
 
 # $@: a palace command. Prints what it printed, then what the editor opened.
@@ -295,4 +298,13 @@ check "pc goes to a directory in it" "$(where "pc 'sub dir'")" \
 plc plugin enable "$(command -v plc-ledger)" --as lr >/dev/null
 check "lr passes its arguments to the ledger" "$(run lr -h)" \
     "$(plc lr -h)|"
+
+recipe=$(plc recipe -n)
+check "a kind has a command" "$(run recipe)" "|$recipe"
+check "its -l opens the pick" "$(pick recipe0 recipe -l)" "|$recipe"
+check "its -n makes one" "$(run recipe -n)" "|${recipe/recipe0/recipe1}"
+check "its -L opens nothing" "$(run recipe -L recipe0)" \
+    "Marked as last: recipe0.md|"
+check "a command there already stays" "$(run whence -w ls)" "ls: command|"
+
 exit "$fail"
