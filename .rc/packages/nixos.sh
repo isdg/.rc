@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Component: Package installation (NixOS). nixos/ declares the whole system;
 # install switches to it, and ensure checks that the running system is the
-# one HEAD builds, from a commit, with nothing installed beside it.
+# one HEAD builds, with nothing installed beside it. Uncommitted changes are
+# only reported: Claude and Codex write to their linked configs.
 
 _nixos_flake() { echo "$DOTFILES_DIR/nixos"; }
 
@@ -32,11 +33,37 @@ install_packages_nixos() {
 
 ensure_packages_nixos() {
     echo "[STEP] Verifying the system..."
-    local failed=0 host rev toplevel want have
+    local failed=0
     ensure_commands || failed=1
+    _ensure_system || failed=1
+
+    if [ -n "$(nix profile list 2>/dev/null)" ]; then
+        echo "[FAIL] Packages installed outside the flake (nix profile list)"
+        failed=1
+    fi
+    return $failed
+}
+
+_ensure_system() {
+    local failed=0 host rev head toplevel want have
 
     host="$(_nixos_host)"
     rev="$(nixos-version --configuration-revision 2>/dev/null)"
+
+    # A modified tree evaluates to another system, so compare the commits.
+    if ! git -C "$DOTFILES_DIR" diff --quiet HEAD; then
+        echo "[WARN] Uncommitted changes in $DOTFILES_DIR:" \
+            "commit, then run boot.sh"
+        head="$(git -C "$DOTFILES_DIR" rev-parse HEAD)"
+        if [ "${rev%-dirty}" = "$head" ]; then
+            echo "[OK] System built from HEAD ($rev)"
+            return 0
+        fi
+        echo "[FAIL] System built from ${rev:-no recorded revision}," \
+            "HEAD is $head: run boot.sh"
+        return 1
+    fi
+
     case "$rev" in
         "" | unknown | *-dirty)
             echo "[FAIL] System built from ${rev:-no recorded revision}," \
@@ -53,11 +80,6 @@ ensure_packages_nixos() {
     else
         echo "[FAIL] Running $have; HEAD builds ${want:-nothing} for $host:" \
             "run boot.sh"
-        failed=1
-    fi
-
-    if [ -n "$(nix profile list 2>/dev/null)" ]; then
-        echo "[FAIL] Packages installed outside the flake (nix profile list)"
         failed=1
     fi
     return $failed

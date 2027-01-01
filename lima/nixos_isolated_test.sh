@@ -55,7 +55,7 @@ limactl copy --backend=scp "$tmp/rc.bundle" "$name:/tmp/rc.bundle"
 guest sh -ec '
     cd ~/.rc
     git fetch /tmp/rc.bundle HEAD
-    git checkout --detach FETCH_HEAD
+    git checkout --force --detach FETCH_HEAD  # claude edits settings.json
     test "$(git rev-parse HEAD)" = "$1"
     .rc/boot.sh --level="$2"
     echo "$1" > ~/.persistence-test

@@ -6,7 +6,7 @@
   outputs = { self, nixpkgs }:
     let
       lib = nixpkgs.lib;
-      # The commit the system was built from; ensure fails on anything else.
+      # The commit the system was built from; ensure checks it against HEAD.
       revision = {
         system.configurationRevision =
           self.rev or self.dirtyRev or "unknown";

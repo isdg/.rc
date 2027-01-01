@@ -155,10 +155,13 @@ SAME SETUP
 -------------------------------------------------------------------------------
 
 The system is a function of the commit. boot.sh --ensure fails when the
-running system is not the one HEAD builds, when it was built from a dirty
-tree, or when packages were installed beside the flake (nix profile).
-After a git pull, run boot.sh to switch. Two VMs on one commit report the
-same path:
+running system is not the one HEAD builds, or when packages were installed
+beside the flake (nix profile). After a git pull, run boot.sh to switch.
+
+Uncommitted changes only warn: Claude and Codex write to their linked
+configs, Claude on its very first run. Commit them and run boot.sh, or
+drop them with git restore. Two VMs on one clean commit report the same
+path:
 
     > readlink /run/current-system
 
