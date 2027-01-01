@@ -206,6 +206,15 @@ local ok, err = pcall(function()
     check("rr -x: over plc's own 10", #picked.names == 12, picked.names)
     Plc({ "rr", "-x", "many", "--number=2" })
     check("rr -x: takes a number too", #picked.names == 2, picked.names)
+
+    vim.fn.writefile({ "names = index", "dir = notes/cooking", "code = re" },
+        tmp .. "/recipe.kind")
+    plc("plugin", "enable", tmp .. "/recipe.kind")
+    Plc({ "recipe", "-n" })
+    check("a kind by its name: makes a note", base() == "recipe0.md", name())
+    Plc({ "recipe", "-l" })
+    check("a kind by its name: -l picks", picked ~= nil, picked)
+
 end)
 if not ok then
     failed = failed + 1

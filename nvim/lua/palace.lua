@@ -273,9 +273,9 @@ local function shots(kind, otherwise)
     end
 end
 
--- plc todo opens no note by name, so a pick marks it last first.
-local function open_todo(name)
-    if plc({ "todo", "-L", name }) then M.open({ "todo" }) end
+-- A note of a kind plc has, or of a file of yours enabled as a plugin.
+local function kind(sub)
+    return listed(sub, function(name) M.open({ sub, name }) end, run(sub))
 end
 
 -- zsh/palace.zsh's aliases.
@@ -286,19 +286,29 @@ local ALIASES = {
     ws = shots("ws", weekly_shot),
     nt = listed("add", open_path, run("add")),
     pt = run("top"),
-    td = listed("todo", open_todo, run("todo")),
-    mu = listed("murmur", function(name) M.open({ "murmur", "-n", name }) end,
-        run("murmur")),
-    ig = listed("isg", function(name) M.open({ "isg", name }) end, run("isg")),
+    td = kind("todo"),
+    mu = kind("murmur"),
+    ig = kind("isg"),
     rr = recent,
 }
 
 M.aliases = vim.tbl_keys(ALIASES)
 table.sort(M.aliases)
 
+--- A command for each kind of note enabled in plc, by its name.
+function M.kinds()
+    local found, named = {}, { given = 1, week = 1, index = 1, one = 1 }
+    local out = vim.fn.systemlist({ "plc", "plugin", "-f", "tsv" })
+    for _, row in ipairs(vim.v.shell_error == 0 and out or {}) do
+        local name, state, what = unpack(vim.split(row, "\t"))
+        if state == "enabled" and named[what] then found[name] = kind(name) end
+    end
+    return found
+end
+
 --- :Plc ALIAS [ARGS]: the zsh alias ALIAS, with its args.
 function M.command(args)
-    local alias = ALIASES[args[1]]
+    local alias = ALIASES[args[1]] or M.kinds()[args[1]]
     if not alias then
         vim.notify(("Plc: %s is none of %s"):format(tostring(args[1]),
             table.concat(M.aliases, " ")), vim.log.levels.ERROR)
