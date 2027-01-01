@@ -10,6 +10,8 @@ heading (version · date · name), a sentence on why it is a milestone, and a
 few lines on what changed. Patches get a line only when one deserves it.
 
 
+0.11.358 · 2027-01-02 · a VM's hostname ends in 4 characters of its
+                      machine id
 0.11.356 · 2027-01-01 · rctime shows where a shell's startup time goes
 0.11.354 · 2027-01-01 · plc isg, murmur, todo and top come from a repo
                       of their own, plc-isg, which plc.sh clones
