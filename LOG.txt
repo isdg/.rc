@@ -10,6 +10,8 @@ heading (version · date · name), a sentence on why it is a milestone, and a
 few lines on what changed. Patches get a line only when one deserves it.
 
 
+0.11.348 · 2027-01-01 · Alt+Shift+J/K and D/U scroll Claude Code by
+                      line and half page
 0.11.341 · 2026-12-29 · rc wait never takes an unread agent for done,
                       and rc says how old what it shows is
 0.11.339 · 2026-12-28 · rcd is part of .rc, in .rc/rcd, and carries its
