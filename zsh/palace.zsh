@@ -76,7 +76,7 @@
 #                               becomes the last
 #   mm  [NAME]                  a murmur note typed in the bar, its name
 #                               asked for first; the text of the one mu
-#                               finds, to change (plc bar -m)
+#                               finds, to change (plc bar -k murmur)
 #       mm -l                   fzf-pick the murmur note to change
 #
 #   ig  isg [--last]            the last isg note (isg0, isg1, …)
@@ -434,11 +434,11 @@ mm() {
    if [[ "$1" == -l || "$1" == --list ]]; then
       local pick
       pick=$(_plc_pick murmur) && [[ -n $pick ]] || return
-      plc bar -m "$pick"
+      plc bar -k murmur "$pick"
    elif [[ "$1" == --last ]]; then
       _plc_change murmur "$@"
    else
-      plc bar -m "$@"
+      plc bar -k murmur "$@"
    fi
 }
 pt() { plctop "$@"; }

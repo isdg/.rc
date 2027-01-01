@@ -16,6 +16,10 @@ EOF
 chmod +x "$tmp/editor"
 export PALACE_DIR="$tmp/vault" PLC_HOME="$tmp/home" EDITOR="$tmp/editor"
 echo "sign = isg" > "$PLC_HOME/.plcrc"
+# Kinds of note that are in a plc before 0.2.0.
+for kind in "${PLC_KINDS_DIR:-$HOME/plc-isg/kinds}"/*.kind; do
+    plc plugin enable "$kind" >/dev/null 2>&1 || true
+done
 plc init >/dev/null
 
 # $@: a palace command. Prints what it printed, then what the editor opened.
@@ -120,8 +124,8 @@ isg=$(plc isg -n)
 check "ii changes the last isg note" "$(run ii)" "<bar><-e><$isg>|"
 todo=$(plc todo -n)
 check "dt changes the last todo note" "$(run dt)" "<bar><-e><$todo>|"
-check "mm asks for a name" "$(run mm)" "<bar><-m>|"
-check "mm takes a name" "$(run mm "on air")" "<bar><-m><on air>|"
+check "mm asks for a name" "$(run mm)" "<bar><-k><murmur>|"
+check "mm takes a name" "$(run mm "on air")" "<bar><-k><murmur><on air>|"
 
 got=$(run vv)
 check "vv records, prints, opens nothing" "$got$(said)" "$today|<>"
@@ -190,7 +194,7 @@ for list in -l --list; do
     check "mu $list opens the pick" "$(pick "on_it" mu "$list")" \
         "|$(plc murmur "on it")"
     check "mm $list changes the pick in the bar" \
-        "$(pick "on_it" mm "$list")" "<bar><-m><on_it.md>|"
+        "$(pick "on_it" mm "$list")" "<bar><-k><murmur><on_it.md>|"
     for alias in mu mm; do
         check "$alias $list opens nothing when nothing is picked" \
             "$(pick "no such" "$alias" "$list" || true)" "|"
